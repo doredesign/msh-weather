@@ -34,7 +34,7 @@ Peter wants the page to show the mountain as it looks lately: recent satellite i
 - [x] Fetch every Sentinel-2 L2A pass over the mountain in the last 30 days, cropped to the skyline's elevation grid. Proved by `scripts/satellite-test.py` and its output in `mockups/satellite-test/` (2026-12-03).
 - [x] Mask cloud, cirrus and cloud shadow with the scene classification, check snow with the snow index, and build a most-recent-clear-pixel composite with a matching age layer. Proved by `scripts/satellite-test.py` and its output in `mockups/satellite-test/` (2026-12-03).
 - [x] Render the composite over the elevation grid from the skyline viewpoint, the same scale across and up. Proved by `scripts/satellite-test.py` and its output in `mockups/satellite-test/` (2026-12-03).
-- [ ] Show Peter the image, the dates it draws on, and how much of the mountain is older than 7 and 14 days.
+- [x] Show Peter the image, the dates it draws on, and how much of the mountain is older than 7 and 14 days. Peter, 2026-12-03: "AWESOME".
 
 **B. In the refresh (only if Peter wants it after A)**
 
@@ -44,7 +44,7 @@ Peter wants the page to show the mountain as it looks lately: recent satellite i
 
 ## Done when
 
-- [ ] Peter has seen the stage A image and said yes or no.
+- [x] Peter has seen the stage A image and said yes or no. Peter, 2026-12-03: "AWESOME".
 - [ ] If yes: the refresh publishes a new image each run, the page shows it with its age and credit, and `npm run verify` and the pipeline checks pass.
 
 ## Left out on purpose
@@ -57,3 +57,4 @@ Peter wants the page to show the mountain as it looks lately: recent satellite i
 - 2026-12-03: Written. Nothing run yet.
 - 2026-12-03: Checked that both image sources are free (Peter required it). Sentinel-2: Copernicus legal notice read; anonymous read of the AWS bucket works and has November 2026 passes. Next: stage A test run.
 - 2026-12-03: Stage A run. 15 passes in 30 days; only Dec 2 was mostly clear (89% of the mountain), most others 0 to 3%. Median pixel age 1 day, 7.9% older than 14 days, 1.3% never clear. Raw reflectance with a gamma curve keeps snow texture (the ready-made color layer clipped it). Known flaws: dark forest in low December sun, a stray gray column at the bottom edge. Next: Peter's look at `mockups/satellite-test/index.html`.
+- 2026-12-03: Peter saw stage A and wants it. Stage B (into the refresh) is next once plan 01's refresh job exists; where it shows (decision 3) is still open.

@@ -1,7 +1,7 @@
 # Mt. St. Helens page: move to GitHub Actions
 
 **Status:** Not started
-**Blocked by:** the look (mockups/look/), and how fresh data reaches the Worker (question in docs/hub/questions/)
+**Blocked by:** how fresh data reaches the Worker (Q-0001) blocks the refresh workflow and Worker entry only; the page port is not blocked
 **Lands in:** pipeline/, state/, site source (src/), wrangler.jsonc, the refresh workflow
 **Last touched:** 2026-12-03, imported from the Claude Doc [Mt. St. Helens page: move to GitHub Actions](https://claude.ai/artifact/EJdTtMXy4mG7D74kPqHw49) (written 2026-12-03). This file is now the source; the doc is not kept in step.
 
@@ -306,3 +306,4 @@ Prices used: Haiku 5.5 $0.10 in / $0.50 out per million tokens (prompts under 10
 - 2026-12-03: Imported from the Claude Doc. Hosting changed to a Cloudflare Worker at msh-weather.nodecreek.com, Tailwind for all styling, data licensing to be checked. Old page and scripts saved in `reference/artifact-2026-12-02/`. Next: pick a look from `mockups/look/`, answer how data reaches the Worker, then pass 1 of the port.
 - 2026-12-03: Peter reviewed round 1 of the look; direction recorded as ADR-0003. Round 2 (`mockups/look-2/`) builds it with four phone menu variants.
 - 2026-12-03: Peter reviewed round 2: bottom tabs for phones, snow depth above the forecasters, real mountain shapes from USGS data (ADR-0004). Round 3 (`mockups/look-3/`) tries three calmer headers.
+- 2026-12-03: Peter picked the look: `mockups/look-3/1-two-numbers.html` (ADR-0006). Pass 1 of the port starts.

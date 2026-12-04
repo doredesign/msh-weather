@@ -10,17 +10,17 @@ The project record lives in the repo, in `docs/hub/`. **`docs/hub/README.md` is 
 
 ## Read before you write
 
-| If you are                                         | Read                                                                 |
-| -------------------------------------------------- | -------------------------------------------------------------------- |
-| Changing anything structural                       | `docs/Architecture.md`, then the decisions in `docs/hub/decisions/`  |
-| Picking up a piece of work                         | `plans/README.md`, then the plan file                                |
-| Recording a decision, question, risk or session    | `docs/hub/README.md`, then the template in `docs/hub/_templates/`    |
-| Naming anything, in code or on the page            | The Vocabulary section of `docs/hub/README.md`                       |
-| Adding, changing or crediting a data source        | `docs/Data-sources.md`                                               |
-| Changing how the page looks                        | `mockups/look/` (the chosen variant), then the Tailwind theme tokens |
-| Checking what the old page did                     | `reference/artifact-2026-12-02/` (read only, never edited)           |
-| Writing or running a real browser test             | `e2e/README.md`                                                      |
-| Setting up, running locally, or preparing a deploy | `README.md`                                                          |
+| If you are                                         | Read                                                                           |
+| -------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Changing anything structural                       | `docs/Architecture.md`, then the decisions in `docs/hub/decisions/`            |
+| Picking up a piece of work                         | `plans/README.md`, then the plan file                                          |
+| Recording a decision, question, risk or session    | `docs/hub/README.md`, then the template in `docs/hub/_templates/`              |
+| Naming anything, in code or on the page            | The Vocabulary section of `docs/hub/README.md`                                 |
+| Adding, changing or crediting a data source        | `docs/Data-sources.md`                                                         |
+| Changing how the page looks                        | `mockups/look-3/1-two-numbers.html` (ADR-0006), then the Tailwind theme tokens |
+| Checking what the old page did                     | `reference/artifact-2026-12-02/` (read only, never edited)                     |
+| Writing or running a real browser test             | `e2e/README.md`                                                                |
+| Setting up, running locally, or preparing a deploy | `README.md`                                                                    |
 
 Each directory under `src/` and `pipeline/` has a README of its own. A plan that lands a directory adds it to this table in the same change.
 
