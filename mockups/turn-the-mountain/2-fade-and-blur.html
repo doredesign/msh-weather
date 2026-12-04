@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Turn the mountain: fade and blur</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Raleway:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-snow: #f3f7fa;
+        --color-sheet: #ffffff;
+        --color-ice: #e4f1f6;
+        --color-line: #d3e0e8;
+        --color-ink: #0d1b2a;
+        --color-ink-soft: #33475a;
+        --color-mute: #4d5f70;
+        --color-cyan: #22d3ee;
+        --color-cyan-dim: #0e7490;
+        --color-rose: #ff3860;
+        --color-night: #1c1842;
+        --color-indigo: #2d2670;
+        --color-dusk: #5a3a8c;
+        --color-glow: #b4628e;
+        --color-peach: #f3b2a8;
+        --color-sun: #e8a400;
+        --color-precip-mix: #c9a0dc;
+        --font-display: "Raleway", ui-sans-serif, system-ui, sans-serif;
+        --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+      }
+      @layer base {
+        html {
+          font-family: var(--font-body);
+          background: var(--color-snow);
+          color: var(--color-ink);
+        }
+        :focus-visible {
+          outline: 2px solid var(--color-cyan-dim);
+          outline-offset: 3px;
+          border-radius: 4px;
+        }
+        header :focus-visible {
+          outline-color: #ffffff;
+        }
+      }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }
+    </script>
+  </head>
+  <body class="min-h-screen">
+    <header class="mx-auto max-w-[96rem] px-5 pt-6 sm:px-8">
+      <h1 class="font-display text-2xl font-extrabold tracking-tight">Fade or blur at the edge of the ground</h1>
+      <p class="mt-1 max-w-prose text-ink-soft">The same view three ways. At the opening view the three look the same, because the far edge of the ground is hidden behind the mountain, so this page opens seen from the north and tilted down, where the edge shows. Turning or zooming one turns them all.</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button type="button" data-action="reset" class="inline-flex h-10 items-center gap-2 rounded-xl bg-sheet px-3.5 text-sm font-medium text-ink-soft ring-1 ring-line hover:bg-ice hover:text-ink"><svg viewBox="0 0 20 20" class="size-5" aria-hidden="true"><path d="M4.5 8.5a6 6 0 1 1 .8 5.2M4.5 3.8v4.7h4.7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg><span>Back to the view from the north</span></button>
+        <button type="button" data-action="opening" class="inline-flex h-10 items-center gap-2 rounded-xl bg-sheet px-3.5 text-sm font-medium text-ink-soft ring-1 ring-line hover:bg-ice hover:text-ink"><span>The opening view</span></button>
+      </div>
+    </header>
+    <div class="mx-auto grid max-w-[96rem] gap-4 px-5 pt-6 sm:px-8 lg:grid-cols-2">
+      <div data-mountain data-part="header" class="relative overflow-hidden rounded-2xl bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] pt-28 text-white sm:pt-36" data-edge="fade" data-start-heading="20" data-start-tilt="12">
+          <p class="absolute top-4 left-4 z-10 font-display text-lg font-bold">Fade</p>
+          <p class="absolute top-11 left-4 z-10 max-w-[22rem] text-sm text-white/75">The ground thins into the sky over the last 1.5 km, and far ground takes on a little of the sky's color.</p>
+          <div data-part="slot" class="relative  aspect-[1600/302] min-h-[9rem] w-full" data-edge="fade">
+        <div class="absolute inset-x-0 top-[66%] bottom-0 bg-snow"></div>
+        <div data-part="mountain" class="absolute inset-x-0 bottom-0 h-[160%] [mask-image:linear-gradient(to_bottom,transparent,black_22%)] opacity-0 transition-opacity duration-500"></div>
+        <img data-part="still" src="still.png" alt="Mount St. Helens from the south-southeast, from the latest clear satellite images" class="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-500" />
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-[linear-gradient(to_bottom,transparent,var(--color-snow)_52%)]"></div>
+        
+      </div>
+          <div class="min-h-6 bg-snow px-4 pb-2"><p data-part="routes-credit" hidden class="text-xs text-mute">Trails and roads: U.S. Forest Service.</p></div>
+        </div>
+      <div data-mountain data-part="header" class="relative overflow-hidden rounded-2xl bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] pt-28 text-white sm:pt-36" data-edge="blur" data-start-heading="20" data-start-tilt="12">
+          <p class="absolute top-4 left-4 z-10 font-display text-lg font-bold">Blur</p>
+          <p class="absolute top-11 left-4 z-10 max-w-[22rem] text-sm text-white/75">The ground goes soft over the last 1.5 km, but still ends against the sky.</p>
+          <div data-part="slot" class="relative  aspect-[1600/302] min-h-[9rem] w-full" data-edge="blur">
+        <div class="absolute inset-x-0 top-[66%] bottom-0 bg-snow"></div>
+        <div data-part="mountain" class="absolute inset-x-0 bottom-0 h-[160%] [mask-image:linear-gradient(to_bottom,transparent,black_22%)] opacity-0 transition-opacity duration-500"></div>
+        <img data-part="still" src="still.png" alt="Mount St. Helens from the south-southeast, from the latest clear satellite images" class="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-500" />
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-[linear-gradient(to_bottom,transparent,var(--color-snow)_52%)]"></div>
+        
+      </div>
+          <div class="min-h-6 bg-snow px-4 pb-2"><p data-part="routes-credit" hidden class="text-xs text-mute">Trails and roads: U.S. Forest Service.</p></div>
+        </div>
+    </div>
+    <div class="mx-auto max-w-[96rem] px-5 pt-4 sm:px-8">
+      <div data-mountain data-part="header" class="relative overflow-hidden rounded-2xl bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] pt-28 text-white sm:pt-36" data-edge="both" data-start-heading="20" data-start-tilt="12">
+          <p class="absolute top-4 left-4 z-10 font-display text-lg font-bold">Both</p>
+          <p class="absolute top-11 left-4 z-10 max-w-[22rem] text-sm text-white/75">The fade with the blur in the same band.</p>
+          <div data-part="slot" class="relative  aspect-[1600/302] min-h-[9rem] w-full" data-edge="both">
+        <div class="absolute inset-x-0 top-[66%] bottom-0 bg-snow"></div>
+        <div data-part="mountain" class="absolute inset-x-0 bottom-0 h-[160%] [mask-image:linear-gradient(to_bottom,transparent,black_22%)] opacity-0 transition-opacity duration-500"></div>
+        <img data-part="still" src="still.png" alt="Mount St. Helens from the south-southeast, from the latest clear satellite images" class="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-500" />
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-[linear-gradient(to_bottom,transparent,var(--color-snow)_52%)]"></div>
+        
+      </div>
+          <div class="min-h-6 bg-snow px-4 pb-2"><p data-part="routes-credit" hidden class="text-xs text-mute">Trails and roads: U.S. Forest Service.</p></div>
+        </div>
+    </div>
+    <section class="mx-auto mt-6 max-w-[96rem] px-5 sm:px-8"><p data-part="view" class="text-sm text-mute tabular-nums">Loading the 3D view</p></section>
+    <main class="mx-auto max-w-[78rem] px-5 pb-24 sm:px-8">
+      <section class="border-t border-line py-12 first:border-t-0">
+        <h2 class="font-display text-2xl font-extrabold tracking-tight">Snow depth this season</h2>
+        <p class="mt-2 max-w-prose text-ink-soft">The season so far at both sno-parks, estimated from the SNOTEL stations around them.</p>
+        <div class="mt-6 grid h-72 place-items-center rounded-2xl bg-line/40 p-6 text-center text-sm text-mute ring-1 ring-line">Stand-in for a page section, here so you can test scrolling past the mountain.</div>
+      </section>
+      <section class="border-t border-line py-12 first:border-t-0">
+        <h2 class="font-display text-2xl font-extrabold tracking-tight">Weather on the mountain</h2>
+        <p class="mt-2 max-w-prose text-ink-soft">Temperature, wind and what falls, from the sno-park to the summit, for the next seven days.</p>
+        <div class="mt-6 grid h-72 place-items-center rounded-2xl bg-line/40 p-6 text-center text-sm text-mute ring-1 ring-line">Stand-in for a page section, here so you can test scrolling past the mountain.</div>
+      </section>
+      <section class="border-t border-line py-12 first:border-t-0">
+        <h2 class="font-display text-2xl font-extrabold tracking-tight">Seven days at the sno-park</h2>
+        <p class="mt-2 max-w-prose text-ink-soft">Each day's high and low, snow or rain, and wind.</p>
+        <div class="mt-6 grid h-72 place-items-center rounded-2xl bg-line/40 p-6 text-center text-sm text-mute ring-1 ring-line">Stand-in for a page section, here so you can test scrolling past the mountain.</div>
+      </section>
+      <section class="border-t border-line py-12 first:border-t-0">
+        <h2 class="font-display text-2xl font-extrabold tracking-tight">What the forecasters say</h2>
+        <p class="mt-2 max-w-prose text-ink-soft">The Weather Service's discussion and the avalanche center's notes, in a sentence or two each.</p>
+        <div class="mt-6 grid h-72 place-items-center rounded-2xl bg-line/40 p-6 text-center text-sm text-mute ring-1 ring-line">Stand-in for a page section, here so you can test scrolling past the mountain.</div>
+      </section>
+    </main>
+    <script type="module">
+      import { startPage } from "./page.js";
+      startPage();
+    </script>
+  </body>
+</html>

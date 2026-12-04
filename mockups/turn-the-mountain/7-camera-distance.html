@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Turn the mountain: camera distance</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Raleway:wght@500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-snow: #f3f7fa;
+        --color-sheet: #ffffff;
+        --color-ice: #e4f1f6;
+        --color-line: #d3e0e8;
+        --color-ink: #0d1b2a;
+        --color-ink-soft: #33475a;
+        --color-mute: #4d5f70;
+        --color-cyan: #22d3ee;
+        --color-cyan-dim: #0e7490;
+        --color-rose: #ff3860;
+        --color-night: #1c1842;
+        --color-indigo: #2d2670;
+        --color-dusk: #5a3a8c;
+        --color-glow: #b4628e;
+        --color-peach: #f3b2a8;
+        --color-sun: #e8a400;
+        --color-precip-mix: #c9a0dc;
+        --font-display: "Raleway", ui-sans-serif, system-ui, sans-serif;
+        --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+      }
+      @layer base {
+        html {
+          font-family: var(--font-body);
+          background: var(--color-snow);
+          color: var(--color-ink);
+        }
+        :focus-visible {
+          outline: 2px solid var(--color-cyan-dim);
+          outline-offset: 3px;
+          border-radius: 4px;
+        }
+        header :focus-visible {
+          outline-color: #ffffff;
+        }
+      }
+    </style>
+    <script type="importmap">
+      { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" } }
+    </script>
+  </head>
+  <body class="min-h-screen">
+    <main class="mx-auto max-w-[96rem] px-5 py-8 sm:px-8">
+      <h1 class="font-display text-2xl font-extrabold tracking-tight">Closer camera, wider view</h1>
+      <p class="mt-2 max-w-prose text-ink-soft">
+        The still's white hill shapes along its foot are ground outside the 9 km circle, between the camera and the mountain, left out of the drawing so the page shows through.
+        Here the opening view moves in along the same line, south-southeast of the mountain's center, with the view widened so the mountain spans about the same width. Each is drawn in 3D with a hard edge, as the still is.
+      </p>
+      <p class="mt-2 max-w-prose text-ink-soft">
+        The cost of coming closer: the cone looks steeper and its lower slopes and the near foothills grow, because nearer ground is magnified more than the far rim. At 60 and 70 degrees wide the sides also stretch.
+      </p>
+      <ul class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        <li class="flex items-center gap-2"><span class="size-3 rounded-sm bg-[#cdd6de]"></span>Ground inside the circle</li>
+        <li class="flex items-center gap-2"><span class="size-3 rounded-sm bg-rose"></span>Ground outside it, in front of the mountain (the silhouettes)</li>
+        <li class="flex items-center gap-2"><span class="size-3 rounded-sm bg-sun"></span>Ground outside it, behind</li>
+        <li class="flex items-center gap-2"><span class="size-3 rounded-sm bg-night"></span>Sky</li>
+      </ul>
+      <section class="py-8">
+        <h2 class="font-display text-xl font-extrabold tracking-tight">Today's still, as published</h2>
+        <p class="mt-1 text-sm text-ink-soft">The Dec 3 test render, for comparison with the 3D drawing of the same view below.</p>
+        <div class="mt-4 lg:w-3/5">
+          <div class="relative overflow-hidden rounded-2xl bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] pt-16">
+            <div class="relative aspect-[1600/302] min-h-[9rem] w-full">
+              <div class="absolute inset-x-0 top-[66%] bottom-0 bg-snow"></div>
+              <img src="still.png" alt="Mount St. Helens from the south-southeast, from the latest clear satellite images" class="absolute inset-0 h-full w-full object-cover object-bottom" />
+              <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-[linear-gradient(to_bottom,transparent,var(--color-snow)_52%)]"></div>
+            </div>
+            <div class="h-4 bg-snow"></div>
+          </div>
+        </div>
+      </section>
+      <section class="border-t border-line py-8">
+        <h2 class="font-display text-xl font-extrabold tracking-tight">22 km out, today's still</h2>
+        <p class="mt-1 text-sm text-ink-soft tabular-nums">Eye 1,000 m (ground under it 915 m), 32 degrees wide. Ground outside the circle sits in front of the mountain in 31.6% of the frame (11.2% above the faded foot): the silhouettes stay.</p>
+        <div class="mt-4 grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+          <div data-camera="0" data-part="header" class="relative overflow-hidden rounded-2xl bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] pt-16 text-white">
+            <div data-part="slot" class="relative  aspect-[1600/302] min-h-[9rem] w-full">
+        <div class="absolute inset-x-0 top-[66%] bottom-0 bg-snow"></div>
+        <div data-part="mountain" class="absolute inset-x-0 bottom-0 h-full opacity-0 transition-opacity duration-500"></div>
+        <img data-part="still" src="still.png" alt="Mount St. Helens from the south-southeast, from the latest clear satellite images" class="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-500" />
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-[linear-gradient(to_bottom,transparent,var(--color-snow)_52%)]"></div>
+        
+      </div>
+            <div class="h-4 bg-snow"></div>
+          </div>
+          <figure>
+            <img src="xray-22km.png" alt="What each part of the 22 km frame sees first" class="block w-full rounded-lg bg-night" />
+            <figcaption class="mt-1 text-xs text-mute">What each part of the frame sees first, with all the ground drawn.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="border-t border-line py-8">
+        <h2 class="font-display text-xl font-extrabold tracking-tight">14 km out</h2>
+        <p class="mt-1 text-sm text-ink-soft tabular-nums">Eye 1,000 m (ground under it 527 m), 49 degrees wide. Ground outside the circle sits in front of the mountain in 27.8% of the frame (9% above the faded foot): the silhouettes stay.</p>
+        <div class="mt-4 grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+          <div data-camera="1" data-part="header" class="relative overflow-hidden rounded-2xl bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] pt-16 text-white">
+            <div data-part="slot" class="relative  aspect-[1600/302] min-h-[9rem] w-full">
+        <div class="absolute inset-x-0 top-[66%] bottom-0 bg-snow"></div>
+        <div data-part="mountain" class="absolute inset-x-0 bottom-0 h-full opacity-0 transition-opacity duration-500"></div>
+        <img data-part="still" src="still.png" alt="Mount St. Helens from the south-southeast, from the latest clear satellite images" class="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-500" />
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-[linear-gradient(to_bottom,transparent,var(--color-snow)_52%)]"></div>
+        
+      </div>
+            <div class="h-4 bg-snow"></div>
+          </div>
+          <figure>
+            <img src="xray-14km.png" alt="What each part of the 14 km frame sees first" class="block w-full rounded-lg bg-night" />
+            <figcaption class="mt-1 text-xs text-mute">What each part of the frame sees first, with all the ground drawn.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="border-t border-line py-8">
+        <h2 class="font-display text-xl font-extrabold tracking-tight">11 km out</h2>
+        <p class="mt-1 text-sm text-ink-soft tabular-nums">Eye 1,200 m (ground under it 888 m), 61 degrees wide. Almost none: 0.1% of the frame, a speck at the very bottom, under the faded foot.</p>
+        <div class="mt-4 grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+          <div data-camera="2" data-part="header" class="relative overflow-hidden rounded-2xl bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] pt-16 text-white">
+            <div data-part="slot" class="relative  aspect-[1600/302] min-h-[9rem] w-full">
+        <div class="absolute inset-x-0 top-[66%] bottom-0 bg-snow"></div>
+        <div data-part="mountain" class="absolute inset-x-0 bottom-0 h-full opacity-0 transition-opacity duration-500"></div>
+        <img data-part="still" src="still.png" alt="Mount St. Helens from the south-southeast, from the latest clear satellite images" class="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-500" />
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-[linear-gradient(to_bottom,transparent,var(--color-snow)_52%)]"></div>
+        
+      </div>
+            <div class="h-4 bg-snow"></div>
+          </div>
+          <figure>
+            <img src="xray-11km.png" alt="What each part of the 11 km frame sees first" class="block w-full rounded-lg bg-night" />
+            <figcaption class="mt-1 text-xs text-mute">What each part of the frame sees first, with all the ground drawn.</figcaption>
+          </figure>
+        </div>
+      </section>
+      <section class="border-t border-line py-8">
+        <h2 class="font-display text-xl font-extrabold tracking-tight">9 km out</h2>
+        <p class="mt-1 text-sm text-ink-soft tabular-nums">Eye 1,500 m (ground under it 1,003 m), 71 degrees wide. None: every bit of ground in the frame is inside the circle.</p>
+        <div class="mt-4 grid items-start gap-4 lg:grid-cols-[3fr_2fr]">
+          <div data-camera="3" data-part="header" class="relative overflow-hidden rounded-2xl bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] pt-16 text-white">
+            <div data-part="slot" class="relative  aspect-[1600/302] min-h-[9rem] w-full">
+        <div class="absolute inset-x-0 top-[66%] bottom-0 bg-snow"></div>
+        <div data-part="mountain" class="absolute inset-x-0 bottom-0 h-full opacity-0 transition-opacity duration-500"></div>
+        <img data-part="still" src="still.png" alt="Mount St. Helens from the south-southeast, from the latest clear satellite images" class="pointer-events-none absolute inset-0 h-full w-full object-cover object-bottom transition-opacity duration-500" />
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-[linear-gradient(to_bottom,transparent,var(--color-snow)_52%)]"></div>
+        
+      </div>
+            <div class="h-4 bg-snow"></div>
+          </div>
+          <figure>
+            <img src="xray-9km.png" alt="What each part of the 9 km frame sees first" class="block w-full rounded-lg bg-night" />
+            <figcaption class="mt-1 text-xs text-mute">What each part of the frame sees first, with all the ground drawn.</figcaption>
+          </figure>
+        </div>
+      </section>
+    </main>
+    <script type="module">
+      import { EDGE, mountMountain } from "./mountain.js";
+      const { cameras } = await (await fetch("framing.json")).json();
+      for (const root of document.querySelectorAll("[data-camera]")) {
+        const fixedView = cameras[Number(root.dataset.camera)];
+        const host = root.querySelector('[data-part="mountain"]');
+        const mountain = await mountMountain({ host, slot: root.querySelector('[data-part="slot"]'), header: root, fixedView });
+        mountain.setEdge(EDGE.NONE);
+        host.classList.remove("opacity-0");
+        root.querySelector('[data-part="still"]').classList.add("opacity-0");
+      }
+      window.distancesDrawn = true;
+    </script>
+  </body>
+</html>

@@ -1,0 +1,89 @@
+{
+  "frame": "1600:302",
+  "cameras": [
+    {
+      "distance_km": 22.48,
+      "eye_m": 1000.0,
+      "ground_under_m": 915,
+      "wide_deg": 32.0,
+      "pitch_deg": 1.023,
+      "yaw_deg": 346.038,
+      "east": 568001.0,
+      "north": 5094422.4,
+      "model": {
+        "x": 5423.0,
+        "y": 1000.0,
+        "z": 21812.8
+      },
+      "xray": "xray-22km.png",
+      "inside_pct": 32.6,
+      "front_outside_pct": 31.6,
+      "front_outside_above_fade_pct": 11.2,
+      "behind_outside_pct": 0.7,
+      "sky_pct": 35.1
+    },
+    {
+      "distance_km": 14.0,
+      "eye_m": 1000.0,
+      "ground_under_m": 527,
+      "wide_deg": 49.44,
+      "pitch_deg": 1.706,
+      "yaw_deg": 346.038,
+      "east": 565955.8,
+      "north": 5102648.8,
+      "model": {
+        "x": 3377.8,
+        "y": 1000.0,
+        "z": 13586.4
+      },
+      "xray": "xray-14km.png",
+      "inside_pct": 36.3,
+      "front_outside_pct": 27.8,
+      "front_outside_above_fade_pct": 9.0,
+      "behind_outside_pct": 0.1,
+      "sky_pct": 35.8
+    },
+    {
+      "distance_km": 11.0,
+      "eye_m": 1200.0,
+      "ground_under_m": 888,
+      "wide_deg": 60.73,
+      "pitch_deg": 1.16,
+      "yaw_deg": 346.038,
+      "east": 565232.0,
+      "north": 5105560.2,
+      "model": {
+        "x": 2654.0,
+        "y": 1200.0,
+        "z": 10675.0
+      },
+      "xray": "xray-11km.png",
+      "inside_pct": 63.6,
+      "front_outside_pct": 0.1,
+      "front_outside_above_fade_pct": 0.0,
+      "behind_outside_pct": 0.6,
+      "sky_pct": 35.7
+    },
+    {
+      "distance_km": 9.0,
+      "eye_m": 1500.0,
+      "ground_under_m": 1003,
+      "wide_deg": 71.21,
+      "pitch_deg": -0.485,
+      "yaw_deg": 346.038,
+      "east": 564749.4,
+      "north": 5107501.1,
+      "model": {
+        "x": 2171.4,
+        "y": 1500.0,
+        "z": 8734.1
+      },
+      "xray": "xray-9km.png",
+      "inside_pct": 63.5,
+      "front_outside_pct": 0.0,
+      "front_outside_above_fade_pct": 0.0,
+      "behind_outside_pct": 2.2,
+      "sky_pct": 34.3
+    }
+  ]
+}
