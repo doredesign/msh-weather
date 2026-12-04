@@ -1,7 +1,8 @@
 ---
 id: ADR-0011
 title: The satellite view is the header's mountain, close under the readouts, with the drawing kept until it loads
-status: accepted
+status: superseded
+superseded-by: ADR-0013
 date: 2026-12-04
 decision-makers: [peter]
 topics: [ui, data-sources]

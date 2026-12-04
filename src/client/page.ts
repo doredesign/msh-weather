@@ -201,5 +201,5 @@ function start(page: PageData): void {
   watchScroll();
 }
 
-loadSatelliteView(import.meta.env.BASE_URL);
+loadSatelliteView(import.meta.env.BASE_URL, new Date());
 loadPage().then(start).catch(renderLoadError);

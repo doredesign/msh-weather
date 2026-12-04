@@ -1,14 +1,16 @@
-// The header's satellite view: fetches this run's satellite.json, and once its
-// image has loaded, shows the photo in place of the drawn skyline with the
-// passes it is from and its credit. Before the refresh has published a view
-// (the file is missing) the drawing stays; any other failure keeps the drawing
-// and is reported, since it means the file or the page is wrong.
+// The header's satellite view. The photo is a plain image in the page, the
+// view the refresh last published, so it shows as soon as it downloads. This
+// adds what needs satellite.json: which passes it is from, the credit with
+// their year, and a note when no newer view has been published for a while.
+// Only when no view has ever been published (the image is missing) does the
+// drawn skyline take its place. A file that fails its check is reported, and
+// the photo stays with its credit's plain wording.
 
 import { dataUrl } from "../lib/pageText";
 import {
   satelliteCredit,
   satelliteDateLine,
-  satelliteImageUrl,
+  satelliteStaleNote,
   type SatelliteSummary,
   toSatelliteSummary,
 } from "../lib/satelliteView";
@@ -16,6 +18,18 @@ import { DATA_FILE } from "../lib/settings";
 import { byId, byIdOf } from "./dom";
 
 const NOT_PUBLISHED_YET = 404;
+
+function showDrawingInstead(): void {
+  byId("satellite").hidden = true;
+  byId("skyline").hidden = false;
+}
+
+function watchForMissingImage(): void {
+  const image = byIdOf("satellite-image", HTMLImageElement);
+  const hasFailed = image.complete && image.naturalWidth === 0;
+  if (hasFailed) showDrawingInstead();
+  else image.addEventListener("error", showDrawingInstead, { once: true });
+}
 
 async function fetchSummary(baseUrl: string): Promise<SatelliteSummary | null> {
   const response = await fetch(dataUrl(baseUrl, DATA_FILE.SATELLITE), { cache: "no-store" });
@@ -27,21 +41,16 @@ async function fetchSummary(baseUrl: string): Promise<SatelliteSummary | null> {
   return toSatelliteSummary(body);
 }
 
-async function showSatelliteView(baseUrl: string): Promise<void> {
+async function describeSatelliteView(baseUrl: string, now: Date): Promise<void> {
   const summary = await fetchSummary(baseUrl);
   if (summary === null) return;
-  const image = byIdOf("satellite-image", HTMLImageElement);
-  image.width = summary.width;
-  image.height = summary.height;
-  image.src = satelliteImageUrl(baseUrl, summary);
-  await image.decode();
-  byId("satellite-dates").textContent = satelliteDateLine(summary);
+  const staleNote = satelliteStaleNote(summary, now);
+  const dateLine = satelliteDateLine(summary);
+  byId("satellite-dates").textContent = staleNote === null ? dateLine : `${dateLine} ${staleNote}`;
   byId("satellite-credit").textContent = satelliteCredit(summary);
-  // The drawing is an SVG element, which has no hidden property.
-  byId("skyline").toggleAttribute("hidden", true);
-  byId("satellite").hidden = false;
 }
 
-export function loadSatelliteView(baseUrl: string): void {
-  showSatelliteView(baseUrl).catch(reportError);
+export function loadSatelliteView(baseUrl: string, now: Date): void {
+  watchForMissingImage();
+  describeSatelliteView(baseUrl, now).catch(reportError);
 }

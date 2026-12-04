@@ -3,7 +3,7 @@
 **Status:** In progress
 **Blocked by:** Peter's deploy and the first scheduled refresh that publishes a satellite view.
 **Lands in:** `pipeline/` (a new composite and render step), `docs/Data-sources.md`, the header
-**Last touched:** 2026-12-04, the satellite view in the header (session 2026-12-04-01).
+**Last touched:** 2026-12-04, the photo loads as a plain image, with a stale note (session 2026-12-04-03).
 
 ## Problem and approach
 
@@ -60,3 +60,4 @@ Peter wants the page to show the mountain as it looks lately: recent satellite i
 - 2026-12-03: Peter saw stage A and wants it. Stage B (into the refresh) is next once plan 01's refresh job exists; where it shows (decision 3) is still open.
 - 2026-12-03: Stage B started (ADR-0010). `msh-satellite` is in `pipeline/` with tests, runs as its own job in the refresh, and the Worker serves its two files. Fixed stage A's bottom-edge smear (the gray column), regression test first. Live run: 2 min, 37 KB, 92% of the view from Dec 2. Not ticked: `npm run verify` stops at basedpyright until Peter applies `/Users/peter/personal/msh-weather-gate-patches/02-satellite-dependencies.patch` and relocks. Five layouts for decision 3 in `mockups/satellite-view/` (Q-0005). Next: the page, once both land.
 - 2026-12-04: Peter applied the patch and picked layout 1 with less space above the summit (Q-0005). The pipeline keeps 8 rows of sky instead of 140; the header shows the photo once it loads, with the date line and credit, and keeps the drawing when nothing is published. Unit and browser tests pass at three widths. Left: the deploy and a scheduled run that publishes, then the last Done when box.
+- 2026-12-04: Deployed. The live header showed the dark-mode drawing because no refresh had run the satellite job yet, and the 12:52 UTC scheduled run never started. Fixed the dark-mode flash with a regression test first: the photo is now a plain image of the last published view, the drawing shows only when none exists, and the line under the photo says when the view has not been updated for over a day (ADR-0013). Peter started a refresh by hand; its satellite job succeeded.

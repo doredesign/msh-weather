@@ -5,12 +5,15 @@
 // time. Its height follows the drawing's own proportions (h-auto); only phones,
 // where that would be too short, get a minimum height, and preserveAspectRatio
 // then crops the sides. It never squashes, and never crops the summit.
-// Once this run's satellite view loads (src/client/satelliteView.ts), the photo
-// takes the drawing's place by the same rules, its foot fading into the page,
-// with the passes it is from and its credit under it. The pipeline keeps only a
-// few rows of sky above the summit, so the gap above it is set here.
+// The mountain shown is the satellite view the refresh last published, loaded
+// as a plain image so it never waits on a script; it follows the same sizing
+// rules, its foot fading into the page. The page script words the passes it is
+// from and its credit under it, and shows the drawing only when no view has
+// been published (src/client/satelliteView.ts). The pipeline keeps only a few
+// rows of sky above the summit, so the gap above it is set here.
 import { MODE_LABEL, MODES } from "../lib/seasonView";
-import { SATELLITE_ALT } from "../lib/settings";
+import { dataUrl } from "../lib/pageText";
+import { SATELLITE_ALT, SATELLITE_CREDIT, SATELLITE_IMAGE_FILE } from "../lib/settings";
 import { SKYLINE } from "../lib/skyline";
 
 const PILL =
@@ -44,22 +47,24 @@ const PILL =
       aria-live="polite"
     ></div>
   </div>
-  <svg
-    id="skyline"
-    viewBox={SKYLINE.viewBox}
-    class="-mb-px mt-6 block h-auto min-h-[5.5rem] w-full sm:mt-4"
-    preserveAspectRatio="xMidYMax slice"
-    aria-hidden="true"
-    focusable="false"
-  >
-    <path fill="var(--color-snow)" d={SKYLINE.path}></path>
-  </svg>
-  <figure id="satellite" hidden>
+  <div id="skyline" hidden>
+    <svg
+      viewBox={SKYLINE.viewBox}
+      class="-mb-px mt-6 block h-auto min-h-[5.5rem] w-full sm:mt-4"
+      preserveAspectRatio="xMidYMax slice"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <path fill="var(--color-snow)" d={SKYLINE.path}></path>
+    </svg>
+  </div>
+  <figure id="satellite">
     <div class="relative mt-6 sm:mt-5">
       <!-- The render's ragged lower edge is transparent: the page's own color behind it, not the sky's. -->
       <div class="absolute inset-x-0 top-[66%] bottom-0 bg-snow"></div>
       <img
         id="satellite-image"
+        src={dataUrl(import.meta.env.BASE_URL, SATELLITE_IMAGE_FILE)}
         alt={SATELLITE_ALT}
         class="relative block h-auto min-h-[9rem] w-full object-cover object-bottom"
       />
@@ -68,7 +73,9 @@ const PILL =
     <figcaption class="relative -mt-5 bg-snow lg:-mt-8">
       <div class="mx-auto max-w-[78rem] px-5 pt-1 text-mute sm:px-8">
         <p class="text-sm leading-snug" id="satellite-dates"></p>
-        <p class="mt-0.5 text-xs leading-snug" id="satellite-credit"></p>
+        <p class="mt-0.5 text-xs leading-snug" id="satellite-credit">
+          {SATELLITE_CREDIT.LEAD}. {SATELLITE_CREDIT.TERRAIN}
+        </p>
       </div>
     </figcaption>
   </figure>

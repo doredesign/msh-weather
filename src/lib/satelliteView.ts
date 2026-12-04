@@ -3,13 +3,21 @@
 // and its credit. The pipeline gives each pass's share of the ground in view;
 // the words are made here.
 
-import { calendarDate, DATE_STYLE, formatDate, listJoin } from "./format";
-import { dataUrl } from "./pageText";
+import {
+  calendarDate,
+  DATE_STYLE,
+  formatDate,
+  formatMoment,
+  hoursSince,
+  listJoin,
+  MOMENT_STYLE,
+} from "./format";
 import {
   SATELLITE_CREDIT,
   SATELLITE_FIELD,
   SATELLITE_IMAGE_FILE,
   SATELLITE_SHARE,
+  STALE_AFTER_HOURS,
 } from "./settings";
 
 export interface SatellitePass {
@@ -85,10 +93,13 @@ export function toSatelliteSummary(raw: unknown): SatelliteSummary {
   };
 }
 
-// The image's address, changed by each run so a browser never shows an old one.
-export function satelliteImageUrl(baseUrl: string, summary: SatelliteSummary): string {
-  const version = encodeURIComponent(summary.madeUtc);
-  return `${dataUrl(baseUrl, SATELLITE_IMAGE_FILE)}?v=${version}`;
+// Said when the refresh has not published a newer view for a while (each
+// cloudy or failed run keeps the last one), so a reader knows newer snow may
+// be missing. Null while the view is current.
+export function satelliteStaleNote(summary: SatelliteSummary, now: Date): string | null {
+  if (hoursSince(summary.madeUtc, now) <= STALE_AFTER_HOURS) return null;
+  const made = formatMoment(summary.madeUtc, MOMENT_STYLE.CHECKED);
+  return `Not updated since ${made}: newer satellite passes were too cloudy or could not be read, so recent snow may not show.`;
 }
 
 const shortDate = (pass: SatellitePass): string => formatDate(pass.date, DATE_STYLE.SHORT);

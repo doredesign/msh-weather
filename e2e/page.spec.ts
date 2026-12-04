@@ -137,18 +137,40 @@ test("the satellite view keeps clear of the readouts and shows the whole summit"
   expect(fit.shownShape).toBeGreaterThanOrEqual(fit.imageShape - 0.001);
 });
 
-// Before the refresh has published a satellite view, the header keeps the
-// drawn skyline and shows no date line.
+// Holds a bug seen on 2026-12-04: in dark mode the header showed the drawn
+// mountain, filled in the dark page color, until satellite.json had arrived,
+// so every load flashed a black mountain before the photo. A published photo
+// must show without waiting on the JSON, and the drawing must not.
+test.describe("while the satellite view's dates are still loading", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("the header shows the published photo, never the drawing", async ({ page }) => {
+    await page.route("**/data/satellite.json*", () => {
+      // Never answered: the dates are still on their way.
+    });
+    await page.reload();
+    await expect(page.getByRole("banner")).toContainText("Not enough");
+    await expect(
+      page.getByRole("banner").getByRole("img", { name: /latest clear satellite passes/ }),
+    ).toBeVisible();
+    await expect(page.locator("#skyline")).toBeHidden();
+  });
+});
+
+// Before the refresh has published a satellite view, the header shows the
+// drawn skyline instead, with no date line.
 test.describe("before any satellite view is published", () => {
   test.beforeEach(async ({ page }) => {
-    await page.route("**/data/satellite.json*", async (route) => {
-      await route.fulfill({ status: NOT_FOUND });
-    });
+    for (const { file } of SATELLITE_FILES) {
+      await page.route(`**/data/${file}*`, async (route) => {
+        await route.fulfill({ status: NOT_FOUND });
+      });
+    }
     await page.reload();
     await expect(page.getByRole("banner")).toContainText("Not enough");
   });
 
-  test("the header keeps the drawn mountain", async ({ page }) => {
+  test("the header shows the drawn mountain", async ({ page }) => {
     await expect(page.locator("#skyline")).toBeVisible();
     await expect(page.getByRole("banner").getByRole("img")).toHaveCount(0);
   });
@@ -159,7 +181,7 @@ test.describe("before any satellite view is published", () => {
   test("the drawn mountain shows whole, summit included", async ({ page }) => {
     // The skyline is decorative (hidden from screen readers), so it is measured in the page.
     const croppedOffTop = await page.evaluate(() => {
-      const drawing = document.getElementById("skyline");
+      const drawing = document.querySelector("#skyline svg");
       const mountain = drawing?.querySelector("path");
       if (!drawing || !mountain) throw new Error("header skyline not found");
       return drawing.getBoundingClientRect().top - mountain.getBoundingClientRect().top;

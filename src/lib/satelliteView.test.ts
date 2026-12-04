@@ -3,8 +3,8 @@ import { describe, expect, it } from "vitest";
 import {
   satelliteCredit,
   satelliteDateLine,
-  satelliteImageUrl,
   type SatellitePass,
+  satelliteStaleNote,
   type SatelliteSummary,
   toSatelliteSummary,
 } from "./satelliteView";
@@ -70,12 +70,6 @@ describe("reading satellite.json", () => {
     );
     expect(() => toSatelliteSummary(noWidth)).toThrow("expected width to be a number");
     expect(() => toSatelliteSummary([])).toThrow("expected the file to be an object");
-  });
-
-  it("gives the image an address that changes with each run", () => {
-    expect(satelliteImageUrl("/", toSatelliteSummary(LIVE_FILE))).toBe(
-      "/data/satellite.webp?v=2026-12-04T06%3A14%2B00%3A00",
-    );
   });
 });
 
@@ -144,5 +138,19 @@ describe("the satellite view's credit", () => {
       ]),
     );
     expect(credit).toContain("Copernicus Sentinel data 2026 and 2027.");
+  });
+});
+
+describe("the satellite view's note when it has not been updated", () => {
+  const made = toSatelliteSummary(LIVE_FILE); // made 2026-12-04 06:14 UTC
+
+  it("says nothing while the view is from the last day or so", () => {
+    expect(satelliteStaleNote(made, new Date("2026-12-05T06:00Z"))).toBeNull();
+  });
+
+  it("says since when, and why, once no newer view has come for over a day", () => {
+    expect(satelliteStaleNote(made, new Date("2026-12-06T06:00Z"))).toBe(
+      "Not updated since Dec 3: newer satellite passes were too cloudy or could not be read, so recent snow may not show.",
+    );
   });
 });
