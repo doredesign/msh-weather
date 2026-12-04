@@ -263,7 +263,7 @@ The old page keeps running until the new one has matched it for a few days; noth
 
 - [x] Actions → refresh → **Run workflow**. Check that all three jobs pass and the site loads. Run 47274643437 (2026-12-04): notes, data and publish passed; both files read back from the bucket. The site loads once deployed.
 - [x] Open the run log and confirm the key never appears (it should show as `***` at most). Checked: `***` only.
-- [ ] Let it run on schedule for 3–4 days next to the Claude task. Compare snow numbers, the model runs used, the Bivouac status and note quality.
+- [ ] ~~Let it run on schedule for 3–4 days next to the Claude task, comparing the two.~~ Dropped (Peter, 2026-12-04): no side-by-side run. Instead the first refresh started by the Worker's cron (plan 06) passes and the deployed page shows it; if it fails, fix it.
 
 **4. Cut over**
 
@@ -324,3 +324,4 @@ Prices used: Haiku 5.5 $0.10 in / $0.50 out per million tokens (prompts under 10
 - 2026-12-03: Peter created the `msh-weather-data` bucket. "How the estimate works" has the old page's full text again (Peter's call). The first commit attempt failed in the pre-commit hook (Ruff linted the moved-unchanged scripts when named); fixed by a `force-exclude` patch for Peter, held by `pipeline/tests/test_commit_hook_paths.py`.
 - 2026-12-03: Second commit failure traced (unstaged config, and Ruff's exclusions ignored from the repo root). `scripts/check-commit.mjs` added so a session sees the hook's result before printing a commit; `package.json` patch for Peter runs the hook's Ruff from `pipeline/`.
 - 2026-12-04: Peter finished the one-time setup. First run on GitHub passed (forecast with all five sources and no errors, Marble 1.5 in, Lone Butte 2.1 in, state committed back, both files in the bucket); Cliff Mass's note was rejected for length, fixed by naming each limit in the request. Next: Peter deploys, then side-by-side days.
+- 2026-12-04: Peter dropped the 3 to 4 day side-by-side run with the Claude task: "if this one works, I'll use it. if not, fix it." The cutover follows the first cron-started refresh that passes.
