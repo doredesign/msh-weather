@@ -16,8 +16,12 @@ export const DATA_FILE = {
   DATA: "data.json",
   FORECAST: "forecast.json",
   CLIMO: "climo.json",
+  // The satellite view's dates (plan 02); its image is SATELLITE_IMAGE_FILE.
+  SATELLITE: "satellite.json",
 } as const;
 export type DataFile = (typeof DATA_FILE)[keyof typeof DATA_FILE];
+// The mountain rendered from recent satellite passes, beside the data.
+export const SATELLITE_IMAGE_FILE = "satellite.webp";
 
 // The data is a day old, and says so, after this many hours.
 export const STALE_AFTER_HOURS = 30;

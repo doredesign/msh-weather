@@ -6,12 +6,13 @@ Everything runs through the uv already on this Mac. The project, its lockfile (`
 
 ## The steps
 
-| Command        | Module                      | Reads                                                        | Writes                                                                   |
-| -------------- | --------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `msh-notes`    | `notes.py`                  | the four written sources, `state/`                           | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json` |
-| `msh-forecast` | `forecast.py` (moved as is) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL | `forecast.json`, appends to `state/forecast_log.json`                    |
-| `msh-update`   | `update.py` (moved as is)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov         | `data.json`                                                              |
-| `msh-check`    | `check.py`                  | `data.json`, `forecast.json`                                 | nothing; exits 1 naming each failed check                                |
+| Command         | Module                      | Reads                                                        | Writes                                                                    |
+| --------------- | --------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------- |
+| `msh-notes`     | `notes.py`                  | the four written sources, `state/`                           | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`  |
+| `msh-forecast`  | `forecast.py` (moved as is) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL | `forecast.json`, appends to `state/forecast_log.json`                     |
+| `msh-update`    | `update.py` (moved as is)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov         | `data.json`                                                               |
+| `msh-check`     | `check.py`                  | `data.json`, `forecast.json`                                 | nothing; exits 1 naming each failed check                                 |
+| `msh-satellite` | `satellite.py`              | Earth Search, the Sentinel-2 bucket, USGS 3DEP               | `satellite.webp`, `satellite.json`; exits 1 and writes nothing on failure |
 
 Run them locally from the repo root. Write to a scratch folder, not `state/`, unless you mean to change the committed state:
 
@@ -21,6 +22,7 @@ uv run --project pipeline msh-notes --state /tmp/msh-run --dry-run
 uv run --project pipeline msh-forecast --out /tmp/msh-run/forecast.json --log /tmp/msh-run/forecast_log.json --notes /tmp/msh-run/forecasters.json --cache /tmp/msh-run/raw.pkl
 uv run --project pipeline msh-update --out /tmp/msh-run/data.json --notes /tmp/msh-run/notes.json --forecast /tmp/msh-run/forecast.json
 uv run --project pipeline msh-check /tmp/msh-run
+uv run --project pipeline msh-satellite --out /tmp/msh-run
 ```
 
 - `msh-notes --dry-run` fetches and hashes the four sources and says which changed; it calls no API and writes nothing. Without `--dry-run` it needs `ANTHROPIC_API_KEY` in the environment (the workflow's `notes` environment secret; never a file), and takes the model from `CLAUDE_MODEL`, default `claude-haiku-5-5`.
@@ -37,6 +39,18 @@ For each source in `settings.NOTE_SOURCES` (the Cliff Mass blog feed, the Mount 
 5. Replace the stored note only if the reply passed and its date is not older than the stored one. A failure keeps the old note, does not record the hash (so the next run tries again), and makes the exit status 1; the workflow carries on.
 
 `state/notes.json` and `state/forecasters.json` keep the old page's shapes, so `update.py`, `forecast.py` and the page read them unchanged. The page shows "Summary written by AI; check the source." under every note (`src/lib/settings.ts`).
+
+## What the satellite step does
+
+Plan 02: the mountain as it looks lately, from free Sentinel-2 images, seen from the header skyline's viewpoint (`scripts/msh-skyline.py`). Settings live in `satellite_settings.py`.
+
+1. One search of the Earth Search catalog for every Sentinel-2 L2A pass over the mountain in the last 30 days (`satellite_search.py`), newest first.
+2. For each pass, read the scene classification and cloud probability onto a 10 m grid 19.2 km square around the summit. Only if some pixel no newer pass filled is clear there, read the red, green, blue and shortwave infrared bands too, and fill those pixels, dropping "snow" whose snow index says it is cloud (`satellite_composite.py`). Each pixel ends up as its most recent clear view, marked with the pass it came from.
+3. Fetch USGS 3DEP elevation for the grid and render the composite over it from the viewpoint (`satellite_render.py`): one ray per image column, the nearest ground covering each row shows, nothing below the nearest ground in view. Ground no pass saw clear is gray.
+4. Write the image as a transparent WebP and `satellite.json`: when it was made, the image size, and each day's share of the ground in view (`passes`), plus the share no pass saw clear (`never_clear_share`). The page builds its age line from those.
+5. If less than half the ground in view had a clear pass, write nothing and exit 1; the live image stays.
+
+rasterio (GDAL) is the only raster library and only `satellite_files.py` imports it. It ships no type information, so `typings/rasterio/` declares the few calls the pipeline makes; extend it when the code calls something new. A run takes a few minutes, almost all of it reading the passes over the network.
 
 ## The checks
 
@@ -56,10 +70,12 @@ It stops at the first stage that fails and prints each stage's name: `uv lock --
 - `src/pipeline/notes.py`, `sources.py`, `scrape.py`, `llm.py`, `note_check.py`, `note_store.py`: the notes step.
 - `src/pipeline/check.py`: the sanity checks.
 - `src/pipeline/web.py`, `json_shape.py`, `request_spacing.py`: fetching, narrowing JSON, and the NOMADS spacing.
+- `src/pipeline/satellite.py`, `satellite_settings.py`, `satellite_search.py`, `satellite_composite.py`, `satellite_render.py`, `satellite_files.py`: the satellite step.
+- `typings/rasterio/`: type stubs for the rasterio calls `satellite_files.py` makes.
 - `src/pipeline/forecast.py`, `update.py`: moved unchanged (above).
 - `tests/`, `tests/fixtures/`: the tests and their sample pages, feed and starting state.
 - `scripts/check.sh`, `scripts/check_structure.py`: the checks.
 
 ## The workflow's dependency groups
 
-The notes job installs only `anthropic` and `beautifulsoup4` (`uv sync --no-default-groups`), so numpy, pygrib and the dev tools never run next to the API key. The data job adds `--group forecast`. Locally, `uv sync` installs everything.
+The notes job installs only `anthropic` and `beautifulsoup4` (`uv sync --no-default-groups`), so numpy, pygrib and the dev tools never run next to the API key. The data job adds `--group forecast`, the satellite job `--group satellite` (numpy, rasterio). Locally, `uv sync` installs everything.

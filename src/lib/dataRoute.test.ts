@@ -7,7 +7,7 @@ import {
   type DataObject,
   handleRequest,
 } from "./dataRoute";
-import { DATA_FILE } from "./settings";
+import { DATA_FILE, SATELLITE_IMAGE_FILE } from "./settings";
 
 const ORIGIN = "https://msh-weather.nodecreek.com";
 const ETAG = '"abc123"';
@@ -90,6 +90,16 @@ describe("the Worker", () => {
     expect(response.headers.get("ETag")).toBe(ETAG);
     expect(await response.text()).toBe("");
   });
+
+  it.each([DATA_FILE.SATELLITE, SATELLITE_IMAGE_FILE])(
+    "serves the satellite view's %s from the bucket",
+    async (name) => {
+      const bucket = fakeBucket({ [name]: BODY });
+      const { response } = await send(`/data/${name}`, {}, bucket);
+      expect(response.status).toBe(200);
+      expect(bucket.asked).toEqual([name]);
+    },
+  );
 
   it("answers 404 when a published file is not in the bucket yet", async () => {
     const { response } = await send(`/data/${DATA_FILE.FORECAST}`);

@@ -1,9 +1,9 @@
 # 02. The mountain as it looks now, from satellite images
 
 **Status:** In progress
-**Blocked by:** nothing for stage A (a test run on this Mac). Stage B waits on plan 01's refresh job and on Peter's call after stage A.
+**Blocked by:** Peter applying the dependency patch (rasterio) so `npm run verify` can pass, and Q-0005 (where the image shows).
 **Lands in:** `pipeline/` (a new composite and render step), `docs/Data-sources.md`, the header
-**Last touched:** 2026-12-03, written after Peter asked for recent satellite photos draped over a 3D model of the mountain.
+**Last touched:** 2026-12-03, stage B's pipeline, workflow and Worker parts built (session 2026-12-03-04).
 
 ## Problem and approach
 
@@ -17,7 +17,7 @@ Peter wants the page to show the mountain as it looks lately: recent satellite i
 
 1. **Still image or interactive 3D?** Proposed: a still image rendered in the refresh job. An interactive model (three.js or MapLibre terrain) is far more code and weight; revisit only if the still image earns its place.
 2. **Which satellites?** Proposed: Sentinel-2 L2A first (10 to 20 m, a pass every few days), Landsat 8 and 9 added if stage A shows too few clear passes.
-3. **Where it shows.** Proposed: decided after stage A, from the test image. Candidates are the header (in place of the flat skyline) or a section of its own.
+3. **Where it shows.** Proposed: decided after stage A, from the test image. Candidates are the header (in place of the flat skyline) or a section of its own. Five layouts in `mockups/satellite-view/`; open as Q-0005.
 
 ## Read first
 
@@ -58,3 +58,4 @@ Peter wants the page to show the mountain as it looks lately: recent satellite i
 - 2026-12-03: Checked that both image sources are free (Peter required it). Sentinel-2: Copernicus legal notice read; anonymous read of the AWS bucket works and has November 2026 passes. Next: stage A test run.
 - 2026-12-03: Stage A run. 15 passes in 30 days; only Dec 2 was mostly clear (89% of the mountain), most others 0 to 3%. Median pixel age 1 day, 7.9% older than 14 days, 1.3% never clear. Raw reflectance with a gamma curve keeps snow texture (the ready-made color layer clipped it). Known flaws: dark forest in low December sun, a stray gray column at the bottom edge. Next: Peter's look at `mockups/satellite-test/index.html`.
 - 2026-12-03: Peter saw stage A and wants it. Stage B (into the refresh) is next once plan 01's refresh job exists; where it shows (decision 3) is still open.
+- 2026-12-03: Stage B started (ADR-0010). `msh-satellite` is in `pipeline/` with tests, runs as its own job in the refresh, and the Worker serves its two files. Fixed stage A's bottom-edge smear (the gray column), regression test first. Live run: 2 min, 37 KB, 92% of the view from Dec 2. Not ticked: `npm run verify` stops at basedpyright until Peter applies `/Users/peter/personal/msh-weather-gate-patches/02-satellite-dependencies.patch` and relocks. Five layouts for decision 3 in `mockups/satellite-view/` (Q-0005). Next: the page, once both land.

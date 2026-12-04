@@ -6,9 +6,13 @@
 #            notes and the run goes on.
 #   data     no key. Runs the forecast (one retry, then the live forecast.json),
 #            the sno-park estimate and the sanity checks, then commits state/.
+#   satellite  no key, read-only token, beside the other two. Renders the
+#            mountain from recent Sentinel-2 passes (plan 02). A failure, or
+#            too little clear ground, keeps the live image; the run goes on.
 #   publish  environment `r2`; the only job that sees the R2 key pair, on one
-#            step. Uploads data.json and forecast.json to the msh-weather-data
-#            bucket, which the Worker serves at /data/.
+#            step. Uploads data.json and forecast.json, and the satellite
+#            image and its JSON when this run made them, to the
+#            msh-weather-data bucket, which the Worker serves at /data/.
 #
 # Every action is pinned to a full commit SHA. astral-sh/setup-uv is the one
 # action not from GitHub: it installs a pinned uv, which installs the
@@ -142,8 +146,43 @@ jobs:
           git pull --rebase
           git push
 
+  satellite:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: pipeline/.python-version
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - name: Install (with numpy and rasterio)
+        run: uv sync --project pipeline --locked --no-default-groups --group satellite
+      - name: Render the satellite view
+        # Too little clear ground, or a source down, writes nothing; the live
+        # image stays and the run goes on.
+        continue-on-error: true
+        run: uv run --project pipeline --no-sync msh-satellite --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: satellite
+          path: |
+            out/satellite.webp
+            out/satellite.json
+          if-no-files-found: ignore
+          retention-days: 5
+
   publish:
-    needs: data
+    needs: [data, satellite]
+    # The data alone is enough to publish; the satellite view is optional.
+    if: ${{ !cancelled() && needs.data.result == 'success' }}
     runs-on: ubuntu-latest
     environment: r2
     permissions:
@@ -154,17 +193,34 @@ jobs:
         with:
           name: data
           path: out
+      - name: Take this run's satellite view
+        # Missing when the satellite step wrote nothing; the live one stays.
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: satellite
+          path: out
       - name: Upload to R2
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
           AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
           R2_ENDPOINT: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
-          for name in data.json forecast.json; do
-            aws s3 cp "out/$name" "s3://msh-weather-data/$name" \
+          upload() {
+            aws s3 cp "out/$1" "s3://msh-weather-data/$1" \
               --endpoint-url "$R2_ENDPOINT" --region auto \
-              --content-type application/json \
+              --content-type "$2" \
               --cache-control "public, max-age=300" \
               --only-show-errors
-            echo "uploaded $name"
-          done
+            echo "uploaded $1"
+          }
+          upload data.json application/json
+          upload forecast.json application/json
+          # The image before its JSON, so the page never reads dates for an
+          # image that has not landed yet.
+          if [ -f out/satellite.webp ] && [ -f out/satellite.json ]; then
+            upload satellite.webp image/webp
+            upload satellite.json application/json
+          else
+            echo "::notice::no satellite view this run; the live one stays"
+          fi

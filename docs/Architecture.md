@@ -15,13 +15,16 @@ Two halves that meet at a handful of JSON files. A Python pipeline, run twice a 
  │ build job   forecast.py, update.py,  │ R2 upload           │ DATA binding
  │             check.py, commit state/, │ ───────────► ┌──────┴──────────────────────┐
  │             upload to R2             │              │ Worker msh-weather           │
+ │ satellite   Sentinel-2 passes over   │              │                              │
+ │             3DEP terrain, one image  │              │                              │
  └──────────────────────────────────────┘              │  /data/*: from the bucket    │
    fetches: NOMADS, ECMWF open data, api.weather.gov,  │  everything else: the site   │
-   NRCS AWDB, NOHRSC, Forest Service                   └──────────────┬───────────────┘
+   NRCS AWDB, NOHRSC, Forest Service, Earth Search,    └──────────────┬───────────────┘
+   the Sentinel-2 buckets, USGS 3DEP
                                                                      browsers
 ```
 
-Each run uploads its JSON to the R2 bucket `msh-weather-data` with a token that can write only there; the Worker answers `/data/*` from the bucket and everything else from its static assets (ADR-0007). Code reaches the site only through `npx wrangler deploy`.
+Its own `satellite` job renders the mountain from recent Sentinel-2 passes as `satellite.webp` with `satellite.json` (plan 02, ADR-0010). Each run uploads its JSON to the R2 bucket `msh-weather-data` with a token that can write only there; the Worker answers `/data/*` from the bucket and everything else from its static assets (ADR-0007). Code reaches the site only through `npx wrangler deploy`.
 
 ## Layers
 

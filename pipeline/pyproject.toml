@@ -15,7 +15,8 @@ description = "The twice-daily refresh behind msh-weather.nodecreek.com."
 requires-python = "==3.12.*"
 # The notes job holds the Claude API key, so it installs only these. The
 # forecast and estimate steps add the `forecast` group (numpy, pygrib), which
-# never runs next to the key.
+# never runs next to the key. The satellite step adds the `satellite` group
+# (numpy, rasterio), which runs in a job of its own (plan 02).
 dependencies = ["anthropic==2.17.0", "beautifulsoup4==4.15.0"]
 
 [project.scripts]
@@ -23,9 +24,11 @@ msh-forecast = "pipeline.forecast:main"
 msh-update = "pipeline.update:main"
 msh-notes = "pipeline.notes:main"
 msh-check = "pipeline.check:main"
+msh-satellite = "pipeline.satellite:main"
 
 [dependency-groups]
 forecast = ["numpy==2.5.5", "pygrib==2.1.8"]
+satellite = ["numpy==2.5.5", "rasterio==1.5.2"]
 dev = ["basedpyright==1.40.2", "coverage==7.18.0", "pytest==9.2.0", "ruff==0.17.6"]
 
 [build-system]
@@ -35,8 +38,9 @@ build-backend = "uv_build"
 [tool.uv]
 required-version = ">=0.13.1"
 # Development and the checks get every group. The workflow names its groups:
-# the notes job none (`--no-default-groups`), the data job `--group forecast`.
-default-groups = ["dev", "forecast"]
+# the notes job none (`--no-default-groups`), the data job `--group forecast`,
+# the satellite job `--group satellite`.
+default-groups = ["dev", "forecast", "satellite"]
 
 # ---------------------------------------------------------------------------
 # Moved unchanged from the artifact (reference/artifact-2026-12-02/tools/):
@@ -98,6 +102,7 @@ ban-relative-imports = "all"
 "pygrib".msg = "GRIB files are read only in src/pipeline/forecast.py, moved unchanged from the artifact."
 "bs4".msg = "HTML is read only in src/pipeline/scrape.py."
 "anthropic".msg = "The Claude API is called only from src/pipeline/llm.py, which takes the client as an argument."
+"rasterio".msg = "Raster files are read and written only in src/pipeline/satellite_files.py."
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "INP001"]
@@ -105,6 +110,9 @@ ban-relative-imports = "all"
 "src/pipeline/scrape.py" = ["TID251"]
 "src/pipeline/llm.py" = ["TID251"]
 "tests/test_llm.py" = ["TID251"]
+"src/pipeline/satellite_files.py" = ["TID251"]
+"tests/test_satellite_files.py" = ["TID251"]
+"typings/**" = ["TID251"]
 
 [tool.ruff.format]
 docstring-code-format = true

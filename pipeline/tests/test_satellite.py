@@ -1,0 +1,135 @@
+import datetime as dt
+import math
+from collections.abc import Callable
+from pathlib import Path
+from typing import cast
+
+import numpy as np
+import pytest
+from numpy.typing import NDArray
+
+from pipeline.json_shape import as_list, as_object, read_json
+from pipeline.satellite import Sources, grid_frame, main, run
+from pipeline.satellite_files import Sampling
+from pipeline.satellite_render import Floats, GridFrame
+from pipeline.satellite_search import parse_passes
+from pipeline.satellite_settings import (
+    METERS_PER_DEGREE,
+    MSH_SCENE,
+    SATELLITE_FILE,
+    SATELLITE_IMAGE_FILE,
+    STAC_SEARCH_URL,
+    Asset,
+    SceneClass,
+)
+from pipeline.web import SourceError
+
+FIXTURE = Path(__file__).parent / "fixtures" / "stac_search.json"
+NOW = dt.datetime(2026, 12, 3, 22, 0, tzinfo=dt.UTC)
+NEWEST = "S2C_10TES_20261202_0_L2A"
+OLDER = "S2B_10TES_20261117_1_L2A"
+CLOUDY = "S2A_10TES_20261117_0_L2A"
+CLOUD_CLASS = 9
+SUMMIT_X, SUMMIT_Y = 562_164.0, 5_115_607.0
+COS_LAT = math.cos(math.radians(MSH_SCENE.summit.lat))
+DEM_TIFF = b"elevation"
+
+# Which pass and layer each address in the fixture is.
+LAYERS = {
+    href: (found.id, asset)
+    for found in parse_passes(FIXTURE.read_bytes())
+    for asset, href in found.hrefs.items()
+}
+
+
+def to_grid(lon: Floats, lat: Floats) -> tuple[Floats, Floats]:
+    """Close enough to UTM near the summit for a test."""
+    east = (lon - MSH_SCENE.summit.lon) * METERS_PER_DEGREE * COS_LAT
+    north = (lat - MSH_SCENE.summit.lat) * METERS_PER_DEGREE
+    return SUMMIT_X + east, SUMMIT_Y + north
+
+
+def fetch(url: str) -> bytes:
+    if url.startswith(STAC_SEARCH_URL):
+        return FIXTURE.read_bytes()
+    if "3DEPElevation" in url:
+        return DEM_TIFF
+    raise AssertionError(f"unexpected fetch {url}")
+
+
+def cone(tiff: bytes, frame: GridFrame) -> NDArray[np.float32]:
+    assert tiff == DEM_TIFF
+    centers = (np.arange(frame.size) + 0.5) * frame.cell_m - frame.size * frame.cell_m / 2
+    x, y = np.meshgrid(centers, -centers)
+    return (2550.0 - 0.25 * np.hypot(x, y)).astype(np.float32)
+
+
+def read_layer(href: str, frame: GridFrame, sampling: Sampling) -> NDArray[np.int32]:
+    """The newest pass is cloudy on the west half, one older pass is clear, one is all cloud."""
+    pass_id, asset = LAYERS[href]
+    shape = (frame.size, frame.size)
+    if asset == Asset.SCENE:
+        assert sampling == Sampling.NEAREST
+        scene = np.full(shape, SceneClass.SNOW, dtype=np.int32)
+        if pass_id == CLOUDY:
+            scene[:] = CLOUD_CLASS
+        if pass_id == NEWEST:
+            scene[:, : frame.size // 2] = CLOUD_CLASS
+        return scene
+    if asset == Asset.CLOUD:
+        return np.zeros(shape, dtype=np.int32)
+    return np.full(shape, 1500 if asset == Asset.SWIR16 else 9000, dtype=np.int32)
+
+
+def sources(
+    reader: Callable[[str, GridFrame, Sampling], NDArray[np.int32]] = read_layer,
+) -> Sources:
+    return Sources(fetch=fetch, read_layer=reader, read_elevation=cone, to_grid=to_grid)
+
+
+def test_the_view_and_its_age_shares_are_written(tmp_path: Path) -> None:
+    assert run(tmp_path, sources(), NOW) == 0
+    summary = as_object(read_json(tmp_path / SATELLITE_FILE), SATELLITE_FILE)
+    passes = [as_object(entry, "pass") for entry in as_list(summary["passes"], "passes")]
+    assert summary["made_utc"] == "2026-12-03T22:00+00:00"
+    assert summary["image"] == SATELLITE_IMAGE_FILE
+    assert summary["days_back"] == 30
+    assert summary["never_clear_share"] == 0.0
+    assert [entry["date"] for entry in passes] == ["2026-12-02", "2026-11-17"]
+    shares = [entry["share"] for entry in passes]
+    assert all(isinstance(share, float) for share in shares)
+    assert abs(sum(cast("list[float]", shares)) - 1.0) < 0.002
+    assert summary["width"] == MSH_SCENE.width_px
+    assert (tmp_path / SATELLITE_IMAGE_FILE).read_bytes()[8:12] == b"WEBP"
+
+
+def test_too_little_clear_ground_keeps_the_live_image(tmp_path: Path) -> None:
+    def all_cloud(href: str, frame: GridFrame, sampling: Sampling) -> NDArray[np.int32]:
+        layer = read_layer(href, frame, sampling)
+        return np.full_like(layer, CLOUD_CLASS) if LAYERS[href][1] == Asset.SCENE else layer
+
+    out = tmp_path / "out"
+    assert run(out, sources(all_cloud), NOW) == 1
+    assert not out.exists()
+
+
+def test_a_failed_fetch_writes_nothing(tmp_path: Path) -> None:
+    def offline(url: str) -> bytes:
+        raise SourceError(f"Fetching {url}: offline")
+
+    failing = Sources(fetch=offline, read_layer=read_layer, read_elevation=cone, to_grid=to_grid)
+    assert run(tmp_path, failing, NOW) == 1
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_the_grid_is_centered_on_the_summit() -> None:
+    frame = grid_frame(to_grid)
+    west, south, east, north = frame.bounds()
+    assert frame.size == 1920
+    assert (west + east) / 2 == pytest.approx(SUMMIT_X)
+    assert (south + north) / 2 == pytest.approx(SUMMIT_Y)
+
+
+def test_main_needs_an_output_folder() -> None:
+    with pytest.raises(SystemExit):
+        _ = main([])
