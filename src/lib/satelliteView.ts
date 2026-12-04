@@ -171,9 +171,15 @@ export function satelliteDateLine(summary: SatelliteSummary): string {
   return `${line} Gray patches had no clear view in the last ${String(summary.daysBack)} days.`;
 }
 
-// "Contains modified Copernicus Sentinel data 2026. Terrain: ..." with the
-// year or years of the passes shown, as the Copernicus legal notice asks.
-export function satelliteCredit(summary: SatelliteSummary): string {
+// "Contains modified Copernicus Sentinel data 2026", with the year or years of
+// the passes shown, as the Copernicus legal notice asks of modified data. The
+// share image carries it alone (Q-0011).
+export function copernicusNotice(summary: SatelliteSummary): string {
   const years = [...new Set(summary.passes.map((pass) => pass.date.slice(0, 4)))].sort();
-  return `${SATELLITE_CREDIT.LEAD} ${listJoin(years)}. ${SATELLITE_CREDIT.TERRAIN}`;
+  return `${SATELLITE_CREDIT.LEAD} ${listJoin(years)}`;
+}
+
+// The notice, then the terrain's credit, under the header's view.
+export function satelliteCredit(summary: SatelliteSummary): string {
+  return `${copernicusNotice(summary)}. ${SATELLITE_CREDIT.TERRAIN}`;
 }

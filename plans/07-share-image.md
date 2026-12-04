@@ -1,9 +1,9 @@
 # 07. A share image: the turned mountain, made each refresh
 
 **Status:** In progress
-**Blocked by:** Nothing for stage A. Stages B and C wait on Peter's pick of a layout and angle in stage A.
+**Blocked by:** Nothing to build. The last ticks wait on a refresh run (Peter triggers it) and a deploy.
 **Lands in:** `mockups/share-image/` (stage A), `src/pages/share.astro`, `src/layouts/BaseLayout.astro`, `src/lib/` (settings and the meta tags), `scripts/share-image.mjs`, `.github/workflows/refresh.yml` (a `share` job; the publish step), `src/lib/dataRoute.ts`, `scripts/fill-local-bucket.mjs`, `e2e/`, `docs/Data-sources.md`
-**Last touched:** 2026-12-04, stage A round 2: angle picked (south-southeast), credit line removed; waiting on the layout (Q-0010) and the credit (Q-0011). The tags and the Worker route built (session 2026-12-04-06).
+**Last touched:** 2026-12-04, stages A to C built (session 2026-12-04-06); waiting on the first refresh run to prove the runner draws WebGL. The tags and the Worker route built (session 2026-12-04-06).
 
 ## Problem and approach
 
@@ -37,22 +37,24 @@ The approach in one line: each refresh renders a 1200 by 630 page built for the 
 
 **A. The look (must)**
 
-- [ ] 3 to 5 layouts in `mockups/share-image/`, linked from one `index.html` table, built from screenshots of the real 3D view at two or three angles. Each shown at full size and at the size a phone shows a preview (about 500 px wide), since the words must still read there. Peter picks a layout and an angle.
-  - Built: four layouts, three angles each (`mockups/share-image/index.html`). Left unticked until Peter picks (Q-0010).
+- [x] 3 to 5 layouts in `mockups/share-image/`, linked from one `index.html` table, built from screenshots of the real 3D view at two or three angles. Each shown at full size and at the size a phone shows a preview (about 500 px wide), since the words must still read there. Peter picks a layout and an angle.
+  - Four layouts, three angles each. Peter picked layout 1 from the south-southeast, with the Copernicus notice as the only credit (Q-0010, Q-0011). The mockups now show that angle only.
 
 **B. The page and the tags (must)**
 
-- [ ] `src/pages/share.astro`: the picked layout at exactly 1200 by 630, `noindex`, linked from nowhere, with routes off and the camera from `SHARE_IMAGE` in `settings.ts` (turn, tilt, zoom). Words come from the pure code the header already uses (`readouts.ts`, `format.ts`).
+- [x] `src/pages/share.astro`: the picked layout at exactly 1200 by 630, `noindex`, linked from nowhere, with routes off ~~and the camera from `SHARE_IMAGE` in `settings.ts` (turn, tilt, zoom)~~. Words come from the pure code the header already uses (`readouts.ts`, `format.ts`). Proved by e2e/sharePage.spec.ts and src/lib/shareImage.test.ts.
+  - No camera setting: the angle Peter picked is the 3D view's opening view, so the page uses `openingView` as the header does, and the two stay in step. The words come from `src/lib/shareImage.ts` over `format.ts` and `pageText.ts`.
 - [x] The Open Graph and Twitter tags in `BaseLayout.astro`, from one pure function in `src/lib/` with a unit test: `og:title`, `og:description`, `og:url`, `og:type`, `og:site_name`, `og:image` with its width, height, type and alt, and `twitter:card` as `summary_large_image`. Proved by src/lib/linkPreview.test.ts and e2e/linkPreview.spec.ts.
-- [ ] The Worker serves `share.jpg` (added to `PUBLISHED_FILES`, test first); `scripts/fill-local-bucket.mjs` and `e2e/fixtures/` get one.
-  - Built: the Worker serves it (src/lib/dataRoute.test.ts, failed with 404 first). The fixture and the local bucket wait on the share page, which makes the image.
-- [ ] Browser tests: both pages carry the tags with an absolute image address that answers 200 as `image/jpeg`; `/share/` at 1200 by 630 reaches ready, with the title and credit inside the frame and nothing overflowing.
+- [x] The Worker serves `share.jpg` (added to `PUBLISHED_FILES`, test first); `scripts/fill-local-bucket.mjs` and `e2e/fixtures/` get one. Proved by src/lib/dataRoute.test.ts (failed with 404 first); `e2e/fixtures/share.jpg` made by `scripts/share-image.mjs`.
+- [x] Browser tests: both pages carry the tags with an absolute image address ~~that answers 200 as `image/jpeg`~~; `/share/` at 1200 by 630 reaches ready, with the title and credit inside the frame and nothing overflowing. Proved by e2e/linkPreview.spec.ts and e2e/sharePage.spec.ts.
+  - Struck: the browser tests' Worker reads a local bucket the tests do not fill, and the type is set by the publish step's upload, so no browser test can prove it. The Worker serving the name is unit tested; the live address answering 200 as `image/jpeg` is Peter's check after the first refresh (`curl -I`), under Done when.
 
 **C. Made each refresh (must)**
 
-- [ ] `scripts/share-image.mjs`: opens the build's `/share/` with this run's data, waits for the 3D view to be ready, writes `share.jpg`, prints its size with a timestamp, and fails with the reason when the view falls back to the still. Uses Chrome (`channel: "chrome"`) on this Mac and Playwright's Chromium on the runner. Run by `node scripts/share-image.mjs`, so no `package.json` change.
+- [x] `scripts/share-image.mjs`: opens the build's `/share/` with this run's data, waits for the 3D view to be ready, writes `share.jpg`, prints its size with a timestamp, and fails with the reason when the view falls back to the still. Uses Chrome (`channel: "chrome"`) on this Mac and Playwright's Chromium on the runner. Run by `node scripts/share-image.mjs`, so no `package.json` change. Proved by running it on this Mac (70 KB, about a second to draw with Chrome; about 10 s with WebGL in software, the same picture); its failure path by e2e/sharePage.spec.ts (no WebGL, no satellite view).
 - [ ] The `share` job and the publish step's upload (`image/jpeg`), with `continue-on-error` so it can never stop the data going out. Whether WebGL draws in the runner's headless Chromium without a GPU is unverified (it may need SwiftShader switched on with a flag); the first run Peter triggers proves it, and the job's time is measured then.
-- [ ] `docs/Data-sources.md`: the Copernicus and 3DEP rows note the share image, with the credit on it.
+  - Built: the job uses Playwright's Chromium with SwiftShader switched on (`--use-angle=swiftshader --enable-unsafe-swiftshader`), which drew the same image in Chrome on this Mac. A run with no new satellite view takes the live one from the site. Unticked until a run has drawn on the runner (R-0003).
+- [x] `docs/Data-sources.md`: the Copernicus and 3DEP rows note the share image, with the credit on it.
 
 **Should**
 
@@ -61,7 +63,7 @@ The approach in one line: each refresh renders a 1200 by 630 page built for the 
 ## Done when
 
 - [ ] A link to the site pasted into a text or Slack shows the mountain from the refresh before (Peter's check after a deploy).
-- [ ] The image carries the Copernicus credit and its date.
+- [x] The image carries the Copernicus credit and its date. Proved by e2e/sharePage.spec.ts.
 - [ ] `npm run verify` and `npx playwright test` pass, and one refresh run has published `share.jpg`.
 
 ## Left out on purpose
@@ -77,3 +79,5 @@ The approach in one line: each refresh renders a 1200 by 630 page built for the 
 - 2026-12-04: Peter answered Q-0009: made by each refresh, for now. Stage A can start.
 - 2026-12-04: Stage A built: four layouts from three angles of the real 3D view, on a satellite run made on this Mac (Q-0010 asks for the pick). Built ahead of the pick: the link preview tags (`src/lib/linkPreview.ts`) and the Worker serving `share.jpg`. The share image's settings are in `src/lib/shareImageSettings.ts`, since `settings.ts` is at its length limit; the camera setting joins them. The 3D view cannot zoom past its opening view on a wide screen, so the share image frames the mountain at about the header's scale.
 - 2026-12-04: Peter picked the angle from the south-southeast and asked for the credit line at the bottom to go. Mockups changed to match. Q-0011: the Copernicus notice asks for the credit on modified data, and a preview shows the image with nothing around it.
+- 2026-12-04: Q-0011 answered: the credit stays, as the Copernicus notice only, "Contains modified Copernicus Sentinel data [year]" (no terrain credit). On the share page its year or years come from the passes shown, as the header's credit does (`satelliteCredit` in `src/lib/satelliteView.ts`).
+- 2026-12-04: Peter picked layout 1 (Q-0010). Built the share page, its words (`src/lib/shareImage.ts`), the script, the `share` job and its upload, the fixture image and the browser tests. The 3D view takes `hasRoutes: false`, so the share page fetches no routes. The camera is the opening view, so no camera setting. Software WebGL (SwiftShader) drew the same picture as the GPU in Chrome on this Mac; whether the runner's Chromium does is R-0003.

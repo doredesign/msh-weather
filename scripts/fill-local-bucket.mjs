@@ -5,7 +5,8 @@
 // as the first argument (for example a refresh run's output). The satellite
 // view's files (the still, the two top-down photos and their JSON) come from
 // that folder when it has all of them, otherwise from the browser tests'
-// sample (e2e/fixtures/, from a real run on 2026-12-04).
+// sample (e2e/fixtures/, from a real run on 2026-12-04); the share image
+// likewise.
 // Usage: node scripts/fill-local-bucket.mjs [folder]
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -26,6 +27,9 @@ const SATELLITE_FILES = [
   { file: "satellite-map-960.webp", type: WEBP_TYPE },
   { file: "satellite.json", type: JSON_TYPE },
 ];
+// The share image (plan 07), from the folder when a run made one, otherwise
+// the sample: a share image made from the same run and the saved data.
+const SHARE_IMAGE_FILE = { file: "share.jpg", type: "image/jpeg" };
 const SATELLITE_SAMPLE = join(root, "e2e", "fixtures");
 const from = resolve(process.argv[2] ?? join(root, "reference", "artifact-2026-12-02"));
 const wrangler = join(root, "node_modules", ".bin", "wrangler");
@@ -34,6 +38,10 @@ const satelliteFrom = hasSatellite ? from : SATELLITE_SAMPLE;
 const puts = [
   ...FILES.map((entry) => ({ ...entry, folder: from })),
   ...SATELLITE_FILES.map((entry) => ({ ...entry, folder: satelliteFrom })),
+  {
+    ...SHARE_IMAGE_FILE,
+    folder: existsSync(join(from, SHARE_IMAGE_FILE.file)) ? from : SATELLITE_SAMPLE,
+  },
 ];
 
 for (const { file, type, folder } of puts) {

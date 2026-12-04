@@ -12,8 +12,15 @@ interface Props {
   description?: string;
   // The page's path under the site, for its canonical address.
   path?: string;
+  // Kept out of search results: the share image's page (plan 07).
+  isHiddenFromSearch?: boolean;
 }
-const { title = SITE_TITLE, description = SITE_DESCRIPTION, path = "" } = Astro.props;
+const {
+  title = SITE_TITLE,
+  description = SITE_DESCRIPTION,
+  path = "",
+  isHiddenFromSearch = false,
+} = Astro.props;
 const previewTags = linkPreviewTags({ title, description, path });
 
 const FONTS_URL =
@@ -28,6 +35,7 @@ const FONTS_URL =
     <title>{title}</title>
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content={description} />
+    {isHiddenFromSearch && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={`${SITE_URL}/${path}`} />
     {previewTags.map((tag) => (
       <meta {...{ [tag.attribute]: tag.key }} content={tag.content} />

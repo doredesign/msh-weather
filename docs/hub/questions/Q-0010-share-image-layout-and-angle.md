@@ -1,10 +1,12 @@
 ---
 id: Q-0010
 title: Which layout should the share image use, and from which angle?
-status: open
+status: answered
 ask: [peter]
 raised: 2026-12-04
 topics: [ui]
+answered: 2026-12-04
+answer: Layout 1 (like the page's header) from the south-southeast, the 3D view's opening view, with only the Copernicus notice as credit (Peter; Q-0011).
 ---
 
 Plan 07, stage A. Four layouts in `mockups/share-image/` (`index.html` lists them), each shown from three angles of the real 3D view: A, from the south-southeast (where the page opens); B, from the north, low, into the crater; C, from the north-northwest, higher. Each is at full size and at the width a phone shows a preview.

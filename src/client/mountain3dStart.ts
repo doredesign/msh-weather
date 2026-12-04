@@ -94,6 +94,7 @@ async function start(baseUrl: string, summary: SatelliteSummary): Promise<void> 
     photoUrl: dataUrl(baseUrl, photo.image),
     stillAspect: summary.width / summary.height,
     colors: swatchColors(),
+    hasRoutes: true,
   });
   host.style.transitionDuration = `${String(MOUNTAIN_3D.CROSS_FADE_MS)}ms`;
   host.classList.remove("opacity-0");

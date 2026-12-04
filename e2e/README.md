@@ -7,7 +7,7 @@ npx playwright test                  # every spec, at all three widths
 npx playwright test --project=phone  # one width
 ```
 
-`page.spec.ts` checks the page on fixed data: every request for `data/*.json` is answered from `reference/artifact-2026-12-02/` with `page.route`, and the satellite view from `fixtures/` (`satellite.json` and `satellite.webp` from a real run on 2026-12-04, which `scripts/fill-local-bucket.mjs` also uses). The two top-down photos for the 3D view, `satellite-map-1920.webp` and `satellite-map-960.webp`, keep the real names but are a real run's photo shrunk to 480 and 240 px to keep the repo small; the `maps` list in `satellite.json` gives those sizes.
+`page.spec.ts` checks the page on fixed data: every request for `data/*.json` is answered from `reference/artifact-2026-12-02/` with `page.route`, and the satellite view from `fixtures/` (`satellite.json` and `satellite.webp` from a real run on 2026-12-04, which `scripts/fill-local-bucket.mjs` also uses). The two top-down photos for the 3D view, `satellite-map-1920.webp` and `satellite-map-960.webp`, keep the real names but are a real run's photo shrunk to 480 and 240 px to keep the repo small; the `maps` list in `satellite.json` gives those sizes. `share.jpg` is a share image made by `scripts/share-image.mjs` from a satellite run on 2026-12-04 and the saved data; `scripts/fill-local-bucket.mjs` uses it too. `sharePage.spec.ts` checks the share image's page, at desktop only, since the image is made in Chrome; `linkPreview.spec.ts` checks every page's link preview tags.
 
 ## What runs
 

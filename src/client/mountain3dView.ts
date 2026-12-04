@@ -35,6 +35,8 @@ export interface Mountain3dOptions {
   photoUrl: string;
   stillAspect: number; // the still's width over its height
   colors: Map<RouteLayer, string>;
+  // False for the share image (plan 07): no routes are fetched or drawn.
+  hasRoutes: boolean;
 }
 
 export interface Mountain3d {
@@ -56,23 +58,21 @@ async function fetchOk(url: string): Promise<Response> {
   return response;
 }
 
-async function loadFiles(baseUrl: string, photoUrl: string): Promise<Files> {
-  const terrainUrl = (name: string): string => `${baseUrl}${TERRAIN_DIRECTORY}${name}`;
-  const [infoRaw, heightBytes, routesRaw, photo] = await Promise.all([
-    fetchOk(terrainUrl(TERRAIN_FILE.INFO)).then((response) => response.json() as Promise<unknown>),
+async function loadFiles(options: Mountain3dOptions): Promise<Files> {
+  const terrainUrl = (name: string): string => `${options.baseUrl}${TERRAIN_DIRECTORY}${name}`;
+  const fetchJson = async (name: string): Promise<unknown> => {
+    const response = await fetchOk(terrainUrl(name));
+    return (await response.json()) as unknown;
+  };
+  const [infoRaw, heightBytes, routes, photo] = await Promise.all([
+    fetchJson(TERRAIN_FILE.INFO),
     fetchOk(terrainUrl(TERRAIN_FILE.HEIGHTS)).then((response) => response.arrayBuffer()),
-    fetchOk(terrainUrl(TERRAIN_FILE.ROUTES)).then(
-      (response) => response.json() as Promise<unknown>,
-    ),
-    new THREE.TextureLoader().loadAsync(photoUrl),
+    options.hasRoutes ? fetchJson(TERRAIN_FILE.ROUTES).then(parseRoutes) : Promise.resolve([]),
+    new THREE.TextureLoader().loadAsync(options.photoUrl),
   ]);
   photo.minFilter = THREE.LinearMipmapLinearFilter;
   const info = parseTerrainInfo(infoRaw);
-  return {
-    ground: { info, heights: decodeHeights(heightBytes, info) },
-    routes: parseRoutes(routesRaw),
-    photo,
-  };
+  return { ground: { info, heights: decodeHeights(heightBytes, info) }, routes, photo };
 }
 
 function makeCanvas(host: HTMLElement): HTMLCanvasElement {
@@ -246,7 +246,7 @@ class MountainStage implements Mountain3d {
 // Draws the first frame before resolving, so the caller can fade it in over
 // the still with nothing missing. Throws on any failure; the still stays.
 export async function mountMountain3d(options: Mountain3dOptions): Promise<Mountain3d> {
-  const files = await loadFiles(options.baseUrl, options.photoUrl);
+  const files = await loadFiles(options);
   // Colors stay as the photo's and the swatches' sRGB values end to end:
   // nothing is lit, so nothing is converted.
   THREE.ColorManagement.enabled = false;

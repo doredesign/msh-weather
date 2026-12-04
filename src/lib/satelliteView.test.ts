@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  copernicusNotice,
   satelliteCredit,
   satelliteDateLine,
   type SatellitePass,
@@ -165,6 +166,14 @@ describe("the satellite view's credit", () => {
       ]),
     );
     expect(credit).toContain("Copernicus Sentinel data 2026 and 2027.");
+  });
+});
+
+describe("the Copernicus notice alone, as the share image carries it", () => {
+  it("names the year of the passes and leaves out the terrain", () => {
+    expect(copernicusNotice(toSatelliteSummary(LIVE_FILE))).toBe(
+      "Contains modified Copernicus Sentinel data 2026",
+    );
   });
 });
 

@@ -40,6 +40,16 @@ cd /Users/peter/personal/msh-weather/reference/artifact-2026-12-02 && python3 -m
 
 and open http://127.0.0.1:8731/index.html.
 
+## The share image
+
+The picture a link to the site shows (plan 07) is a screenshot of the hidden page `/share/`, made each refresh by the workflow's `share` job. To make one here from a refresh run's folder (it needs `data.json`, `forecast.json`, `satellite.json` and `satellite-map-1920.webp`):
+
+```zsh
+cd /Users/peter/personal/msh-weather && npm run build && node scripts/share-image.mjs <folder> <folder>/share.jpg
+```
+
+It uses the installed Chrome; `--chromium` uses Playwright's own Chromium with WebGL drawn in software, as on the runner.
+
 ## Checks
 
 ```zsh

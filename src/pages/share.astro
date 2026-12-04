@@ -1,0 +1,49 @@
+---
+// The share image's page (plan 07): exactly 1200 by 630, layout 1 of
+// mockups/share-image/ from the south-southeast (Peter, 2026-12-04), which is
+// the 3D view's opening view. Linked from nowhere and kept out of search;
+// scripts/share-image.mjs screenshots it each refresh as share.jpg. The words
+// come from src/lib/shareImage.ts; src/client/sharePage.ts fills them in and
+// sets <html data-share> to ready or failed.
+//
+// The mountain is framed as the header frames it on a 1400 px wide screen:
+// the still-sized box 1400 px wide, centered, its foot on the image's foot, and
+// the canvas HEADROOM above it. Wider would be softer than the photo.
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { SITE_TITLE } from "../lib/settings";
+import { SHARE_IMAGE } from "../lib/shareImageSettings";
+---
+
+<BaseLayout title={SITE_TITLE} path={SHARE_IMAGE.PATH} isHiddenFromSearch>
+  <div
+    id="share-card"
+    class="relative h-[630px] w-[1200px] overflow-hidden bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_62%,var(--color-glow)_78%,var(--color-peach)_92%)] text-white"
+  >
+    <div class="absolute bottom-0 left-1/2 w-[1400px] -translate-x-1/2">
+      <div id="share-slot" class="relative w-full">
+        <div id="mountain-3d" class="absolute inset-x-0 bottom-0 h-[160%]"></div>
+      </div>
+    </div>
+    <div class="absolute inset-x-0 bottom-0 h-[120px] bg-linear-to-b from-transparent to-night"></div>
+    <div class="absolute inset-x-[56px] top-[44px] flex items-baseline justify-between">
+      <p class="font-display text-[30px] font-extrabold tracking-tight">
+        Mount St. Helens <span class="font-medium text-white/75">snow and weather</span>
+      </p>
+      <p class="text-[22px] text-white/75 tabular-nums" id="share-refreshed"></p>
+    </div>
+    <div class="absolute top-[128px] left-[56px]">
+      <p class="font-display text-[32px] leading-tight font-bold" id="share-place"></p>
+      <p class="mt-1 flex items-baseline gap-2">
+        <span
+          class="font-display text-[136px] leading-[0.9] font-black tracking-tight tabular-nums"
+          id="share-depth"
+        ></span>
+        <span class="font-display text-[40px] font-bold" id="share-unit"></span>
+      </p>
+      <p class="mt-3 text-[30px] font-medium text-peach" id="share-verdict"></p>
+    </div>
+    <p class="absolute bottom-[22px] left-[56px] text-[15px] text-white/70" id="share-credit"></p>
+  </div>
+</BaseLayout>
+
+<script src="../client/sharePage.ts"></script>
