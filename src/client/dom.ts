@@ -76,3 +76,7 @@ export function whenWidthChanges(host: HTMLElement, draw: (width: number) => voi
 }
 
 export const LINK_CLASS = "underline decoration-line underline-offset-3 hover:decoration-cyan-dim";
+
+// One button in a pill switch (the sno-park switch, the snow depth chart's range).
+export const PILL_CLASS =
+  "rounded-full px-3.5 py-1.5 whitespace-nowrap text-mute hover:text-ink aria-pressed:bg-ink aria-pressed:text-sheet";

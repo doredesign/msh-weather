@@ -8,7 +8,7 @@ import { dataUrl } from "../lib/pageText";
 import type { Mode } from "../lib/seasonView";
 import { hashForMode, MODE, readHash } from "../lib/seasonView";
 import type { DataFile, Pick } from "../lib/settings";
-import { DATA_FILE, PICK } from "../lib/settings";
+import { DATA_FILE, DEPTH_RANGE, PICK } from "../lib/settings";
 import { drawMeteogram, drawPeak, renderPeriodTable } from "./chartView";
 import { byId, whenWidthChanges } from "./dom";
 import { renderHeader, renderLoadError, wireModeSwitch } from "./headerView";
@@ -30,7 +30,12 @@ import {
   renderStations,
 } from "./notesView";
 import { renderSevenDay } from "./sevenDayView";
-import { drawPastChart, drawSeasonChart, renderSnowDepthText } from "./snowDepthView";
+import {
+  drawCalibrationChart,
+  drawPastChart,
+  drawSeasonChart,
+  renderSnowDepthText,
+} from "./snowDepthView";
 import type { PageActions, PageState } from "./state";
 import { currentState, setState, updateState } from "./state";
 
@@ -60,6 +65,7 @@ interface Redraws {
   meteogram: () => void;
   season: () => void;
   past: () => void;
+  calibration: () => void;
 }
 
 function renderMountain(state: PageState, actions: PageActions, redraw: Redraws): void {
@@ -77,9 +83,10 @@ function renderMountain(state: PageState, actions: PageActions, redraw: Redraws)
 function renderPark(state: PageState, actions: PageActions, redraw: Redraws): void {
   renderParkToggles(state, actions);
   renderSevenDay(state);
-  renderSnowDepthText(state);
+  renderSnowDepthText(state, actions);
   redraw.season();
   redraw.past();
+  redraw.calibration();
 }
 
 function renderMode(state: PageState, actions: PageActions, redraw: Redraws): void {
@@ -98,8 +105,17 @@ function makeActions(redraw: Redraws): PageActions {
       history.replaceState(null, "", `${location.pathname}${location.search}${hashForMode(mode)}`);
       renderMode(state, actions, redraw);
     },
+    // A sno-park pick brings the depth chart back to that sno-park's estimate.
     pickPark(park) {
-      renderPark(updateState({ park }), actions, redraw);
+      renderPark(updateState({ park, depthStation: null }), actions, redraw);
+    },
+    pickDepthStation(depthStation) {
+      renderSnowDepthText(updateState({ depthStation }), actions);
+      redraw.season();
+    },
+    pickDepthRange(depthRange) {
+      renderSnowDepthText(updateState({ depthRange }), actions);
+      redraw.season();
     },
     pickLevel(pick) {
       renderMountain(updateState({ pick, period: 0 }), actions, redraw);
@@ -145,6 +161,8 @@ function start(page: PageData): void {
     pick: pickForMode(choice.mode),
     baseChoice: null,
     period: 0,
+    depthStation: null,
+    depthRange: DEPTH_RANGE.RECENT,
     today: pageToday(location.search, now),
     now,
   });
@@ -160,6 +178,9 @@ function start(page: PageData): void {
     }),
     past: whenWidthChanges(byId("past"), (width) => {
       drawPastChart(currentState(), width);
+    }),
+    calibration: whenWidthChanges(byId("cal"), (width) => {
+      drawCalibrationChart(currentState(), width);
     }),
   };
   const actions = makeActions(redraw);

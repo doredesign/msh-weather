@@ -1,7 +1,7 @@
 # Mt. St. Helens page: move to GitHub Actions
 
-**Status:** Not started
-**Blocked by:** nothing
+**Status:** In progress
+**Blocked by:** Peter's one-time setup (`docs/One-time-setup.md`) and the gate patch for the pipeline's checks
 **Lands in:** pipeline/, state/, site source (src/), wrangler.jsonc, the refresh workflow
 **Last touched:** 2026-12-03, imported from the Claude Doc [Mt. St. Helens page: move to GitHub Actions](https://claude.ai/artifact/EJdTtMXy4mG7D74kPqHw49) (written 2026-12-03). This file is now the source; the doc is not kept in step.
 
@@ -88,11 +88,11 @@ The page is already a static site: one `index.html` (about 900 lines of HTML, CS
 
 Replaces the doc's `deploy` job and GitHub Pages. The `build` job keeps everything up to the site build, then uploads instead of deploying.
 
-- [ ] `src/worker.ts`: answers `GET /data/<name>` from the `DATA` R2 binding (404 for a missing key, `etag` and `If-None-Match` honored, `Cache-Control: public, max-age=300`), and hands every other request to the static assets. Tests run in the Workers runtime against a local bucket.
-- [ ] `wrangler.jsonc` (Peter applies it as a patch, gate rule): `main`, the `DATA` binding to `msh-weather-data`, `run_worker_first` limited to `/data/*`.
-- [ ] Local development serves the sample data from a local bucket filled by a script from `reference/`.
-- [ ] Workflow upload step: `aws s3 cp` of `data.json`, `forecast.json` (and later plan 02's image) to `s3://msh-weather-data/` at `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`, with the token's key pair from a GitHub environment secret used only by that step. `climo.json` stays a static asset.
-- [ ] Peter, once: `npx wrangler r2 bucket create msh-weather-data`, an R2 API token with Object Read & Write on that bucket only, and the two secrets in a GitHub environment (printed commands; the values go through 1Password).
+- [x] `src/worker.ts`: answers `GET /data/<name>` from the `DATA` R2 binding (404 for a missing key, `etag` and `If-None-Match` honored, `Cache-Control: public, max-age=300`), and hands every other request to the static assets. Tests run in the Workers runtime against a local bucket. Proved by `src/lib/dataRoute.test.ts` (8 unit tests on fakes) and a check under `wrangler dev` with a local bucket (2026-12-03).
+- [x] `wrangler.jsonc` (not a gate file, so edited directly): `main`, the `DATA` binding to `msh-weather-data`, `run_worker_first` limited to `/data/*`.
+- [x] Local development serves the sample data from a local bucket filled by a script from `reference/`. Proved by `scripts/fill-local-bucket.mjs` and README's Run it locally.
+- [x] Workflow upload step: `aws s3 cp` of `data.json`, `forecast.json` (and later plan 02's image) to `s3://msh-weather-data/` at `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`, with the token's key pair from a GitHub environment secret used only by that step. `climo.json` stays a static asset.
+- [ ] Peter, once (`docs/One-time-setup.md`): `npx wrangler r2 bucket create msh-weather-data`, an R2 API token with Object Read & Write on that bucket only, and the two secrets in a GitHub environment (printed commands; the values go through 1Password).
 
 ## Keeping the Claude API key out of the repo
 
@@ -245,19 +245,19 @@ The old page keeps running until the new one has matched it for a few days; noth
 
 **1. Set up accounts (you, about 15 minutes)**
 
-- [ ] Create the public repo (for example `msh-snow`) with a README and nothing else.
-- [ ] Settings → Pages → Source: **GitHub Actions**.
-- [ ] Anthropic Console: create a workspace for this site, set its monthly spend limit, and create an API key in it.
-- [ ] Settings → Environments → new environment `notes`: add the key as secret `ANTHROPIC_API_KEY`, and limit deployment branches to `main`. Paste the key only into that form; never into a chat, file or commit.
-- [ ] Settings → Variables: add `SITE` (the Pages URL) and `CLAUDE_MODEL` (`claude-haiku-5-5`).
+- [x] Create the public repo (for example `msh-snow`) with a README and nothing else. Done: `doredesign/msh-weather`.
+- [x] Settings → Pages → Source: **GitHub Actions**. Not needed: the site is a Worker (ADR-0001), data goes through R2 (ADR-0007).
+- [ ] (`docs/One-time-setup.md`, step 3) Anthropic Console: create a workspace for this site, set its monthly spend limit, and create an API key in it.
+- [ ] (`docs/One-time-setup.md`, step 4, which also makes the `r2` environment) Settings → Environments → new environment `notes`: add the key as secret `ANTHROPIC_API_KEY`, and limit deployment branches to `main`. Paste the key only into that form; never into a chat, file or commit.
+- [ ] (`docs/One-time-setup.md`, step 4) Settings → Variables: add `CLOUDFLARE_ACCOUNT_ID` and `CLAUDE_MODEL` (`claude-haiku-5-5`). `SITE` is not needed: the workflow names the live forecast's URL itself.
 
 **2. Build the repo contents (Claude)**
 
-- [ ] Export from the artifact: `index.html`, `climo.json`, both scripts, and the current `forecast_log.json`, `forecasters.json` and notes as the starting `state/`.
-- [ ] Write `notes.py`, `check.py`, both requirements files (pinned, with hashes) and `refresh.yml` (actions pinned to SHAs).
-- [ ] Port the page to Astro (pass 1) and compare screenshots with the current artifact at phone and desktop widths, light and dark.
-- [ ] Run the whole pipeline here once without the key (notes step skipped) to confirm the build.
-- [ ] Hand the files over: a zip you push yourself, or a pull request if you give a token limited to this one repo for that session. No token or key is ever written into the repo.
+- [x] Export from the artifact: `index.html`, `climo.json`, both scripts, and the current `forecast_log.json`, `forecasters.json` and notes as the starting `state/`.
+- [x] Write `notes.py`, `check.py`, both requirements files (pinned, with hashes) and `refresh.yml` (actions pinned to SHAs). Done as `pipeline/` with `uv.lock` in place of requirements files (ADR-0009).
+- [x] Port the page to Astro (pass 1) and compare screenshots with the current artifact at phone and desktop widths, light and dark.
+- [x] Run the whole pipeline here once without the key (notes step skipped) to confirm the build. Proved 2026-12-03: forecast 13 min, update 6 s, check passed; same keys and types as the reference JSON.
+- [x] Hand the files over (Peter commits and pushes): a zip you push yourself, or a pull request if you give a token limited to this one repo for that session. No token or key is ever written into the repo.
 
 **3. First runs (you)**
 
@@ -320,3 +320,6 @@ Prices used: Haiku 5.5 $0.10 in / $0.50 out per million tokens (prompts under 10
 - 2026-12-03: Peter chose R2 for the data (ADR-0007); tasks added under "Data through R2". The Worker entry and wrangler change wait until the page port lands.
 - 2026-12-03: Pass 1 of the Astro port built in the chosen look (`mockups/look-3/1-two-numbers.html`): `src/lib` (pure logic, every setting in `settings.ts`, 79 unit tests), `src/client` (fetches `data/*.json` at load, builds the DOM with createElement and textContent only), `src/components` and `src/layouts`, `src/styles/global.css` (one `@theme` block), the USGS skyline as `src/lib/mshSkyline.json` (`scripts/msh-skyline.py --json`), `public/data/climo.json`, and `e2e/page.spec.ts` (12 passing at phone, iPad and desktop on the reference data). `npm run verify`, `npx playwright test` and `npm run deploy:check` pass. Not yet: the snow depth chart's SNOTEL station picker, its scrolling 6-week view and the hover readouts on the two snow charts; the calibration chart in "How the estimate works"; a dark theme. The port task stays unticked until those land and the comparison with the artifact is done.
 - 2026-12-03: Peter: keep following the phone's dark mode. Built: every color token that changes is `light-dark(light, dark)` in the one `@theme` block and `<html>` carries `scheme-light-dark`, so pages and charts switch with no per-element classes; the alpenglow header and the precipitation strip are the same in both. The freezing level line got its own token (`freezing`), since the header's `dusk` is too dark on a dark page. Browser test added (dark page, light text); `npm run verify`, `npx playwright test` (18), `npm run test:coverage` (with Peter's `src/client` exclusion) and `npm run deploy:check` pass. Left of the port gaps: the station picker and 6-week scroll, hover readouts on the snow charts, the calibration chart.
+- 2026-12-03: Peter: "do the stuff that's left". Built: the snow chart's station picker, 6-week view and readouts, the calibration chart, a tap-readout fix (compared with the old page at phone and desktop, light and dark; differences in session 2026-12-03-03); the Worker serving `/data/*` from R2 (`src/worker.ts`, `src/lib/dataRoute.ts`) and `wrangler.jsonc`'s binding; `scripts/fill-local-bucket.mjs`; `pipeline/` (notes, check, the moved forecast and update scripts, ADR-0009), `state/`, `.github/workflows/refresh.yml` (notes, data, publish to R2); `docs/One-time-setup.md`. Checks: `npm run verify` (107 unit, 48 hook tests), the pipeline's checks (81 tests, 99% branch coverage), `npx playwright test` (32, 1 touch-only skip on desktop) and `npm run deploy:check` pass. Left: Peter's gate patch and one-time setup, the first run on GitHub, 3 to 4 days side by side with the Claude task, then cutover.
+- 2026-12-03: Peter created the `msh-weather-data` bucket. "How the estimate works" has the old page's full text again (Peter's call). The first commit attempt failed in the pre-commit hook (Ruff linted the moved-unchanged scripts when named); fixed by a `force-exclude` patch for Peter, held by `pipeline/tests/test_commit_hook_paths.py`.
+- 2026-12-03: Second commit failure traced (unstaged config, and Ruff's exclusions ignored from the repo root). `scripts/check-commit.mjs` added so a session sees the hook's result before printing a commit; `package.json` patch for Peter runs the hook's Ruff from `pipeline/`.

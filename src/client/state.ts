@@ -3,7 +3,7 @@
 
 import type { PageData } from "../lib/dataShapes";
 import type { Mode } from "../lib/seasonView";
-import type { BaseLevelId, ParkKey, Pick } from "../lib/settings";
+import type { BaseLevelId, DepthRange, ParkKey, Pick, StationKey } from "../lib/settings";
 
 export interface PageState {
   page: PageData;
@@ -14,6 +14,10 @@ export interface PageState {
   baseChoice: BaseLevelId | null;
   // The day or night picked in the mountain chart.
   period: number;
+  // The snow depth chart: a SNOTEL station in place of the sno-park's
+  // estimate (null for the estimate), and its time range.
+  depthStation: StationKey | null;
+  depthRange: DepthRange;
   // The date the page compares against (YYYY-MM-DD), and the clock at load.
   today: string;
   now: Date;
@@ -43,4 +47,6 @@ export interface PageActions {
   pickLevel: (pick: Pick) => void;
   pickBase: (base: BaseLevelId) => void;
   pickPeriod: (period: number) => void;
+  pickDepthStation: (station: StationKey | null) => void;
+  pickDepthRange: (range: DepthRange) => void;
 }

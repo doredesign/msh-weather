@@ -25,6 +25,9 @@ The project record lives in the repo, in `docs/hub/`. **`docs/hub/README.md` is 
 | Changing what the browser does on the page         | `src/client/README.md`                                                         |
 | Changing a section's markup                        | `src/components/README.md`, then `src/layouts/` and `src/pages/`               |
 | Changing the theme tokens                          | `src/styles/README.md`                                                         |
+| Changing what the Worker serves                    | `src/lib/dataRoute.ts` (the Worker's logic), then `wrangler.jsonc`             |
+| Changing the refresh pipeline or its schedule      | `pipeline/README.md`, then `.github/workflows/refresh.yml`                     |
+| Creating the bucket, tokens or GitHub secrets      | `docs/One-time-setup.md` (Peter runs every command in it)                      |
 
 Each directory under `src/` and `pipeline/` has a README of its own. A plan that lands a directory adds it to this table in the same change.
 
@@ -57,7 +60,7 @@ Type checking, linting, and tests enforce most of this repo's standards mechanic
 
 ### Before reporting complete
 
-Run `npm run verify`. It chains typecheck, lint and tests and stops at the first stage that fails; report which stage you reached and what it said. After a change under `src/` that a reader can see, or under `e2e/`, also run `npx playwright test` and report both. After a change to `wrangler.jsonc`, `astro.config.mjs` or the Worker entry, also run `npm run deploy:check`. Do not claim completion with any of them failing or unrun. Then state what changed, what you tested, what you did not, and any assumption, and fan out to the record (`docs/hub/README.md`).
+Run `npm run verify`. It chains typecheck, lint and tests and stops at the first stage that fails; report which stage you reached and what it said. After a change under `src/` that a reader can see, or under `e2e/`, also run `npx playwright test` and report both. After a change to `wrangler.jsonc`, `astro.config.mjs` or the Worker entry, also run `npm run deploy:check`. Before printing a commit command, run `node scripts/check-commit.mjs` with the same files the command adds (or `--all` for everything uncommitted, plus `--patch <file>` for each gate patch Peter has yet to apply); it runs the pre-commit hook's tasks on exactly what the commit will contain, and must report that the hook would pass. The hook itself can't be run here (it writes to git), and a check on the working tree can pass while it fails. Do not claim completion with any of them failing or unrun. Then state what changed, what you tested, what you did not, and any assumption, and fan out to the record (`docs/hub/README.md`).
 
 ## Style
 

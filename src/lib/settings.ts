@@ -59,6 +59,12 @@ export const STATION_USE: Record<StationKey, string> = {
   [STATION.SWIFT_CREEK]: "Context",
   [STATION.SHEEP_CANYON]: "Context, west side",
 };
+// The stations each sno-park's estimate is worked out from, in the order the
+// season chart's readout lists their measured depth (the old page's order).
+export const PARK_STATIONS: Record<ParkKey, readonly StationKey[]> = {
+  [PARK.MARBLE]: [STATION.JUNE_LAKE, STATION.PEPPER_CREEK],
+  [PARK.LONE_BUTTE]: [STATION.SPENCER_MEADOW, STATION.SURPRISE_LAKES, STATION.PEPPER_CREEK],
+};
 export const NRCS_REPORT_URL =
   "https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/daily/";
 export const NRCS_REPORT_QUERY = "/-30,0/WTEQ::value,SNWD::value,TOBS::value";
@@ -78,6 +84,23 @@ export const SEASON_RECORD_START = { MONTH_INDEX: 10, DAY: 1 } as const;
 // The water year turns over in October.
 export const SEASON_START_MONTH_INDEX = 9;
 export const PAST_SEASON_COUNT_TEXT = "18 past seasons";
+
+// ---------------------------------------------------------------------------
+// The snow depth chart's two views, as on the old page: the recent view shows
+// this many days at once and scrolls back through the season; the whole season
+// fits the width. A day is never drawn narrower than MIN_DAY_WIDTH_PX, and the
+// 15th of the month is labeled once a day is at least MID_MONTH_DAY_WIDTH_PX.
+// ---------------------------------------------------------------------------
+export const DEPTH_RANGE = { RECENT: "recent", SEASON: "season" } as const;
+export type DepthRange = (typeof DEPTH_RANGE)[keyof typeof DEPTH_RANGE];
+export const DEPTH_RANGES: readonly DepthRange[] = [DEPTH_RANGE.RECENT, DEPTH_RANGE.SEASON];
+export const DEPTH_RANGE_LABEL: Record<DepthRange, string> = {
+  [DEPTH_RANGE.RECENT]: "Last 6 weeks",
+  [DEPTH_RANGE.SEASON]: "Whole season",
+};
+export const RECENT_WINDOW_DAYS = 49;
+export const MIN_DAY_WIDTH_PX = 3;
+export const MID_MONTH_DAY_WIDTH_PX = 4;
 
 // ---------------------------------------------------------------------------
 // Weather on the mountain.

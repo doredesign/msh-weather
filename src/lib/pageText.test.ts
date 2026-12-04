@@ -4,12 +4,15 @@ import type { ForecastData, SiteData } from "./dataShapes";
 import { firstOf, lastOf, toPageData } from "./dataShapes";
 import { momentTip, periodTable, periodTip } from "./meteogramTips";
 import {
+  calibrationCaption,
   dataUrl,
   forecasterNotes,
   parksOneLine,
   pastIntro,
   refreshedText,
   reportCards,
+  snowDepthIntro,
+  stationDepthIntro,
   stationReportUrl,
   stationRows,
   stationsPeek,
@@ -211,5 +214,25 @@ describe("the data boundary", () => {
   it("names an unknown verdict as no data", () => {
     expect(toVerdict("bare")).toBe(VERDICT.BARE);
     expect(toVerdict("deep")).toBe(VERDICT.UNKNOWN);
+  });
+});
+
+describe("the snow depth chart's words", () => {
+  it("points the reader at the station picker, as the old page did", () => {
+    expect(snowDepthIntro(park(), 18)).toContain(
+      "To see what a SNOTEL station measured, pick it under Show.",
+    );
+  });
+
+  it("says a station's line is measured, with its elevation", () => {
+    expect(stationDepthIntro("June Lake SNOTEL", 3440, 18)).toBe(
+      "Measured at June Lake SNOTEL (3,440 ft) since October 1, with a rough projection through the 7-day forecast at the station and what it recorded on the same dates in 18 past seasons.",
+    );
+  });
+
+  it("counts the reports the calibration chart shows", () => {
+    expect(calibrationCaption(park(), 21)).toMatch(
+      /^21 Forest Service reports at Marble Mountain, /,
+    );
   });
 });

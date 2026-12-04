@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest";
 
+import { calibrationChart, calibrationTip, calibrationTop } from "./calibrationChart";
+import { HIT_INDEX, READOUT_ROLE } from "./chartTip";
 import { canDrawMeteogram, meteogram } from "./meteogram";
 import { forecastDays, meteogramLayout, nearestStep, xAt } from "./meteogramLayout";
 import { temperatureRange, windTop } from "./meteogramPanels";
 import { PERIOD_INDEX, PERIOD_ROLE } from "./meteogramSnow";
-import { pastChart, pastRows } from "./pastChart";
-import { seasonChart, seasonLines, seasonStep } from "./seasonChart";
-import { LEVEL, PICK } from "./settings";
+import { pastChart, pastRows, pastTip } from "./pastChart";
+import { seasonChart } from "./seasonChart";
+import {
+  AXIS_WIDTH,
+  dateAt,
+  scrollsBack,
+  seasonFrame,
+  seasonLines,
+  seasonStep,
+  xOf,
+} from "./seasonLayout";
+import { DEPTH_RANGE, LEVEL, MIN_DAY_WIDTH_PX, PICK, RECENT_WINDOW_DAYS } from "./settings";
 import { MARK_PICK, MARK_ROLE, profileChart, profileMarks, ridgeLine, SKYLINE } from "./skyline";
 import { bandPath, DATA_ROLE, flatten, linePath } from "./svgNode";
 import { mountainLevel, park } from "./testing/fixtures";
@@ -51,6 +62,7 @@ describe("seasonChart", () => {
         ] as [number, number][],
       },
     },
+    hasThinLine: true,
   };
 
   // The old page's rule: the projection starts from today's estimate, not the
@@ -71,11 +83,69 @@ describe("seasonChart", () => {
   });
 
   it("labels today, the 4 in line and the top of the scale", () => {
-    const labels = texts(seasonChart(input, 800));
+    const chart = seasonChart(input, 800, DEPTH_RANGE.SEASON);
+    const labels = texts(chart.plot);
     expect(labels).toContain("Today");
     expect(labels).toContain("4 in");
-    expect(labels).toContain("12 in");
     expect(labels).toContain("Dec 1");
+    expect(texts(chart.axis)).toContain("12 in");
+  });
+
+  it("leaves the 4 in line off a station's chart", () => {
+    const chart = seasonChart({ ...input, hasThinLine: false }, 800, DEPTH_RANGE.SEASON);
+    expect(texts(chart.plot)).not.toContain("4 in");
+  });
+
+  it("draws the readout's line, dot and listening area, hidden until used", () => {
+    const nodes = flatten(seasonChart(input, 800, DEPTH_RANGE.RECENT).plot);
+    const roles = nodes.map((node) => node.attrs[DATA_ROLE]);
+    expect(roles).toEqual(
+      expect.arrayContaining([READOUT_ROLE.CROSS, READOUT_ROLE.DOT, READOUT_ROLE.AREA]),
+    );
+  });
+});
+
+// The old page's two views: the last 6 weeks scroll back through the season,
+// the whole season fits the width.
+describe("season chart views", () => {
+  // October 1 to today, December 2, then the projection to December 8.
+  const days = 68;
+  const longSeason = {
+    name: "Marble Mountain Sno-Park",
+    series: Array.from({ length: days - 5 }, (_, day): [string, number] => [
+      new Date(Date.UTC(2026, 9, 1 + day)).toISOString().slice(0, 10),
+      day / 10,
+    ]),
+    projection: [["2026-12-08", 3]] as [string, number][],
+    projectionRange: [] as [string, number, number][],
+    climo: undefined,
+    hasThinLine: true,
+  };
+  const lines = seasonLines(longSeason);
+
+  it("fits the whole season in the width, with no scrolling", () => {
+    const frame = seasonFrame(lines, 800, DEPTH_RANGE.SEASON);
+    expect(frame.days).toBe(days);
+    expect(frame.plotWidth).toBe(800 - AXIS_WIDTH);
+    expect(scrollsBack(frame)).toBe(false);
+  });
+
+  it("shows the last 6 weeks in the width and scrolls back for the rest", () => {
+    const frame = seasonFrame(lines, 800, DEPTH_RANGE.RECENT);
+    expect(scrollsBack(frame)).toBe(true);
+    const visibleDays = (frame.visibleWidth - 20) / frame.dayWidth;
+    expect(Math.round(visibleDays)).toBe(RECENT_WINDOW_DAYS);
+  });
+
+  it("never draws a day narrower than the minimum", () => {
+    expect(seasonFrame(lines, 120, DEPTH_RANGE.RECENT).dayWidth).toBe(MIN_DAY_WIDTH_PX);
+  });
+
+  it("finds the day under the pointer, within the season", () => {
+    const frame = seasonFrame(lines, 800, DEPTH_RANGE.RECENT);
+    expect(dateAt(frame, xOf(frame, "2026-11-15") + 1)).toBe("2026-11-15");
+    expect(dateAt(frame, -50)).toBe("2026-10-01");
+    expect(dateAt(frame, frame.plotWidth + 50)).toBe("2026-12-08");
   });
 
   it("steps the depth scale by 3, 6 or 12 in", () => {
@@ -91,6 +161,52 @@ describe("pastChart", () => {
     expect(rows.at(-1)).toEqual({ label: "Now", inches: 1.5, isNow: true });
     const labels = texts(pastChart(rows, 500, "Dec 2"));
     expect(labels).toEqual(expect.arrayContaining(["2008-09", "30 in", "Now", "2 in"]));
+  });
+
+  it("gives every row a readout", () => {
+    const rows = pastRows([{ season: "2008-09", inches: 30 }], 1.5);
+    const hits = flatten(pastChart(rows, 500, "Dec 2")).filter(
+      (node) => node.attrs[DATA_ROLE] === READOUT_ROLE.HIT,
+    );
+    expect(hits.map((node) => node.attrs[HIT_INDEX])).toEqual([0, 1]);
+    expect(pastTip({ label: "2008-09", inches: 30, isNow: false })).toMatchObject({
+      title: "2008-09 season",
+      rows: [{ label: "Estimated depth", value: "30 in" }],
+    });
+    expect(pastTip({ label: "Now", inches: 1.5, isNow: true }).title).toBe("This season, now");
+  });
+});
+
+describe("calibrationChart", () => {
+  const points = [
+    { date: "2013-12-25", reported: 0, est: 1 },
+    { date: "2014-01-01", reported: 30, est: 26.6 },
+  ];
+
+  it("scales both axes to the next 24 in above the deepest value", () => {
+    expect(calibrationTop(points)).toBe(48);
+    expect(calibrationTop([{ date: "2014-01-01", reported: 110, est: 90 }])).toBe(120);
+  });
+
+  it("draws one dot per report, each with a readout, and labels both axes", () => {
+    const tree = calibrationChart(points, 400, "Marble Mountain Sno-Park");
+    const hits = flatten(tree).filter((node) => node.attrs[DATA_ROLE] === READOUT_ROLE.HIT);
+    expect(hits.map((node) => node.attrs[HIT_INDEX])).toEqual([0, 1]);
+    expect(texts(tree)).toEqual(
+      expect.arrayContaining(["Reported at the sno-park, in", "Estimated, in", "48"]),
+    );
+  });
+
+  it("reads out the report's date, the reported depth and the estimate", () => {
+    expect(calibrationTip({ date: "2014-01-01", reported: 30, est: 26.6 })).toEqual({
+      title: "Jan 1, 2014",
+      notes: [],
+      rows: [
+        { label: "Reported", value: "30 in" },
+        { label: "Estimated", value: "27 in" },
+      ],
+      table: null,
+    });
   });
 });
 

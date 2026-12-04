@@ -39,3 +39,12 @@ Every source the page or the pipeline uses, whether we may use it, and what it r
 3. The pipeline's User-Agent changes from `snowpark-estimator (personal use)` to the one at the top of this file.
 4. Grib filter requests are spaced 10 s or more apart.
 5. The credit lines above are added.
+
+## How the pipeline reads the written sources
+
+Added 2026-12-03 with `pipeline/` (`settings.NOTE_SOURCES`).
+
+- **Cliff Mass Weather blog:** the same Blogger feed as the RSS, read in its JSON form (`/feeds/posts/default?alt=json&max-results=1`); robots.txt disallows only `/search` and `/share-widget` (checked 2026-12-03). Only the latest post's title, date and link are kept as they are; its text goes to Claude for the one line note and is not stored.
+- **Mount St. Helens Institute:** only the report, from "Last update" to its climbing route section, is sent to Claude. That section quotes NWAC, so NWAC's text is never sent (ADR-0002). If the page's layout changes so the report can't be found, the old note stays and the run's log says why.
+- **WA State Parks:** the main text of each sno-park page.
+- Each source is fetched once per run, with the User-Agent above, and sent to Claude only when its text has changed since the last run.

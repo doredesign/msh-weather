@@ -20,5 +20,12 @@ e2e/.results/
 reference/
 mockups/
 
+# The Python pipeline's virtual environment, rebuilt by uv.
+pipeline/.venv/
+
+# Written by the refresh workflow twice a day in its own format
+# (forecast_log.json is compact JSON); never edited by hand.
+state/
+
 # User managed
 TODOs.md

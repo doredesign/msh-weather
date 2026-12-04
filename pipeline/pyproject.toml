@@ -1,0 +1,137 @@
+# GATE FILE. Every check on the pipeline is configured here: the type checker
+# (basedpyright), the linter and formatter (Ruff), the test runner (pytest),
+# the coverage floor, and the dependencies uv locks. A rule turned off, a
+# threshold lowered, a test path narrowed or an exclusion added here fails
+# silently: the checks still pass, they just check less.
+#
+# Writes here are blocked by a PreToolUse hook in .claude/settings.json.
+# Changing a rule is allowed. Changing one to make an error go away is not.
+# Say what you were about to change and why, and let Peter decide.
+
+[project]
+name = "pipeline"
+version = "0.1.0"
+description = "The twice-daily refresh behind msh-weather.nodecreek.com."
+requires-python = "==3.12.*"
+# The notes job holds the Claude API key, so it installs only these. The
+# forecast and estimate steps add the `forecast` group (numpy, pygrib), which
+# never runs next to the key.
+dependencies = ["anthropic==2.17.0", "beautifulsoup4==4.15.0"]
+
+[project.scripts]
+msh-forecast = "pipeline.forecast:main"
+msh-update = "pipeline.update:main"
+msh-notes = "pipeline.notes:main"
+msh-check = "pipeline.check:main"
+
+[dependency-groups]
+forecast = ["numpy==2.5.5", "pygrib==2.1.8"]
+dev = ["basedpyright==1.40.2", "coverage==7.18.0", "pytest==9.2.0", "ruff==0.17.6"]
+
+[build-system]
+requires = ["uv_build>=0.13.1,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.13.1"
+# Development and the checks get every group. The workflow names its groups:
+# the notes job none (`--no-default-groups`), the data job `--group forecast`.
+default-groups = ["dev", "forecast"]
+
+# ---------------------------------------------------------------------------
+# Moved unchanged from the artifact (reference/artifact-2026-12-02/tools/):
+# src/pipeline/forecast.py and src/pipeline/update.py. They carry the forecast
+# and sno-park estimate math, which changes only through a plan (CLAUDE.md).
+# Refactoring them under the strict checks is a later step with golden-output
+# tests; until then Ruff, basedpyright, coverage and check_structure.py skip
+# exactly these two files, and everything else in the package passes in full.
+# ---------------------------------------------------------------------------
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+extend-exclude = ["src/pipeline/forecast.py", "src/pipeline/update.py"]
+# Holds the exclusion when a file is named on the command line too, as the
+# commit hook names each staged file (tests/test_commit_hook_paths.py).
+force-exclude = true
+
+[tool.ruff.lint]
+select = ["ALL"]
+preview = true
+explicit-preview-rules = true
+extend-select = ["PLR0914", "PLR0916", "PLR1702"]
+# D: docstrings are not required. TD: duplicates FIX. CPY: no copyright
+# headers. COM812: fights the formatter (Ruff's docs). SIM105: recommends
+# contextlib.suppress, which is banned below. TRY003, EM101, EM102: where an
+# error message string sits is style, not safety.
+ignore = ["CPY", "D", "TD", "COM812", "SIM105", "TRY003", "EM101", "EM102"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 4
+max-positional-args = 4
+max-branches = 10
+max-statements = 40
+max-returns = 6
+max-nested-blocks = 3
+max-locals = 15
+max-bool-expr = 4
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"contextlib.suppress".msg = "Swallows the exception. Catch the specific error and handle it, or let it raise."
+"pytest.mark.skip".msg = "A skipped test hides a failing one. Fix the test or delete it and say why."
+"pytest.mark.skipif".msg = "A skipped test hides a failing one."
+"pytest.mark.xfail".msg = "An expected failure is a failing test that reports green."
+"pytest.skip".msg = "A skipped test hides a failing one."
+"pytest.xfail".msg = "An expected failure is a failing test that reports green."
+"pytest.importorskip".msg = "A missing dependency must fail the run, not skip it."
+"unittest.skip".msg = "A skipped test hides a failing one."
+"unittest.skipIf".msg = "A skipped test hides a failing one."
+"unittest.skipUnless".msg = "A skipped test hides a failing one."
+"unittest.expectedFailure".msg = "An expected failure is a failing test that reports green."
+"pygrib".msg = "GRIB files are read only in src/pipeline/forecast.py, moved unchanged from the artifact."
+"bs4".msg = "HTML is read only in src/pipeline/scrape.py."
+"anthropic".msg = "The Claude API is called only from src/pipeline/llm.py, which takes the client as an argument."
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "INP001"]
+"scripts/**" = ["INP001"]
+"src/pipeline/scrape.py" = ["TID251"]
+"src/pipeline/llm.py" = ["TID251"]
+"tests/test_llm.py" = ["TID251"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.basedpyright]
+typeCheckingMode = "all"
+pythonVersion = "3.12"
+include = ["src", "tests", "scripts"]
+# The two modules moved unchanged from the artifact (see the note above).
+exclude = ["src/pipeline/forecast.py", "src/pipeline/update.py"]
+
+[tool.pytest]
+minversion = "9.2"
+strict = true
+testpaths = ["tests"]
+addopts = ["-ra", "--import-mode=importlib"]
+filterwarnings = ["error"]
+empty_parameter_set_mark = "fail_at_collect"
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+# The two modules moved unchanged from the artifact (see the note above).
+omit = ["src/pipeline/forecast.py", "src/pipeline/update.py"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_lines = ['if __name__ == "__main__":']

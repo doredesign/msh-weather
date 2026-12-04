@@ -6,6 +6,8 @@
     "esbenp.prettier-vscode",
     "vitest.explorer",
     "ms-playwright.playwright",
-    "streetsidesoftware.code-spell-checker"
+    "streetsidesoftware.code-spell-checker",
+    "charliermarsh.ruff",
+    "detachhead.basedpyright"
   ]
 }

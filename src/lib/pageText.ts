@@ -46,7 +46,16 @@ export function refreshedText(generatedUtc: string, now: Date): string {
 }
 
 export function snowDepthIntro(park: ParkData, pastSeasons: number): string {
-  return `Estimated depth at ${park.name} now: ${formatInches(park.now)} in, give or take ${String(park.err)} in. The chart runs from October 1, with a rough projection through the 7-day forecast and what the same dates looked like in ${String(pastSeasons)} past seasons.`;
+  return `Estimated depth at ${park.name} now: ${formatInches(park.now)} in, give or take ${String(park.err)} in. The chart runs from October 1, with a rough projection through the 7-day forecast and what the same dates looked like in ${String(pastSeasons)} past seasons. To see what a SNOTEL station measured, pick it under Show.`;
+}
+
+export function stationDepthIntro(title: string, elev: number, pastSeasons: number): string {
+  return `Measured at ${title} (${formatNumber(elev)} ft) since October 1, with a rough projection through the 7-day forecast at the station and what it recorded on the same dates in ${String(pastSeasons)} past seasons.`;
+}
+export const STATION_READINGS_LINK = "The station's readings at NRCS";
+
+export function calibrationCaption(park: ParkData, reports: number): string {
+  return `${String(reports)} Forest Service reports at ${parkShortName(park)}, each against the estimate for that day. On the dashed line the two agree. The reports were to the nearest foot or so, which limits how close any estimate can get.`;
 }
 
 export function sevenDayIntro(park: ParkData): string {

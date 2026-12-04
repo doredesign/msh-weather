@@ -1,5 +1,7 @@
 ---
-// Snow depth this season at the picked sno-park, with its key.
+// Snow depth this season at the picked sno-park, with its key, the picker for
+// one SNOTEL station's measured depth, and the range switch (last 6 weeks or
+// the whole season), as on the old page. The page script fills the controls.
 import { PAST_SEASON_COUNT_TEXT, VERDICT_THRESHOLD_IN } from "../lib/settings";
 import ParkToggle from "./ParkToggle.astro";
 import SectionTitle from "./SectionTitle.astro";
@@ -17,9 +19,34 @@ import SectionTitle from "./SectionTitle.astro";
   </div>
   <p class="mt-2 max-w-3xl leading-relaxed text-mute" id="season-sub"></p>
   <div class="mt-6 rounded-xl border border-line bg-sheet p-4 sm:p-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+      <label class="flex min-w-0 items-center gap-2 text-sm text-mute">
+        Show
+        <span class="relative min-w-0">
+          <select
+            id="season-source"
+            class="w-full cursor-pointer appearance-none truncate rounded-full border border-line bg-sheet py-1.5 pr-9 pl-3.5 text-ink hover:border-mute focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-dim"
+          ></select>
+          <svg
+            class="pointer-events-none absolute top-1/2 right-3.5 h-2 w-3 -translate-y-1/2 text-mute"
+            viewBox="0 0 12 8"
+            aria-hidden="true"
+          >
+            <path d="M1 1.5l5 5 5-5" fill="none" stroke="currentColor" stroke-width="1.6"></path>
+          </svg>
+        </span>
+      </label>
+      <div
+        id="season-range"
+        class="flex rounded-full border border-line bg-sheet p-1 text-sm"
+        role="group"
+        aria-label="Time range"
+      ></div>
+    </div>
     <ul class="flex flex-wrap gap-x-5 gap-y-2 text-sm text-mute" aria-label="Chart key">
       <li class="flex items-center gap-2">
-        <span class="inline-block h-[3px] w-6 bg-cyan-dim"></span>Estimated depth
+        <span class="inline-block h-[3px] w-6 bg-cyan-dim"></span>
+        <span id="season-key-line">Estimated depth</span>
       </li>
       <li class="flex items-center gap-2">
         <span class="inline-block w-6 border-t-2 border-dashed border-cyan-dim"></span>Projection,
@@ -35,11 +62,11 @@ import SectionTitle from "./SectionTitle.astro";
       <li class="flex items-center gap-2">
         <span class="inline-block w-6 border-t border-dashed border-mute"></span>Past-season median
       </li>
-      <li class="flex items-center gap-2">
+      <li class="flex items-center gap-2" id="season-key-thin">
         <span class="inline-block w-6 border-t-2 border-dotted border-rose"></span>
         {VERDICT_THRESHOLD_IN.THIN} in, thin cover starts
       </li>
     </ul>
-    <div class="mt-4" id="season"></div>
+    <div class="relative mt-4" id="season"></div>
   </div>
 </section>

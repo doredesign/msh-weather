@@ -16,12 +16,19 @@ import {
   stationsPeek,
 } from "../lib/pageText";
 import { AI_SUMMARY_LABEL, PARK_KEYS } from "../lib/settings";
-import { byId, byIdOf, externalLink, LINK_CLASS, make, replaceChildren, setPressed } from "./dom";
+import {
+  byId,
+  byIdOf,
+  externalLink,
+  LINK_CLASS,
+  make,
+  PILL_CLASS,
+  replaceChildren,
+  setPressed,
+} from "./dom";
 import type { PageActions, PageState } from "./state";
 
 const PARK_ATTRIBUTE = "data-pk";
-const PILL =
-  "rounded-full px-3.5 py-1.5 whitespace-nowrap text-mute hover:text-ink aria-pressed:bg-ink aria-pressed:text-sheet";
 
 function noteCard(note: NoteCard): HTMLElement {
   return make("figure", "rounded-xl border border-line bg-sheet p-5", [
@@ -89,7 +96,7 @@ export function renderParkToggles(state: PageState, actions: PageActions): void 
     replaceChildren(
       box,
       PARK_KEYS.map((key) => {
-        const button = make("button", PILL, [parkShortName(state.page.data.parks[key])]);
+        const button = make("button", PILL_CLASS, [parkShortName(state.page.data.parks[key])]);
         button.type = "button";
         button.setAttribute(PARK_ATTRIBUTE, key);
         setPressed(button, key === state.park);

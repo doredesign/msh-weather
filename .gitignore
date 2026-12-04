@@ -18,11 +18,16 @@ __pycache__/
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/
+.coverage
+.coverage.*
 
 # Pipeline scratch: model downloads and caches, rebuilt every run
 raw.pkl*
 *.grib2
+*.grb
 *.idx
+# The refresh workflow's output folder (uploaded to R2, never committed)
+/out/
 
 # Generated each refresh, never committed (state/ is, on purpose)
 public/data/data.json

@@ -26,7 +26,8 @@
     "test": "vitest run && node --test \".claude/hooks/*.test.mjs\"",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "verify": "npm run typecheck && npm run lint && npm run test",
+    "verify": "npm run typecheck && npm run lint && npm run test && npm run verify:pipeline",
+    "verify:pipeline": "sh pipeline/scripts/check.sh",
     "e2e": "playwright test",
     "hub": "tsx src/scripts/hub/hubCommand.ts",
     "deploy:check": "npm run build && wrangler deploy --dry-run",
@@ -40,6 +41,10 @@
     ],
     "*.{json,md,css,mjs}": [
       "prettier --write"
+    ],
+    "pipeline/**/*.py": [
+      "uv run --directory pipeline --locked ruff check --fix",
+      "uv run --directory pipeline --locked ruff format"
     ]
   },
   "dependencies": {

@@ -70,6 +70,7 @@ export const DATE_STYLE = {
   FULL: { month: "short", day: "numeric", year: "numeric" },
   WEEKDAY_DATE: { weekday: "short", day: "numeric" },
   LONG_DAY: { weekday: "long", month: "short", day: "numeric" },
+  SHORT_DAY: { weekday: "short", month: "short", day: "numeric" },
 } as const satisfies Record<string, Intl.DateTimeFormatOptions>;
 
 export function formatDate(date: string, style: Intl.DateTimeFormatOptions): string {

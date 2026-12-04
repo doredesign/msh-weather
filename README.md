@@ -4,32 +4,36 @@ Snow at the Marble Mountain and Lone Butte sno-parks and weather on Mount St. He
 
 ## Folders
 
-| Folder                   | Holds                                                                       |
-| ------------------------ | --------------------------------------------------------------------------- |
-| `src/`                   | The Astro site (Tailwind) and the project record's command                  |
-| `pipeline/`              | The Python refresh scripts (arrives with plan 01)                           |
-| `state/`                 | Files the refresh commits back each run (arrives with plan 01)              |
-| `docs/`                  | `Architecture.md`, `Data-sources.md`, and the project record in `docs/hub/` |
-| `plans/`                 | Numbered plans and their table                                              |
-| `mockups/`               | Plain HTML design rounds; `mockups/look/index.html` lists the look variants |
-| `reference/`             | The old page, its data and its scripts as of 2026-12-02. Read only          |
-| `e2e/`                   | Real browser tests (Playwright)                                             |
-| `scripts/screenshot.mjs` | Headless phone, iPad and desktop screenshots of any page or file            |
+| Folder                   | Holds                                                                                    |
+| ------------------------ | ---------------------------------------------------------------------------------------- |
+| `src/`                   | The Astro site (Tailwind), the Worker (`src/worker.ts`) and the project record's command |
+| `pipeline/`              | The Python refresh scripts and their checks (`pipeline/README.md`)                       |
+| `state/`                 | Files the refresh commits back each run                                                  |
+| `docs/`                  | `Architecture.md`, `Data-sources.md`, and the project record in `docs/hub/`              |
+| `plans/`                 | Numbered plans and their table                                                           |
+| `mockups/`               | Plain HTML design rounds; `mockups/look/index.html` lists the look variants              |
+| `reference/`             | The old page, its data and its scripts as of 2026-12-02. Read only                       |
+| `e2e/`                   | Real browser tests (Playwright)                                                          |
+| `scripts/screenshot.mjs` | Headless phone, iPad and desktop screenshots of any page or file                         |
 
 ## Run it locally
 
 ```zsh
 cd /Users/peter/personal/msh-weather && npm install
-cd /Users/peter/personal/msh-weather && npm run dev
 ```
 
-The page fetches this run's JSON from `public/data/`. Until the refresh job exists, copy the old page's saved data there first (`climo.json` is already committed):
+The page fetches each refresh's `data.json` and `forecast.json` from `/data/`, which the Worker (`src/worker.ts`) answers from the R2 bucket (ADR-0007); `climo.json` is static and committed. Until the refresh job runs, fill the local copy of the bucket with the old page's saved data, then build and serve the site with its Worker:
 
 ```zsh
-cd /Users/peter/personal/msh-weather && node scripts/copy-reference-data.mjs
+cd /Users/peter/personal/msh-weather && node scripts/fill-local-bucket.mjs
+cd /Users/peter/personal/msh-weather && npm run preview
 ```
 
-Then open the URL Astro prints. Add `?today=YYYY-MM-DD` to see the page as it would read on another date (the Climbers Bivouac callout shows for 14 days after the Forest Service's date), and `#climbing` for the climbing-season order. To look at the old page, serve its folder (its charts fetch their JSON, so `file://` won't do):
+and open http://localhost:8787. The script only ever writes the local copy (it passes `--local`); give it a folder to load a refresh run's output instead (`node scripts/fill-local-bucket.mjs <folder>`).
+
+`npm run dev` (Astro's dev server, quicker for editing) has no Worker, so it reads `public/data/` instead; copy the saved data there first with `node scripts/copy-reference-data.mjs` (both files are gitignored there).
+
+Add `?today=YYYY-MM-DD` to see the page as it would read on another date (the Climbers Bivouac callout shows for 14 days after the Forest Service's date), and `#climbing` for the climbing-season order. To look at the old page, serve its folder (its charts fetch their JSON, so `file://` won't do):
 
 ```zsh
 cd /Users/peter/personal/msh-weather/reference/artifact-2026-12-02 && python3 -m http.server 8731 --bind 127.0.0.1
@@ -46,6 +50,8 @@ cd /Users/peter/personal/msh-weather && npm run deploy:check
 ```
 
 `verify` chains typecheck, lint and tests. The browser tests run at phone width, iPad (WebKit) and desktop. `deploy:check` builds and runs `wrangler deploy --dry-run`.
+
+To see what the pre-commit hook will say before committing, without touching git: `node scripts/check-commit.mjs --all` (everything uncommitted) or `node scripts/check-commit.mjs <files>` (just those). It copies what the commit would contain to a temporary folder and runs the hook's tasks there.
 
 ## Deploy (Peter runs this)
 

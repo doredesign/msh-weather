@@ -2,6 +2,7 @@
 // readout for a day or night's snow bar, and the table of each forecast for the
 // picked period. As data; the browser script lays it out as text.
 
+import type { Tip, TipRow } from "./chartTip";
 import type { ForecastData, LevelPeriod, MountainLevel } from "./dataShapes";
 import {
   compassPoint,
@@ -28,18 +29,6 @@ import {
 } from "./mountain";
 import type { ModelKey } from "./settings";
 import { MODEL_ORDER } from "./settings";
-
-export interface TipRow {
-  label: string;
-  value: string;
-}
-
-export interface Tip {
-  title: string;
-  notes: string[];
-  rows: TipRow[];
-  table: { head: string[]; rows: string[][] } | null;
-}
 
 const rangeOf = (low: number | null | undefined, high: number | null | undefined): string =>
   `${roundOrDash(low)} to ${roundOrDash(high)}`;

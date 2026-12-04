@@ -1,150 +1,80 @@
-// Snow depth this season: the estimate since October 1, the rough projection
-// through the 7-day forecast and its range across models, and the middle half
-// and median of past seasons on the same dates. The data rules are the old
-// page's (the projection starts from today's estimate); the drawing is the
-// chosen look's.
+// Snow depth this season: the estimate (or one station's measured depth) since
+// October 1, the rough projection through the 7-day forecast and its range
+// across models, and the middle half and median of past seasons on the same
+// dates. The data rules are the old page's (the projection starts from today's
+// depth), and so are its two views: the last 6 weeks, scrolling back through
+// the season, or the whole season at once. The drawing is the chosen look's.
 
 import { CHART_COLOR } from "./chartColors";
+import { READOUT_ROLE } from "./chartTip";
 import type { ClimoBandPoint } from "./climo";
-import { climoBandPoint } from "./climo";
-import type { ClimoSeries, DatedRange, DatedValue } from "./dataShapes";
-import { firstOf, lastOf } from "./dataShapes";
-import { addDays, calendarDate, DATE_STYLE, daysBetween, formatDate } from "./format";
-import { VERDICT_THRESHOLD_IN } from "./settings";
+import { lastOf } from "./dataShapes";
+import { addDays, calendarDate, DATE_STYLE, formatDate } from "./format";
+import type { SeasonChartInput, SeasonFrame, SeasonLines } from "./seasonLayout";
+import { AXIS_WIDTH, openingLeft, PAD, seasonFrame, seasonLines, xOf, yOf } from "./seasonLayout";
+import type { DepthRange } from "./settings";
+import { MID_MONTH_DAY_WIDTH_PX, VERDICT_THRESHOLD_IN } from "./settings";
 import type { SvgNode } from "./svgNode";
-import { bandPath, linePath, svg, svgText } from "./svgNode";
+import { bandPath, DATA_ROLE, linePath, svg, svgText } from "./svgNode";
 
-export interface SeasonChartInput {
-  name: string;
-  series: readonly DatedValue[];
-  projection: readonly DatedValue[];
-  projectionRange: readonly DatedRange[];
-  climo: ClimoSeries | undefined;
-}
-
-const NARROW_BELOW = 500;
-const TICKS_HIDE_MID_MONTH_BELOW = 420;
-const MARGIN = { left: 34, right: 14, top: 18, bottom: 26 } as const;
-const MIN_TOP_IN = 12;
 const FONT = 11;
+const EDGE_LABEL_ROOM = 22;
 
-export interface SeasonScale {
-  width: number;
-  height: number;
-  days: number;
-  start: string;
-  top: number;
-  step: number;
-}
-
-export interface SeasonLines {
-  measured: [string, number][];
-  projected: [string, number][];
-  range: [string, number, number][];
-  climo: ClimoBandPoint[];
-}
-
-// The projection and its range start at today's estimate and take only later days.
-export function seasonLines(input: SeasonChartInput): SeasonLines {
-  const [today, depth] = lastOf(input.series, "snow depth reading");
-  const projected: [string, number][] = [
-    [today, depth],
-    ...input.projection
-      .filter(([date]) => date > today)
-      .map(([date, value]): [string, number] => [date, value]),
-  ];
-  const range: [string, number, number][] = [
-    [today, depth, depth],
-    ...input.projectionRange
-      .filter(([date]) => date > today)
-      .map(([date, low, high]): [string, number, number] => [date, low, high]),
-  ];
-  const start = firstOf(input.series, "snow depth reading")[0];
-  const end = lastOf(projected, "projection day")[0];
-  const climo: ClimoBandPoint[] = [];
-  const climoSeries = input.climo;
-  if (climoSeries !== undefined) {
-    for (let day = 0; day <= daysBetween(start, end); day += 1) {
-      const point = climoBandPoint(climoSeries, addDays(start, day));
-      if (point !== null) climo.push(point);
-    }
-  }
-  return { measured: input.series.map(([date, value]) => [date, value]), projected, range, climo };
-}
-
-export function seasonStep(highest: number): number {
-  if (highest > 30) return 12;
-  return highest > 15 ? 6 : 3;
-}
-
-export function seasonScale(lines: SeasonLines, width: number): SeasonScale {
-  const highest = Math.max(
-    MIN_TOP_IN,
-    ...lines.measured.map(([, value]) => value),
-    ...lines.projected.map(([, value]) => value),
-    ...lines.range.map(([, , high]) => high),
-    ...lines.climo.map((point) => point.hi),
-  );
-  const step = seasonStep(highest);
-  const start = firstOf(lines.measured, "snow depth reading")[0];
-  return {
-    width,
-    height: width < NARROW_BELOW ? 230 : 290,
-    days: Math.max(1, daysBetween(start, lastOf(lines.projected, "projection day")[0])),
-    start,
-    top: Math.ceil(highest / step) * step,
-    step,
-  };
-}
-
-const xOf = (scale: SeasonScale, date: string): number =>
-  MARGIN.left +
-  (daysBetween(scale.start, date) / scale.days) * (scale.width - MARGIN.left - MARGIN.right);
-const yOf = (scale: SeasonScale, inches: number): number =>
-  scale.height - MARGIN.bottom - (inches / scale.top) * (scale.height - MARGIN.top - MARGIN.bottom);
-
-function gridNodes(scale: SeasonScale): SvgNode[] {
+function gridNodes(frame: SeasonFrame): SvgNode[] {
   const nodes: SvgNode[] = [];
-  for (let value = 0; value <= scale.top; value += scale.step) {
-    const y = yOf(scale, value);
-    nodes.push(
-      svg("line", {
-        x1: MARGIN.left,
-        x2: scale.width - MARGIN.right,
-        y1: y,
-        y2: y,
-        stroke: CHART_COLOR.GRID,
-      }),
-    );
-    const label = value === scale.top ? `${String(value)} in` : String(value);
-    nodes.push(
-      svgText(
-        {
-          x: MARGIN.left - 6,
-          y: y + 4,
-          "text-anchor": "end",
-          "font-size": FONT,
-          fill: CHART_COLOR.MUTE,
-        },
-        label,
-      ),
-    );
+  for (let value = 0; value <= frame.top; value += frame.step) {
+    const y = yOf(frame, value);
+    nodes.push(svg("line", { x1: 0, x2: frame.plotWidth, y1: y, y2: y, stroke: CHART_COLOR.GRID }));
   }
   return nodes;
 }
 
-// The 1st of each month, and the 15th when there is room.
-function dateTicks(scale: SeasonScale): SvgNode[] {
+function axisNodes(frame: SeasonFrame): SvgNode[] {
   const nodes: SvgNode[] = [];
-  for (let day = 0; day <= scale.days; day += 1) {
-    const date = addDays(scale.start, day);
-    const dayOfMonth = calendarDate(date).getUTCDate();
-    const isMidMonth = dayOfMonth === 15 && scale.width >= TICKS_HIDE_MID_MONTH_BELOW;
-    if (dayOfMonth !== 1 && !isMidMonth) continue;
+  for (let value = 0; value <= frame.top; value += frame.step) {
+    const label = value === frame.top ? `${String(value)} in` : String(value);
     const attrs = {
-      x: xOf(scale, date),
-      y: scale.height - 8,
-      "text-anchor": "middle",
+      x: AXIS_WIDTH - 6,
+      y: yOf(frame, value) + 4,
+      "text-anchor": "end",
+      "font-size": FONT,
+      fill: CHART_COLOR.MUTE,
+    };
+    nodes.push(svgText(attrs, label));
+  }
+  return nodes;
+}
+
+function tickAnchor(frame: SeasonFrame, x: number): string {
+  if (x < EDGE_LABEL_ROOM) return "start";
+  return x > frame.plotWidth - EDGE_LABEL_ROOM ? "end" : "middle";
+}
+
+// The 1st of each month, with a grid line as on the old page, and the 15th
+// when the days are wide enough.
+function dateTicks(frame: SeasonFrame): SvgNode[] {
+  const nodes: SvgNode[] = [];
+  const showsMidMonth = frame.dayWidth >= MID_MONTH_DAY_WIDTH_PX;
+  for (let day = 0; day <= frame.days; day += 1) {
+    const date = addDays(frame.start, day);
+    const dayOfMonth = calendarDate(date).getUTCDate();
+    if (dayOfMonth !== 1 && !(dayOfMonth === 15 && showsMidMonth)) continue;
+    const x = xOf(frame, date);
+    if (dayOfMonth === 1) {
+      nodes.push(
+        svg("line", {
+          x1: x,
+          x2: x,
+          y1: PAD.top,
+          y2: frame.height - PAD.bottom,
+          stroke: CHART_COLOR.GRID,
+        }),
+      );
+    }
+    const attrs = {
+      x,
+      y: frame.height - 8,
+      "text-anchor": tickAnchor(frame, x),
       "font-size": FONT,
       fill: CHART_COLOR.MUTE,
     };
@@ -153,24 +83,21 @@ function dateTicks(scale: SeasonScale): SvgNode[] {
   return nodes;
 }
 
-function climoNodes(scale: SeasonScale, climo: readonly ClimoBandPoint[]): SvgNode[] {
+function climoNodes(frame: SeasonFrame, climo: readonly ClimoBandPoint[]): SvgNode[] {
   if (climo.length < 2) return [];
-  const upper = climo.map((point): [number, number] => [
-    xOf(scale, point.date),
-    yOf(scale, point.hi),
-  ]);
-  const lower = climo.map((point): [number, number] => [
-    xOf(scale, point.date),
-    yOf(scale, point.lo),
-  ]);
-  const middle = climo.map((point): [number, number] => [
-    xOf(scale, point.date),
-    yOf(scale, point.mid),
-  ]);
+  const edge = (pick: (point: ClimoBandPoint) => number): [number, number][] =>
+    climo.map((point): [number, number] => [xOf(frame, point.date), yOf(frame, pick(point))]);
   return [
-    svg("path", { d: bandPath(upper, lower), fill: CHART_COLOR.PAST_BAND, stroke: "none" }),
     svg("path", {
-      d: linePath(middle),
+      d: bandPath(
+        edge((point) => point.hi),
+        edge((point) => point.lo),
+      ),
+      fill: CHART_COLOR.PAST_BAND,
+      stroke: "none",
+    }),
+    svg("path", {
+      d: linePath(edge((point) => point.mid)),
       fill: "none",
       stroke: CHART_COLOR.MEDIAN,
       "stroke-width": 1.25,
@@ -179,12 +106,13 @@ function climoNodes(scale: SeasonScale, climo: readonly ClimoBandPoint[]): SvgNo
   ];
 }
 
-function thresholdNodes(scale: SeasonScale): SvgNode[] {
-  const y = yOf(scale, VERDICT_THRESHOLD_IN.THIN);
+// The line's label sits at the left of the view the chart opens on.
+function thinLineNodes(frame: SeasonFrame): SvgNode[] {
+  const y = yOf(frame, VERDICT_THRESHOLD_IN.THIN);
   return [
     svg("line", {
-      x1: MARGIN.left,
-      x2: scale.width - MARGIN.right,
+      x1: 0,
+      x2: frame.plotWidth,
       y1: y,
       y2: y,
       stroke: CHART_COLOR.THRESHOLD,
@@ -193,27 +121,32 @@ function thresholdNodes(scale: SeasonScale): SvgNode[] {
       "stroke-linecap": "round",
     }),
     svgText(
-      { x: MARGIN.left + 4, y: y - 5, "font-size": FONT, fill: CHART_COLOR.THRESHOLD_TEXT },
+      {
+        x: openingLeft(frame) + PAD.left,
+        y: y - 5,
+        "font-size": FONT,
+        fill: CHART_COLOR.THRESHOLD_TEXT,
+      },
       `${String(VERDICT_THRESHOLD_IN.THIN)} in`,
     ),
   ];
 }
 
-function todayNodes(scale: SeasonScale, today: string): SvgNode[] {
-  const x = xOf(scale, today);
+function todayNodes(frame: SeasonFrame, today: string): SvgNode[] {
+  const x = xOf(frame, today);
   return [
     svg("line", {
       x1: x,
       x2: x,
-      y1: MARGIN.top - 6,
-      y2: scale.height - MARGIN.bottom,
+      y1: PAD.top - 6,
+      y2: frame.height - PAD.bottom,
       stroke: CHART_COLOR.TODAY,
       "stroke-width": 1,
     }),
     svgText(
       {
         x: x - 4,
-        y: MARGIN.top - 8,
+        y: PAD.top - 8,
         "text-anchor": "end",
         "font-size": FONT,
         fill: CHART_COLOR.MUTE,
@@ -223,10 +156,10 @@ function todayNodes(scale: SeasonScale, today: string): SvgNode[] {
   ];
 }
 
-function depthNodes(scale: SeasonScale, lines: SeasonLines): SvgNode[] {
+function depthNodes(frame: SeasonFrame, lines: SeasonLines): SvgNode[] {
   const point = ([date, value]: readonly [string, number]): [number, number] => [
-    xOf(scale, date),
-    yOf(scale, value),
+    xOf(frame, date),
+    yOf(frame, value),
   ];
   const upper = lines.range.map(([date, , high]) => point([date, high]));
   const lower = lines.range.map(([date, low]) => point([date, low]));
@@ -258,27 +191,77 @@ function depthNodes(scale: SeasonScale, lines: SeasonLines): SvgNode[] {
   ];
 }
 
-export function seasonChart(input: SeasonChartInput, width: number): SvgNode {
+// The readout's line and dot (hidden until the pointer is on the chart), and
+// the area that listens for the pointer.
+function readoutNodes(frame: SeasonFrame): SvgNode[] {
+  const bottom = frame.height - PAD.bottom;
+  return [
+    svg("line", {
+      y1: PAD.top,
+      y2: bottom,
+      stroke: CHART_COLOR.MUTE,
+      "stroke-width": 1,
+      visibility: "hidden",
+      [DATA_ROLE]: READOUT_ROLE.CROSS,
+    }),
+    svg("circle", {
+      r: 4.5,
+      fill: CHART_COLOR.SERIES,
+      stroke: CHART_COLOR.SHEET,
+      "stroke-width": 2,
+      visibility: "hidden",
+      [DATA_ROLE]: READOUT_ROLE.DOT,
+    }),
+    svg("rect", {
+      x: 0,
+      y: PAD.top,
+      width: frame.plotWidth,
+      height: bottom - PAD.top,
+      fill: "transparent",
+      [DATA_ROLE]: READOUT_ROLE.AREA,
+    }),
+  ];
+}
+
+export interface SeasonChart {
+  frame: SeasonFrame;
+  lines: SeasonLines;
+  // The depth scale, which stays put, and the plot, which scrolls.
+  axis: SvgNode;
+  plot: SvgNode;
+}
+
+export function seasonChart(
+  input: SeasonChartInput,
+  width: number,
+  range: DepthRange,
+): SeasonChart {
   const lines = seasonLines(input);
-  const scale = seasonScale(lines, width);
+  const frame = seasonFrame(lines, width, range);
   const today = lastOf(lines.measured, "snow depth reading")[0];
-  return svg(
+  const size = (drawingWidth: number): Record<string, string | number> => ({
+    viewBox: `0 0 ${String(drawingWidth)} ${String(frame.height)}`,
+    width: drawingWidth,
+    height: frame.height,
+    class: "block max-w-none shrink-0 overflow-visible",
+  });
+  const axis = svg("svg", { ...size(AXIS_WIDTH), "aria-hidden": "true" }, axisNodes(frame));
+  const plot = svg(
     "svg",
     {
-      viewBox: `0 0 ${String(width)} ${String(scale.height)}`,
-      width,
-      height: scale.height,
+      ...size(frame.plotWidth),
       role: "img",
       "aria-label": `${input.name} snow depth since October 1, with the middle half of past seasons and a 7-day projection`,
-      class: "block h-auto max-w-full overflow-visible",
     },
     [
-      ...gridNodes(scale),
-      ...dateTicks(scale),
-      ...climoNodes(scale, lines.climo),
-      ...thresholdNodes(scale),
-      ...todayNodes(scale, today),
-      ...depthNodes(scale, lines),
+      ...gridNodes(frame),
+      ...dateTicks(frame),
+      ...climoNodes(frame, lines.climo),
+      ...(input.hasThinLine ? thinLineNodes(frame) : []),
+      ...todayNodes(frame, today),
+      ...depthNodes(frame, lines),
+      ...readoutNodes(frame),
     ],
   );
+  return { frame, lines, axis, plot };
 }

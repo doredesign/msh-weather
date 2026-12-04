@@ -1,0 +1,65 @@
+# pipeline
+
+The Python job behind the page. Twice a day `.github/workflows/refresh.yml` runs it on GitHub Actions: it summarizes the written sources, fetches five weather models and SNOTEL, estimates the depth at each sno-park, checks the result, and uploads `data.json` and `forecast.json` to the R2 bucket the Worker serves at `/data/` (plan 01, ADR-0007).
+
+Everything runs through the uv already on this Mac. The project, its lockfile (`uv.lock`, a sha256 for every file) and its Python version (`.python-version`, 3.12) live here, apart from the Node site. Nothing is installed globally.
+
+## The steps
+
+| Command        | Module                      | Reads                                                        | Writes                                                                   |
+| -------------- | --------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `msh-notes`    | `notes.py`                  | the four written sources, `state/`                           | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json` |
+| `msh-forecast` | `forecast.py` (moved as is) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL | `forecast.json`, appends to `state/forecast_log.json`                    |
+| `msh-update`   | `update.py` (moved as is)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov         | `data.json`                                                              |
+| `msh-check`    | `check.py`                  | `data.json`, `forecast.json`                                 | nothing; exits 1 naming each failed check                                |
+
+Run them locally from the repo root. Write to a scratch folder, not `state/`, unless you mean to change the committed state:
+
+```sh
+mkdir -p /tmp/msh-run && cp state/*.json /tmp/msh-run/
+uv run --project pipeline msh-notes --state /tmp/msh-run --dry-run
+uv run --project pipeline msh-forecast --out /tmp/msh-run/forecast.json --log /tmp/msh-run/forecast_log.json --notes /tmp/msh-run/forecasters.json --cache /tmp/msh-run/raw.pkl
+uv run --project pipeline msh-update --out /tmp/msh-run/data.json --notes /tmp/msh-run/notes.json --forecast /tmp/msh-run/forecast.json
+uv run --project pipeline msh-check /tmp/msh-run
+```
+
+- `msh-notes --dry-run` fetches and hashes the four sources and says which changed; it calls no API and writes nothing. Without `--dry-run` it needs `ANTHROPIC_API_KEY` in the environment (the workflow's `notes` environment secret; never a file), and takes the model from `CLAUDE_MODEL`, default `claude-haiku-5-5`.
+- `msh-forecast` takes about 15 minutes, almost all of it waiting: NOMADS asks for 10 seconds between grib filter requests, and the GFS and HRRR runs need 66 of them (`request_spacing.py`). `--cache` keeps finished models, so a rerun after a failure skips them.
+
+## What the notes step does
+
+For each source in `settings.NOTE_SOURCES` (the Cliff Mass blog feed, the Mount St. Helens Institute conditions report, and the WA State Parks pages for both sno-parks; NWAC is linked only, ADR-0002):
+
+1. Fetch it with the site's User-Agent, take the main text (`scrape.py`, the only module that imports bs4), and cut it to 6,000 characters. The Institute's report is cut to the part between "Last update" and its climbing route section, which quotes NWAC, so NWAC's text is never sent.
+2. Hash the text. If the hash matches `state/source_hashes.json`, keep the note and make no call.
+3. Otherwise make one Messages API request (`llm.py`, the only module that imports anthropic, and it takes the client as an argument): no tools, effort `low`, a fixed JSON reply of `text` and `date`.
+4. Check the reply (`note_check.py`): the shape, a length limit, no markup, entities, links or control characters, a real date that is not in the future. Em dashes and double dashes become commas.
+5. Replace the stored note only if the reply passed and its date is not older than the stored one. A failure keeps the old note, does not record the hash (so the next run tries again), and makes the exit status 1; the workflow carries on.
+
+`state/notes.json` and `state/forecasters.json` keep the old page's shapes, so `update.py`, `forecast.py` and the page read them unchanged. The page shows "Summary written by AI; check the source." under every note (`src/lib/settings.ts`).
+
+## The checks
+
+```sh
+sh pipeline/scripts/check.sh
+```
+
+It stops at the first stage that fails and prints each stage's name: `uv lock --check`, `uv sync`, `ruff format --check`, `ruff check` (every rule, with the complexity ceilings), `basedpyright` (`typeCheckingMode = "all"`), `scripts/check_structure.py` (no module over 300 lines of code, no test that checks nothing or asserts inside an if, loop, try or match), and pytest under coverage (branch coverage, 90% floor). The tests never touch the network or Claude: the network is faked with fixtures in `tests/fixtures/` and the SDK's client gets a mock transport.
+
+## What the checks skip, and why
+
+`forecast.py` and `update.py` moved unchanged from `reference/artifact-2026-12-02/tools/`. They hold the forecast and sno-park estimate math, which changes only through a plan (`CLAUDE.md`). The only edits are the site's User-Agent, the 10 second spacing of grib filter requests, the GRIB download folder, and the usage lines; each file's header lists them. Rewriting about 1,200 lines to pass the strict checks would risk the math, so `pyproject.toml` excludes exactly these two files from Ruff, basedpyright, coverage and `check_structure.py`. Refactoring them is a later step, behind golden-output tests that pin today's numbers first. Everything else passes the checks in full.
+
+## Layout
+
+- `src/pipeline/settings.py`: every setting the new modules use (User-Agent, URLs, the sources and their prompts, the model, limits, file and field names).
+- `src/pipeline/notes.py`, `sources.py`, `scrape.py`, `llm.py`, `note_check.py`, `note_store.py`: the notes step.
+- `src/pipeline/check.py`: the sanity checks.
+- `src/pipeline/web.py`, `json_shape.py`, `request_spacing.py`: fetching, narrowing JSON, and the NOMADS spacing.
+- `src/pipeline/forecast.py`, `update.py`: moved unchanged (above).
+- `tests/`, `tests/fixtures/`: the tests and their sample pages, feed and starting state.
+- `scripts/check.sh`, `scripts/check_structure.py`: the checks.
+
+## The workflow's dependency groups
+
+The notes job installs only `anthropic` and `beautifulsoup4` (`uv sync --no-default-groups`), so numpy, pygrib and the dev tools never run next to the API key. The data job adds `--group forecast`. Locally, `uv sync` installs everything.

@@ -127,3 +127,109 @@ test.describe("with the phone set to dark", () => {
     expect(brightness.text).toBeGreaterThan(200);
   });
 });
+
+// Holds the old page's station picker: "Show" swaps the sno-park's estimate
+// for one SNOTEL station's measured depth, and picking a sno-park brings the
+// estimate back.
+test("the depth chart shows a SNOTEL station's measured depth when picked", async ({ page }) => {
+  const section = page.getByRole("region", { name: "Snow depth this season" });
+  await expect(
+    section.getByRole("img", { name: /^Marble Mountain Sno-Park snow depth/ }),
+  ).toBeVisible();
+  await section.getByLabel("Show").selectOption({ label: "June Lake, 3,440 ft" });
+  await expect(section.getByRole("img", { name: /^June Lake SNOTEL snow depth/ })).toBeVisible();
+  await expect(section).toContainText("Measured at June Lake SNOTEL (3,440 ft)");
+  await expect(section.getByText("Measured depth", { exact: true })).toBeVisible();
+  await expect(section.getByText("4 in, thin cover starts")).toBeHidden();
+  await section.getByRole("button", { name: "Lone Butte" }).click();
+  await expect(section.getByRole("img", { name: /^Lone Butte Sno-Park snow depth/ })).toBeVisible();
+  await expect(section.getByText("Estimated depth", { exact: true })).toBeVisible();
+});
+
+// Holds the old page's two views: the last 6 weeks open on today and scroll
+// back for the rest of the season; the whole season fits without scrolling.
+test("the depth chart's last 6 weeks scroll back, and the whole season fits", async ({ page }) => {
+  const section = page.getByRole("region", { name: "Snow depth this season" });
+  const scroller = section.getByRole("group", { name: /scrolls sideways/ });
+  await expect(section.getByText("Scroll the chart back for earlier in the season.")).toBeVisible();
+  const overflow = await scroller.evaluate((box) => box.scrollWidth - box.clientWidth);
+  expect(overflow).toBeGreaterThan(0);
+  // It opens at the right end, with today in view.
+  const today = await section.getByText("Today", { exact: true }).boundingBox();
+  const view = await scroller.boundingBox();
+  expect(today && view && today.x >= view.x && today.x <= view.x + view.width).toBe(true);
+  await section.getByRole("button", { name: "Whole season" }).click();
+  await expect(section.getByText("Scroll the chart back for earlier in the season.")).toBeHidden();
+  await expect(section.getByRole("group", { name: /scrolls sideways/ })).toHaveCount(0);
+});
+
+// Holds the readouts the old page had on its snow charts: the day under the
+// pointer on the season chart, and each past season's row.
+test("the snow charts read out the value under the pointer", async ({ page }) => {
+  const section = page.getByRole("region", { name: "Snow depth this season" });
+  const chart = section.getByRole("img", { name: /snow depth since October 1/ });
+  const box = await chart.boundingBox();
+  if (box === null) throw new Error("the season chart has no box");
+  await chart.hover({ position: { x: box.width - 120, y: box.height / 2 } });
+  const readout = section.getByRole("status");
+  await expect(readout).toBeVisible();
+  await expect(readout).toContainText("June Lake SNOTEL");
+
+  const past = page.locator("details", { hasText: "This date in past seasons" });
+  await past.getByText("This date in past seasons").click();
+  await past.locator('[data-role="readout-hit"]').nth(2).hover();
+  await expect(past.getByRole("status")).toContainText("2010-11 season");
+  await expect(past.getByRole("status")).toContainText("27 in");
+});
+
+// Holds the old page's calibration chart: each Forest Service report against
+// the estimate, for either sno-park, with a readout on each dot.
+test("how the estimate works shows the calibration chart for each sno-park", async ({ page }) => {
+  const item = page.locator("details", { hasText: "How the estimate works" });
+  await item.getByText("How the estimate works").click();
+  await expect(
+    item.getByRole("img", { name: /Marble Mountain Sno-Park against the estimate .* 21 reports/ }),
+  ).toBeVisible();
+  // The last report is drawn on top, so no other dot covers it.
+  await item.locator('[data-role="readout-hit"]').last().hover();
+  await expect(item.getByRole("status")).toContainText("Reported");
+  await item.getByRole("button", { name: "Lone Butte" }).click();
+  await expect(
+    item.getByRole("img", { name: /Lone Butte Sno-Park against the estimate .* 12 reports/ }),
+  ).toBeVisible();
+  await expect(item).toContainText("12 Forest Service reports at Lone Butte");
+});
+
+// Holds the old page's method text, which Peter asked to keep (2026-12-03):
+// how the model forecast and each refresh work, and what June Lake alone missed.
+test("how the estimate works explains the forecast and the refresh", async ({ page }) => {
+  const item = page.locator("details", { hasText: "How the estimate works" });
+  await item.getByText("How the estimate works").click();
+  await expect(item.getByText(/June Lake alone gave about 13 in of error/)).toBeVisible();
+  await expect(item.getByText(/the Kuchera method/)).toBeVisible();
+  await expect(item.getByText(/Twice a day, each update pulls SNOTEL depths/)).toBeVisible();
+});
+
+// Holds a bug seen on 2026-12-03: on a phone, a tap showed a chart's readout
+// and took it away again at once, because a lifted finger counts as the
+// pointer leaving. A tap must leave the readout showing.
+test("a tap on a chart leaves its readout showing", async ({ page, hasTouch }) => {
+  test.skip(!hasTouch, "a tap needs a touch screen");
+  const section = page.getByRole("region", { name: "Snow depth this season" });
+  const chart = section.getByRole("img", { name: /snow depth since October 1/ });
+  const box = await chart.boundingBox();
+  if (box === null) throw new Error("the season chart has no box");
+  await chart.tap({ position: { x: box.width - 120, y: box.height / 2 } });
+  await expect(section.getByRole("status")).toBeVisible();
+  await expect(section.getByRole("status")).toContainText("Past median");
+
+  const mountain = page.getByRole("region", { name: "Weather on the mountain" });
+  const meteogram = mountain.getByRole("img", {
+    name: /forecast chart: temperature, wind and snow/,
+  });
+  await meteogram.scrollIntoViewIfNeeded();
+  const area = await meteogram.boundingBox();
+  if (area === null) throw new Error("the mountain chart has no box");
+  await meteogram.tap({ position: { x: area.width / 2, y: 120 } });
+  await expect(mountain.getByRole("status")).toBeVisible();
+});

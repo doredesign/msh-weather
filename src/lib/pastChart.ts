@@ -1,17 +1,20 @@
 // This date in past seasons: one bar per season for the estimated depth around
-// today's date, and this season's estimate now. Same values as the old page.
+// today's date, and this season's estimate now. Same values as the old page,
+// and the same readout on each row.
 
 import { CHART_COLOR } from "./chartColors";
+import type { Tip } from "./chartTip";
+import { HIT_INDEX, READOUT_ROLE, rowsTip } from "./chartTip";
 import type { SeasonValue } from "./climo";
 import { formatInches } from "./format";
 import { SKIABLE_DEPTH_IN, VERDICT_THRESHOLD_IN } from "./settings";
 import type { SvgNode } from "./svgNode";
-import { svg, svgText } from "./svgNode";
+import { DATA_ROLE, svg, svgText } from "./svgNode";
 
 const ROW_HEIGHT = 19;
 const MARGIN = { left: 62, right: 40, top: 4, bottom: 22 } as const;
 
-interface PastRow {
+export interface PastRow {
   label: string;
   inches: number;
   isNow: boolean;
@@ -30,25 +33,32 @@ function axisMax(rows: readonly PastRow[]): { top: number; step: number } {
   return { top: Math.ceil(highest / step) * step, step };
 }
 
-function rowNodes(row: PastRow, index: number, xOf: (inches: number) => number): SvgNode[] {
+export function pastTip(row: PastRow): Tip {
+  return rowsTip(row.isNow ? "This season, now" : `${row.label} season`, [
+    { label: "Estimated depth", value: `${formatInches(row.inches)} in` },
+  ]);
+}
+
+function rowNodes(
+  row: PastRow,
+  index: number,
+  xOf: (inches: number) => number,
+  width: number,
+): SvgNode[] {
   const top = MARGIN.top + index * ROW_HEIGHT;
   const color = row.isNow ? CHART_COLOR.NOW_BAR : CHART_COLOR.PAST_BAR;
   const textColor = row.isNow ? CHART_COLOR.NOW_BAR : CHART_COLOR.MUTE;
   const weight = row.isNow ? 700 : 400;
   const barWidth = Math.max(2, xOf(row.inches) - xOf(0));
   const value = `${formatInches(row.inches)} in`;
-  const bar = svg(
-    "rect",
-    { x: xOf(0), y: top + 4, width: barWidth, height: ROW_HEIGHT - 8, rx: 3, fill: color },
-    [
-      {
-        tag: "title",
-        attrs: {},
-        text: `${row.isNow ? "This season, now" : row.label}: ${value}`,
-        children: [],
-      },
-    ],
-  );
+  const bar = svg("rect", {
+    x: xOf(0),
+    y: top + 4,
+    width: barWidth,
+    height: ROW_HEIGHT - 8,
+    rx: 3,
+    fill: color,
+  });
   return [
     svgText(
       {
@@ -72,6 +82,15 @@ function rowNodes(row: PastRow, index: number, xOf: (inches: number) => number):
       },
       value,
     ),
+    svg("rect", {
+      x: 0,
+      y: top,
+      width,
+      height: ROW_HEIGHT,
+      fill: "transparent",
+      [DATA_ROLE]: READOUT_ROLE.HIT,
+      [HIT_INDEX]: index,
+    }),
   ];
 }
 
@@ -125,6 +144,6 @@ export function pastChart(rows: readonly PastRow[], width: number, dateText: str
       "aria-label": `Estimated depth around ${dateText} in each past season, and now`,
       class: "block h-auto max-w-full overflow-visible",
     },
-    [...grid, ...rows.flatMap((row, index) => rowNodes(row, index, xOf))],
+    [...grid, ...rows.flatMap((row, index) => rowNodes(row, index, xOf, width))],
   );
 }

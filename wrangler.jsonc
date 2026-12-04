@@ -22,11 +22,23 @@
   // own before the first deploy.
   "routes": [{ "pattern": "msh-weather.nodecreek.com", "custom_domain": true }],
 
-  // The built site. Static assets only for now: no `main` and no bindings.
-  // How each refresh's data reaches the Worker (with each deploy, or through
-  // a binding such as R2) is an open question for Peter, in docs/hub/questions/.
+  // The Worker (ADR-0007): answers /data/* from the R2 bucket each refresh
+  // uploads to, and hands everything else to the built site.
+  "main": "src/worker.ts",
+
+  // Where each refresh's data.json and forecast.json land. Peter creates the
+  // bucket once (plans/01-refresh-on-github-actions.md); `wrangler dev` uses a
+  // local copy instead, filled by scripts/fill-local-bucket.mjs.
+  "r2_buckets": [{ "binding": "DATA", "bucket_name": "msh-weather-data" }],
+
+  // The built site. Static files are served without running the Worker,
+  // except /data/*, which the Worker answers first so a stale copy in the
+  // build can never shadow the bucket. climo.json is the one static data
+  // file, so it goes straight to the assets.
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "404-page",
+    "run_worker_first": ["/data/*", "!/data/climo.json"],
   },
 }

@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "encoding": "UTF-8",
+  "feed": {
+    "title": { "type": "text", "$t": "A sample weather blog" },
+    "entry": [
+      {
+        "id": { "$t": "tag:blogger.com,1999:blog-1.post-2" },
+        "published": { "$t": "2026-12-03T13:37:50.330-08:00" },
+        "updated": { "$t": "2026-12-03T14:02:11.120-08:00" },
+        "title": { "type": "text", "$t": "Wet   in the Northwest with Good Skiing by Christmas " },
+        "content": {
+          "type": "html",
+          "$t": "<p>Rain this week, then <b>colder</b> air.</p><script>alert(1)</script><p>Snow levels drop to 3000 ft.</p>"
+        },
+        "link": [
+          {
+            "rel": "replies",
+            "type": "application/atom+xml",
+            "href": "https://cliffmass.blogspot.com/feeds/2/comments/default"
+          },
+          {
+            "rel": "self",
+            "type": "application/atom+xml",
+            "href": "https://www.blogger.com/feeds/1/posts/default/2"
+          },
+          {
+            "rel": "alternate",
+            "type": "text/html",
+            "href": "https://cliffmass.blogspot.com/2026/12/wet-in-northwest.html"
+          }
+        ]
+      }
+    ]
+  }
+}

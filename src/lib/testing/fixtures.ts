@@ -9,6 +9,7 @@ import type {
   NwsDay,
   ParkData,
   Spread,
+  StationData,
 } from "../dataShapes";
 import type { LevelId } from "../settings";
 
@@ -60,6 +61,22 @@ export function park(overrides: Partial<ParkData> = {}): ParkData {
       ["2026-12-02", 0.4, 0.4],
       ["2026-12-03", 0, 0.6],
     ],
+    ...overrides,
+  };
+}
+
+export function station(overrides: Partial<StationData> = {}): StationData {
+  return {
+    name: "June Lake",
+    elev: 3440,
+    triplet: "553:WA:SNTL",
+    series: [
+      ["2026-11-30", 2],
+      ["2026-12-01", 3],
+      ["2026-12-02", 5],
+    ],
+    projection: [["2026-12-03", 6]],
+    projection_range: [["2026-12-03", 4, 9]],
     ...overrides,
   };
 }

@@ -25,6 +25,13 @@ export const GATE_FILE_NAMES = new Set([
   "prettier.config.mjs",
   ".prettierignore",
   "package.json",
+  // The Python pipeline's checks (pipeline/README.md).
+  "pyproject.toml",
+  "uv.lock",
+  ".python-version",
+  "check.sh",
+  "check_structure.py",
+  "conftest.py",
 ]);
 
 // Claude Code files, guarded only inside this project, never the user's own.

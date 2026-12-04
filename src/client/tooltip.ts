@@ -1,12 +1,20 @@
-// The mountain chart's readout box, beside the pointer and inside the chart.
+// The page's one chart readout box, beside the pointer and inside the chart:
+// the mountain chart and the three snow charts all use it.
 
-import type { Tip } from "../lib/meteogramTips";
+import type { Tip } from "../lib/chartTip";
 import { make, replaceChildren } from "./dom";
 
 const TOOLTIP_CLASS =
   "pointer-events-none absolute z-10 hidden max-w-[240px] min-w-[180px] rounded-lg border border-line bg-sheet px-2.5 py-2 text-[13px] leading-snug text-ink shadow-[0_6px_18px_rgba(13,27,42,.16)]";
 const HIDDEN = "hidden";
 const OFFSET = 14;
+
+// A lifted finger counts as the pointer leaving the chart, so a readout
+// opened by a tap stays until the next tap or scroll; a mouse leaving hides it.
+const POINTER_TOUCH = "touch";
+export function isTouch(event: PointerEvent): boolean {
+  return event.pointerType === POINTER_TOUCH;
+}
 
 export interface Tooltip {
   element: HTMLElement;

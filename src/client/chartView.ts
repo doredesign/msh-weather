@@ -17,7 +17,7 @@ import { byId, make, renderSvg, replaceChildren } from "./dom";
 import { baseLevel, currentLevel } from "./mountainView";
 import type { PageActions, PageState } from "./state";
 import type { Tooltip } from "./tooltip";
-import { makeTooltip } from "./tooltip";
+import { isTouch, makeTooltip } from "./tooltip";
 
 const KEY_ENTER = "Enter";
 const KEY_SPACE = " ";
@@ -89,7 +89,8 @@ function wireHover(
   const area = role(chart, HOVER_ROLE.AREA);
   area.addEventListener("pointermove", move);
   area.addEventListener("pointerdown", move);
-  area.addEventListener("pointerleave", () => {
+  area.addEventListener("pointerleave", (event) => {
+    if (isTouch(event)) return;
     tip.hide();
     for (const mark of [cross, tempDot, windDot]) mark.setAttribute("visibility", "hidden");
   });
@@ -108,8 +109,8 @@ function wirePeriods(
     hit.addEventListener("pointermove", (event) => {
       tip.show(periodTip(period), event);
     });
-    hit.addEventListener("pointerleave", () => {
-      tip.hide();
+    hit.addEventListener("pointerleave", (event) => {
+      if (!isTouch(event)) tip.hide();
     });
     hit.addEventListener("click", () => {
       actions.pickPeriod(index);

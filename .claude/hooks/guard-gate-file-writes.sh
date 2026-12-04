@@ -11,7 +11,7 @@ file=$(jq -r '.tool_input.file_path // empty')
 case "$file" in
   "$CLAUDE_PROJECT_DIR"/.claude/hooks/*|"$CLAUDE_PROJECT_DIR"/.claude/settings.json) is_gate=1 ;;
   *) case "${file##*/}" in
-       eslint.config.mjs|tsconfig.json|tsconfig.site.json|tsconfig.e2e.json|vitest.config.ts|playwright.config.ts|prettier.config.mjs|.prettierignore|package.json) is_gate=1 ;;
+       eslint.config.mjs|tsconfig.json|tsconfig.site.json|tsconfig.e2e.json|vitest.config.ts|playwright.config.ts|prettier.config.mjs|.prettierignore|package.json|pyproject.toml|uv.lock|.python-version|check.sh|check_structure.py|conftest.py) is_gate=1 ;;
      esac ;;
 esac
 
