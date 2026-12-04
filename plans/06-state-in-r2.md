@@ -1,9 +1,8 @@
 # 06. The pipeline's state moves from git to the R2 bucket, and Cloudflare starts each refresh
 
-**Status:** In progress
-**Blocked by:** Peter's setup steps (`docs/One-time-setup.md` section 6), then one cron run
+**Status:** Done
 **Lands in:** `.github/workflows/refresh.yml`, `src/worker.ts` and `src/lib/` (a cron handler), `wrangler.jsonc`, `pipeline/` (one sanity check), `docs/One-time-setup.md`, `state/` (removed)
-**Last touched:** 2026-12-04, built (session 2026-12-04-04)
+**Last touched:** 2026-12-04, done (session 2026-12-04-09)
 
 ## Problem and approach
 
@@ -50,8 +49,8 @@ Each refresh commits `state/` back to `main`. These four files are the pipeline'
 
 ## Done when
 
-- [ ] A run started by the Cloudflare cron passes, with no commit to `main`, and the state in R2 has grown by that run's forecast log entry.
-- [ ] `npm run verify` and the browser tests pass.
+- [x] A run started by the Cloudflare cron passes, with no commit to `main`, and the state in R2 has grown by that run's forecast log entry. Run 47442013693, started 22:52:37 UTC on 2026-12-04 by the cron: all six jobs passed, it read the four state files from R2 and wrote them back, `msh-check --previous-log` passed (the log did not shrink), GitHub shows no commit to `main` after it, and Peter confirmed it done.
+- [x] `npm run verify` and the browser tests pass. Proved 2026-12-04: `npm run verify` (pipeline 169 tests), `npx playwright test` (97 passed, 17 skipped).
 
 ## Left out on purpose
 
@@ -63,3 +62,4 @@ Each refresh commits `state/` back to `main`. These four files are the pipeline'
 
 - 2026-12-04: Written after Peter's push was rejected by the refresh's state commit and he asked for the state in a data store. Facts checked at the source: Workers Free allows 5 Cron Triggers per account, 10 ms of CPU each (waiting on fetch does not count), times in UTC; the dispatch endpoint needs Actions: write on a fine-grained token, which can be limited to one repository.
 - 2026-12-04: Built (session 2026-12-04-04), on Peter's "build plan 6". Every Must task done; what is left is Peter's setup (token, secret, seed, commit, deploy) and the Done when run. Found while building: the dispatch endpoint now answers 200, not 204 (struck through above). The dispatch settings sit at the top of `src/lib/refreshDispatch.ts` for now, because `src/lib/settings.ts` and `src/lib/README.md` carry another session's uncommitted work; they move into `settings.ts`, and the README gets its row, once that commit lands. `npm run verify` and `npm run deploy:check` pass.
+- 2026-12-04: Done (session 2026-12-04-09). The first cron-started refresh (run 47442013693) passed with its state in R2 and no commit to `main`; checks pass. Still open from the build: the dispatch settings move from `src/lib/refreshDispatch.ts` into `settings.ts` once the other session's work there is committed.

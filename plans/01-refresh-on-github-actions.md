@@ -1,7 +1,6 @@
 # Mt. St. Helens page: move to GitHub Actions
 
-**Status:** In progress
-**Blocked by:** Peter's one-time setup (`docs/One-time-setup.md`) and the gate patch for the pipeline's checks
+**Status:** Done
 **Lands in:** pipeline/, state/, site source (src/), wrangler.jsonc, the refresh workflow
 **Last touched:** 2026-12-03, imported from the Claude Doc [Mt. St. Helens page: move to GitHub Actions](https://claude.ai/artifact/EJdTtMXy4mG7D74kPqHw49) (written 2026-12-03). This file is now the source; the doc is not kept in step.
 
@@ -247,9 +246,9 @@ The old page keeps running until the new one has matched it for a few days; noth
 
 - [x] Create the public repo (for example `msh-snow`) with a README and nothing else. Done: `doredesign/msh-weather`.
 - [x] Settings → Pages → Source: **GitHub Actions**. Not needed: the site is a Worker (ADR-0001), data goes through R2 (ADR-0007).
-- [ ] (`docs/One-time-setup.md`, step 3) Anthropic Console: create a workspace for this site, set its monthly spend limit, and create an API key in it.
-- [ ] (`docs/One-time-setup.md`, step 4, which also makes the `r2` environment) Settings → Environments → new environment `notes`: add the key as secret `ANTHROPIC_API_KEY`, and limit deployment branches to `main`. Paste the key only into that form; never into a chat, file or commit.
-- [ ] (`docs/One-time-setup.md`, step 4) Settings → Variables: add `CLOUDFLARE_ACCOUNT_ID` and `CLAUDE_MODEL` (`claude-haiku-5-5`). `SITE` is not needed: the workflow names the live forecast's URL itself.
+- [x] (`docs/One-time-setup.md`, step 3) Anthropic Console: create a workspace for this site, set its monthly spend limit, and create an API key in it. Done by Peter 2026-12-04; the notes job passes with it.
+- [x] (`docs/One-time-setup.md`, step 4, which also makes the `r2` environment) Settings → Environments → new environment `notes`: add the key as secret `ANTHROPIC_API_KEY`, and limit deployment branches to `main`. Paste the key only into that form; never into a chat, file or commit. Done by Peter 2026-12-04; every refresh since run 47274643437 uses it.
+- [x] (`docs/One-time-setup.md`, step 4) Settings → Variables: add `CLOUDFLARE_ACCOUNT_ID` and `CLAUDE_MODEL` (`claude-haiku-5-5`). `SITE` is not needed: the workflow names the live forecast's URL itself. Done by Peter 2026-12-04; the publish and notes jobs read them.
 
 **2. Build the repo contents (Claude)**
 
@@ -263,12 +262,12 @@ The old page keeps running until the new one has matched it for a few days; noth
 
 - [x] Actions → refresh → **Run workflow**. Check that all three jobs pass and the site loads. Run 47274643437 (2026-12-04): notes, data and publish passed; both files read back from the bucket. The site loads once deployed.
 - [x] Open the run log and confirm the key never appears (it should show as `***` at most). Checked: `***` only.
-- [ ] ~~Let it run on schedule for 3–4 days next to the Claude task, comparing the two.~~ Dropped (Peter, 2026-12-04): no side-by-side run. Instead the first refresh started by the Worker's cron (plan 06) passes and the deployed page shows it; if it fails, fix it.
+- [ ] ~~Let it run on schedule for 3–4 days next to the Claude task, comparing the two.~~ Dropped (Peter, 2026-12-04): no side-by-side run. Instead the first refresh started by the Worker's cron (plan 06) passes and the deployed page shows it; if it fails, fix it. Met 2026-12-04: run 47442013693, the first the cron started, passed and the live site serves its data (plan 06).
 
 **4. Cut over**
 
-- [ ] Pause the Claude scheduled task "Mt. St. Helens Weather & Snow refresh" (pause, don't delete, so its history stays).
-- [ ] Replace the claude.ai artifact with a one-line page linking to the new site, or delete it.
+- [x] Pause the Claude scheduled task "Mt. St. Helens Weather & Snow refresh" (pause, don't delete, so its history stays). Paused 2026-12-04 at 23:24 UTC (`trig_01NsoZqCwYojys51XchaaG22`, now `enabled: false`), before its next run at 12:52 UTC.
+- [x] Replace the claude.ai artifact with a one-line page linking to the new site, or delete it. Replaced 2026-12-04 (Peter: point it to the new site): version `1796426766-1657` is a short page in the site's header look linking to msh-weather.nodecreek.com; the old data files stay in the artifact, unused, and its earlier versions stay in its history.
 - [ ] Optional, later: Astro pass 2 (numbers baked in at build time), self-hosted fonts, a custom domain.
 
 Until cutover, the Claude task still can't publish unless its prompt gets the interim fix discussed in chat.
@@ -325,3 +324,5 @@ Prices used: Haiku 5.5 $0.10 in / $0.50 out per million tokens (prompts under 10
 - 2026-12-03: Second commit failure traced (unstaged config, and Ruff's exclusions ignored from the repo root). `scripts/check-commit.mjs` added so a session sees the hook's result before printing a commit; `package.json` patch for Peter runs the hook's Ruff from `pipeline/`.
 - 2026-12-04: Peter finished the one-time setup. First run on GitHub passed (forecast with all five sources and no errors, Marble 1.5 in, Lone Butte 2.1 in, state committed back, both files in the bucket); Cliff Mass's note was rejected for length, fixed by naming each limit in the request. Next: Peter deploys, then side-by-side days.
 - 2026-12-04: Peter dropped the 3 to 4 day side-by-side run with the Claude task: "if this one works, I'll use it. if not, fix it." The cutover follows the first cron-started refresh that passes.
+- 2026-12-04: The first cron-started refresh passed (run 47442013693, session 2026-12-04-09), which was the condition for cutover. Setup steps ticked from the runs that use them. Left: the cutover, both Peter's. The old Claude scheduled task is still running (its artifact was updated 22:56 UTC on 2026-12-04), and the old artifact is still up.
+- 2026-12-04: Cutover done on Peter's word (session 2026-12-04-09): the old scheduled task is paused and the old artifact now points to the new site. Done; the optional later items stay open as ideas, not as part of this plan.
