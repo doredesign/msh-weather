@@ -40,13 +40,16 @@ export function updateState(patch: Partial<PageState>): PageState {
   return next;
 }
 
+// What the snow depth chart's controls call; a sno-park's own page has only these.
+export interface DepthActions {
+  pickDepthStation: (station: StationKey | null) => void;
+  pickDepthRange: (range: DepthRange) => void;
+}
+
 // What a view calls when the reader picks something.
-export interface PageActions {
+export interface PageActions extends DepthActions {
   setMode: (mode: Mode) => void;
-  pickPark: (park: ParkKey) => void;
   pickLevel: (pick: Pick) => void;
   pickBase: (base: BaseLevelId) => void;
   pickPeriod: (period: number) => void;
-  pickDepthStation: (station: StationKey | null) => void;
-  pickDepthRange: (range: DepthRange) => void;
 }

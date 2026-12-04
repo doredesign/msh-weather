@@ -3,12 +3,10 @@
 
 import { pageToday } from "../lib/bivouac";
 import type { PageData } from "../lib/dataShapes";
-import { toPageData } from "../lib/dataShapes";
-import { dataUrl } from "../lib/pageText";
 import type { Mode } from "../lib/seasonView";
-import { hashForMode, MODE, readHash } from "../lib/seasonView";
-import type { DataFile, Pick } from "../lib/settings";
-import { DATA_FILE, DEPTH_RANGE, PICK } from "../lib/settings";
+import { hashForMode, isLoneButteHash, MODE, readHash } from "../lib/seasonView";
+import type { Pick } from "../lib/settings";
+import { DEPTH_RANGE, LONE_BUTTE_PATH, MAIN_PARK, PICK } from "../lib/settings";
 import { drawMeteogram, drawPeak, renderPeriodTable } from "./chartView";
 import { byId, whenWidthChanges } from "./dom";
 import { renderHeader, renderLoadError, wireModeSwitch } from "./headerView";
@@ -22,13 +20,8 @@ import {
   renderModelRuns,
   renderPicker,
 } from "./mountainView";
-import {
-  renderForecasters,
-  renderParksLine,
-  renderParkToggles,
-  renderReports,
-  renderStations,
-} from "./notesView";
+import { renderForecasters, renderParksLine, renderReports, renderStations } from "./notesView";
+import { loadPageData } from "./pageData";
 import { loadSatelliteView } from "./satelliteView";
 import { renderSevenDay } from "./sevenDayView";
 import {
@@ -39,25 +32,6 @@ import {
 } from "./snowDepthView";
 import type { PageActions, PageState } from "./state";
 import { currentState, setState, updateState } from "./state";
-
-const NO_STORE: RequestCache = "no-store";
-const DEFAULT_CACHE: RequestCache = "default";
-
-async function fetchJson(file: DataFile, cache: RequestCache): Promise<unknown> {
-  const response = await fetch(dataUrl(import.meta.env.BASE_URL, file), { cache });
-  if (!response.ok) throw new Error(`Fetching ${file}: HTTP ${String(response.status)}`);
-  const body: unknown = await response.json();
-  return body;
-}
-
-async function loadPage(): Promise<PageData> {
-  const [data, forecast, climo] = await Promise.all([
-    fetchJson(DATA_FILE.DATA, NO_STORE),
-    fetchJson(DATA_FILE.FORECAST, NO_STORE),
-    fetchJson(DATA_FILE.CLIMO, DEFAULT_CACHE),
-  ]);
-  return toPageData({ data, forecast, climo });
-}
 
 const pickForMode = (mode: Mode): Pick => (mode === MODE.CLIMBING ? PICK.SUMMIT : PICK.BASE);
 
@@ -82,7 +56,6 @@ function renderMountain(state: PageState, actions: PageActions, redraw: Redraws)
 }
 
 function renderPark(state: PageState, actions: PageActions, redraw: Redraws): void {
-  renderParkToggles(state, actions);
   renderSevenDay(state);
   renderSnowDepthText(state, actions);
   redraw.season();
@@ -105,10 +78,6 @@ function makeActions(redraw: Redraws): PageActions {
       const state = updateState({ mode, pick: pickForMode(mode), period: 0 });
       history.replaceState(null, "", `${location.pathname}${location.search}${hashForMode(mode)}`);
       renderMode(state, actions, redraw);
-    },
-    // A sno-park pick brings the depth chart back to that sno-park's estimate.
-    pickPark(park) {
-      renderPark(updateState({ park, depthStation: null }), actions, redraw);
     },
     pickDepthStation(depthStation) {
       renderSnowDepthText(updateState({ depthStation }), actions);
@@ -153,13 +122,13 @@ function watchScroll(): void {
 }
 
 function start(page: PageData): void {
-  const choice = readHash(location.hash);
+  const mode = readHash(location.hash);
   const now = new Date();
   setState({
     page,
-    mode: choice.mode,
-    park: choice.park,
-    pick: pickForMode(choice.mode),
+    mode,
+    park: MAIN_PARK,
+    pick: pickForMode(mode),
     baseChoice: null,
     period: 0,
     depthStation: null,
@@ -201,5 +170,10 @@ function start(page: PageData): void {
   watchScroll();
 }
 
-loadSatelliteView(import.meta.env.BASE_URL, new Date());
-loadPage().then(start).catch(renderLoadError);
+// The old page's "#lone-butte" link now opens Lone Butte's own page.
+if (isLoneButteHash(location.hash)) {
+  location.replace(`${import.meta.env.BASE_URL}${LONE_BUTTE_PATH}`);
+} else {
+  loadSatelliteView(import.meta.env.BASE_URL, new Date());
+  loadPageData().then(start).catch(renderLoadError);
+}

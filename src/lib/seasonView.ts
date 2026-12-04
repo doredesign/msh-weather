@@ -1,13 +1,10 @@
-// The season view: winter leads with the sno-parks, climbing season with
+// The season view: winter leads with the sno-park, climbing season with
 // Climbers Bivouac access and summit weather. The section order for each, the
 // link fragment that picks one, and the header's two readouts.
 
-import type { BivouacStatus } from "./bivouac";
-import { formatInches, formatNumber, formatSnow } from "./format";
-import type { NextDay } from "./mountain";
-import { TRACE_IN } from "./mountain";
-import type { ParkKey } from "./settings";
-import { LONE_BUTTE_HASH, PARK } from "./settings";
+import type { ParkModelDay } from "./dataShapes";
+import { formatInches, formatSnow, sum } from "./format";
+import { LONE_BUTTE_HASH, SNOW_COMING_DAYS } from "./settings";
 import type { Verdict } from "./verdict";
 import { VERDICT_SHORT } from "./verdict";
 
@@ -67,17 +64,14 @@ export const sectionAnchor = (section: Section): string => `sec-${section}`;
 
 const CLIMBING_HASH = `#${MODE.CLIMBING}`;
 
-export interface HashChoice {
-  mode: Mode;
-  park: ParkKey;
+// "#climbing" opens the climbing-season view.
+export function readHash(hash: string): Mode {
+  return hash === CLIMBING_HASH ? MODE.CLIMBING : MODE.WINTER;
 }
 
-// "#climbing" opens the climbing-season view; the old page's "#lone-butte" picks Lone Butte.
-export function readHash(hash: string): HashChoice {
-  return {
-    mode: hash === CLIMBING_HASH ? MODE.CLIMBING : MODE.WINTER,
-    park: hash === `#${LONE_BUTTE_HASH}` ? PARK.LONE_BUTTE : PARK.MARBLE,
-  };
+// The old page's "#lone-butte" now means Lone Butte's own page.
+export function isLoneButteHash(hash: string): boolean {
+  return hash === `#${LONE_BUTTE_HASH}`;
 }
 
 export function hashForMode(mode: Mode): string {
@@ -98,44 +92,30 @@ export interface ParkReadoutInput {
   verdict: Verdict;
 }
 
-export function winterReadouts(parks: readonly ParkReadoutInput[]): Readout[] {
-  return parks.map((park) => ({
+export function parkReadout(park: ParkReadoutInput): Readout {
+  return {
     name: park.shortName,
     big: formatInches(park.now),
     unit: "in",
     note: VERDICT_SHORT[park.verdict],
     isLoud: false,
-  }));
+  };
 }
 
-// Climbing season: the Bivouac while it is news, then the summit's next 24 hours.
-export function climbingReadouts(summit: NextDay, bivouac: BivouacStatus | null): Readout[] {
-  const wind: Readout = {
-    name: "Summit wind",
-    big: summit.wind === null ? "–" : String(summit.wind),
-    unit: "mph",
-    note: "Next 24 hours",
+// The middle forecast's new snow at a sno-park over the next few days.
+export function snowComingInches(days: readonly ParkModelDay[], today: string): number {
+  const ahead = days.filter((day) => day.date >= today).slice(0, SNOW_COMING_DAYS);
+  return sum(ahead.map((day) => day.snow?.mid ?? 0));
+}
+
+export function snowComingReadout(days: readonly ParkModelDay[], today: string): Readout {
+  return {
+    name: "Snow coming",
+    big: formatSnow(snowComingInches(days, today)),
+    unit: "in",
+    note: `Next ${String(SNOW_COMING_DAYS)} days`,
     isLoud: false,
   };
-  if (bivouac?.isNews === true) {
-    return [
-      {
-        name: "Climbers Bivouac",
-        big: bivouac.isOpen ? "Open" : "Closed",
-        unit: null,
-        note: bivouac.since === null ? "Forest Service" : `Since ${bivouac.since}`,
-        isLoud: true,
-      },
-      wind,
-    ];
-  }
-  const snow =
-    summit.snow >= TRACE_IN
-      ? `${formatSnow(summit.snow)} in new snow up top`
-      : "No new snow up top";
-  const freezing =
-    summit.freezing === null ? "–" : formatNumber(Math.round(summit.freezing / 100) * 100);
-  return [wind, { name: "Freezing level", big: freezing, unit: "ft", note: snow, isLoud: false }];
 }
 
 // Both readouts share one size, set by the longer of the two.

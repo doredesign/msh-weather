@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Header readouts that fit the day (plan 05)</title>
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem auto; max-width: 70rem; padding: 0 1.25rem; color: #1c2230; }
+      table { border-collapse: collapse; width: 100%; }
+      th, td { border-bottom: 1px solid #d8dde6; padding: 0.6rem 0.75rem; text-align: left; vertical-align: top; }
+      th { font-weight: 600; color: #566; }
+      td.n { color: #789; font-variant-numeric: tabular-nums; }
+      p.lead { max-width: 46rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Header readouts that fit the day</h1>
+    <p class="lead">
+      Plan 05. The first readout stays put: Marble Mountain's depth in winter; the Climbers Bivouac
+      while it is news, otherwise the summit wind, in climbing season. The second shows the first of
+      these that applies, in this order. Each row's thresholds are first guesses in
+      <code>READOUT_RULE</code> (<code>src/lib/settings.ts</code>). Mark which to keep, the order, and
+      any threshold to change. Each screenshot is the real header with that readout put in; the
+      numbers are examples.
+    </p>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Readout</th><th>Shows when</th><th>Season</th><th>Screens</th></tr>
+      </thead>
+      <tbody>
+        <tr><td class="n">1</td><td>Rain at Marble Mountain</td><td>0.1 in or more of rain at the sno-park in the next 2 days, with at least 1 in of snow on the ground</td><td>Winter</td><td><a href="1-rain-on-snow-phone.png">phone</a>, <a href="1-rain-on-snow-desktop.png">desktop</a></td></tr>
+        <tr><td class="n">2</td><td>Summit wind</td><td>40 mph or more at the summit in the next 24 hours</td><td>Winter</td><td><a href="2-high-wind-phone.png">phone</a>, <a href="2-high-wind-desktop.png">desktop</a></td></tr>
+        <tr><td class="n">3</td><td>Snow coming (big)</td><td>8 in or more at the sno-park in the next 3 days, middle forecast</td><td>Winter</td><td><a href="3-big-snow-phone.png">phone</a>, <a href="3-big-snow-desktop.png">desktop</a></td></tr>
+        <tr><td class="n">4</td><td>New snow</td><td>The estimate rose 4 in or more in the last 2 days</td><td>Winter</td><td><a href="4-fresh-snow-phone.png">phone</a>, <a href="4-fresh-snow-desktop.png">desktop</a></td></tr>
+        <tr><td class="n">5</td><td>Freezing level</td><td>Above the summit in the next 24 hours</td><td>Both</td><td><a href="5-warm-up-phone.png">phone</a>, <a href="5-warm-up-desktop.png">desktop</a></td></tr>
+        <tr><td class="n">6</td><td>Snow coming (default)</td><td>Nothing above applies</td><td>Winter</td><td><a href="6-snow-coming-phone.png">phone</a>, <a href="6-snow-coming-desktop.png">desktop</a></td></tr>
+        <tr><td class="n">7</td><td>Sun (not built)</td><td>Sky mostly clear; needs the NWS sky cover added to the pipeline</td><td>Both</td><td><a href="7-sun-phone.png">phone</a>, <a href="7-sun-desktop.png">desktop</a></td></tr>
+        <tr><td class="n">8</td><td>New snow up top</td><td>1 in or more at the summit in the next 24 hours</td><td>Climbing</td><td><a href="8-climb-new-snow-phone.png">phone</a>, <a href="8-climb-new-snow-desktop.png">desktop</a></td></tr>
+        <tr><td class="n">9</td><td>Rain up top</td><td>0.1 in or more of rain at the summit in the next 24 hours</td><td>Climbing</td><td><a href="9-climb-rain-phone.png">phone</a>, <a href="9-climb-rain-desktop.png">desktop</a></td></tr>
+        <tr><td class="n">10</td><td>Summit: dry</td><td>Dry at the summit and wind under 20 mph, next 24 hours</td><td>Climbing</td><td><a href="10-climb-calm-phone.png">phone</a>, <a href="10-climb-calm-desktop.png">desktop</a></td></tr>
+        <tr><td class="n">11</td><td>Freezing level (default)</td><td>Nothing above applies, as the page does today</td><td>Climbing</td><td><a href="11-climb-default-phone.png">phone</a>, <a href="11-climb-default-desktop.png">desktop</a></td></tr>
+      </tbody>
+    </table>
+    <p>
+      Not here: avalanche danger (NWAC's terms need its written permission first, ADR-0002) and "not
+      enough snow to ride" (dropped, 2026-12-04).
+    </p>
+  </body>
+</html>

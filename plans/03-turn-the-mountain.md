@@ -1,9 +1,9 @@
 # 03. Turn the mountain: the header's satellite view in 3D, with routes
 
-**Status:** Not started
+**Status:** In progress
 **Blocked by:** Nothing for stage A. Stage C needs Peter to apply the three.js dependency patch (ADR-0012).
 **Lands in:** `mockups/turn-the-mountain/` (stage A), `pipeline/` (the grid recentered on the mountain's center; the satellite step writes one more file), `scripts/` (two one-off builds), `public/terrain/`, the Worker's data route, `src/client/`, `src/lib/`, `SiteHeader.astro`, `docs/Data-sources.md`
-**Last touched:** 2026-12-04, written, then revised with Peter's answers: three.js, and recenter everything on the mountain's own center, found by fitting circles (session 2026-12-04-02). Nothing built.
+**Last touched:** 2026-12-04, stage A built (session 2026-12-04-02); waiting on Peter's phone test and picks.
 
 ## Problem and approach
 
@@ -43,9 +43,9 @@ The approach in one line: the browser draws the elevation grid as a mesh with th
 
 **A. A prototype to settle the feel (must)**
 
-- [ ] Find the mountain's center by the circle fit, with its test, and show Peter a top-down map with the summit, the lava dome and the fitted center marked.
-- [ ] Build `mockups/turn-the-mountain/` from stage A's `map.png` and a heightmap from `scripts/msh-terrain.py`: circling the fitted center, the edge fade and the blur side by side, the turn, tilt and zoom limits, and the gestures (two finger tilt on phones included), at phone, iPad and desktop widths.
-- [ ] 3 to 5 layouts for where the zoom, reset and routes controls sit, linked from one `index.html` table.
+- [x] Find the mountain's center by the circle fit, with its test, and show Peter a top-down map with the summit, the lava dome and the fitted center marked. Proved by scripts/test_msh_terrain.py; map in mockups/turn-the-mountain/1-center.html. Center 46.19682, -122.18895: 753 m NE of the summit point, 243 m south of the GNIS "Lava Dome" point.
+- [x] Build `mockups/turn-the-mountain/` from stage A's `map.png` and a heightmap from `scripts/msh-terrain.py`: circling the fitted center, the edge fade and the blur side by side, the turn, tilt and zoom limits, and the gestures (two finger tilt on phones included), at phone, iPad and desktop widths. Proved by 17 gesture checks in headless Chrome (touch through CDP), mockups/turn-the-mountain/2-fade-and-blur.html.
+- [x] 3 to 5 layouts for where the zoom, reset and routes controls sit, linked from one `index.html` table. Four, pages 3 to 6 of mockups/turn-the-mountain/index.html.
 - [ ] Peter tries it on his phone (served on the local network), for two things: does a vertical swipe on the mountain scroll the page every time, and does two finger tilt work without getting in the way. Then he picks the framing, fade or blur, and a layout.
 
 **B. The files (must)**
@@ -94,3 +94,6 @@ The approach in one line: the browser draws the elevation grid as a mesh with th
 - 2026-12-04: Written from Peter's ask. Nothing built. An OpenStreetMap query for the trails' names timed out twice, so which source has the climbing routes is unchecked (stage D's first task).
 - 2026-12-04: Peter: circle the crater's center, not the summit; three.js (Q-0006 answered, ADR-0012); asked what fade versus blur means and whether there is tilt. Stage A now shows fade and blur side by side, and tries two finger tilt on phones.
 - 2026-12-04: Peter: recenter the model too, on the mountain's center found by treating it as a circle, rather than picking the dome. The grid, the still's circle and the 3D view all move to the fitted center.
+- 2026-12-04: Stage A built by a background agent. Circle fit over contours 1,500 to 2,250 m (per-height centers within 11 to 79 m of the median); the 9 km circle around it shrinks 30 m to stay on the photo. three.js 0.187.0 prototype with fade, blur and both; four control layouts. Peter's white foreground hills in the still: ground outside the circle in front of the mountain, 31.6% of today's frame; a camera at 11 km (eye 1,200 m, 61 degrees wide) leaves 0.1%, at 9 km (eye 1,500 m, 71 degrees) none (mockups/turn-the-mountain/7-camera-distance.html). Found: desktop zoom is only 1.5x at the photo-detail limit; gray no-clear-pass patches look like clouds from the north. Route sources checked: Forest Service EDW (public domain, CC0) has every trail and road but not Worm Flows above treeline, which only OpenStreetMap has (ODbL, share-alike; Q-0008). Not yet in docs/Data-sources.md.
+- 2026-12-04: Peter's look at stage A: blur is the edge; the sky bar (page 4) for the controls, with routes in it; routes should be real in the prototype (Forest Service row added to docs/Data-sources.md; Worm Flows above treeline waits on Q-0008); recenter the photo square on the fitted center (stage B). His white foreground hills were not foreground ground at all: the still is see-through below the near edge of the circle (which runs over hills), and the header put a snow-white block behind it. Fixed by putting the forest's dark there (`--color-ground`), regression test first (e2e, "the satellite view's foot fades evenly"); the camera can stay where it is.
+- 2026-12-04: Prototype round two: blur on every layout page; the sky bar carries Routes; all 13 Forest Service routes and roads drawn from `mockups/turn-the-mountain/routes.json` (fetched once by `routes.py`, cut at the circle, heights from the heightmap), climbing route following the season (Swift Creek 244 in winter, Monitor Ridge 216A and 216H in climbing season), credit under the view while routes are on. Gesture checks still pass. Seen: at the opening view the routes are thin bands at the foot and read once tilted; on phones the sky bar covers part of the summit.

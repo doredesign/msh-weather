@@ -1,9 +1,9 @@
 # 05. Header readouts that fit the day
 
-**Status:** Not started
+**Status:** In progress
 **Blocked by:** Nothing for stage A.
 **Lands in:** `src/lib/` (the readout rules and their settings), `src/client/headerView.ts`, `pipeline/` (sky cover, if Peter wants the sun readout), `mockups/readouts/`, `e2e/`
-**Last touched:** 2026-12-04, written (session 2026-12-04-02). Nothing built.
+**Last touched:** 2026-12-04, built with the proposed set and thresholds (session 2026-12-04-02); waiting on Peter's marks in `mockups/readouts/`.
 
 ## Problem and approach
 
@@ -28,14 +28,13 @@ What each needs, and whether the data is already there. Thresholds are first gue
 | Sun                                 | Sky mostly clear tomorrow                                                           | Everyone                    | **Not yet:** needs the NWS sky cover field added to the pipeline (an existing source, so no new terms)                                                                                           |
 | Avalanche danger                    | Danger is considerable or higher                                                    | Everyone in winter          | **Blocked:** NWAC's terms forbid reading its site without written consent (ADR-0002). Needs the same permission as Q-0002, widened to the danger rating. Until then a plain link, never a number |
 | Climbers Bivouac open or closed     | While it is news, as today                                                          | Climbers                    | Have it                                                                                                                                                                                          |
-| Not enough snow to ride             | The estimate is under the snowmobile depth (a new threshold, above the skiing one)  | Snowmobilers                | Have it                                                                                                                                                                                          |
 | Snow coming (quiet default, winter) | Nothing above fires                                                                 | Everyone                    | Have it                                                                                                                                                                                          |
 
 Left for Peter to say if he wants them: road 83 plowing to the sno-park (no source found yet), and a cold snap for climbers.
 
 ### Proposed order
 
-- **Winter:** rain on snow, avalanche danger (once allowed), high wind, big snow coming, fresh snow, warm-up, sun, not enough snow to ride; default: snow coming.
+- **Winter:** rain on snow, avalanche danger (once allowed), high wind, big snow coming, fresh snow, warm-up, sun; default: snow coming.
 - **Climbing season:** anchor is the Bivouac while it is news, otherwise the summit window or summit wind; second slot: high wind, rain or snow up high, warm-up, sun; default: summit wind.
 
 Safety-relevant readouts (rain on snow, avalanche danger, high wind) come first, then the good news. A readout says its reason in a short line under the number, as the readouts do now ("Rain Thursday, not snow", "Gusts to 55 mph tomorrow").
@@ -60,9 +59,9 @@ Safety-relevant readouts (rain on snow, avalanche danger, high wind) come first,
 
 **B. The rules (must)**
 
-- [ ] `pickReadouts` in `src/lib/` with the kept candidates, their thresholds in `settings.ts`, and a table of tests: one row per readout firing, rows for two firing at once (priority decides), and the defaults.
-- [ ] The header uses it; plan 04's interim second readout (new snow coming) is replaced.
-- [ ] Browser tests: fixtures for a rainy, a windy and a quiet forecast each show the expected readout.
+- [x] `pickReadouts` in `src/lib/` with the kept candidates, their thresholds in `settings.ts`, and a table of tests: one row per readout firing, rows for two firing at once (priority decides), and the defaults. Proved by src/lib/readouts.test.ts (built with the proposed set; Peter's marks may trim it).
+- [x] The header uses it; plan 04's interim second readout (new snow coming) is replaced. Proved by e2e/page.spec.ts.
+- [x] Browser tests: fixtures for a rainy, a windy and a quiet forecast each show the expected readout. Proved by e2e/page.spec.ts (the saved run is the rainy one).
 
 **C. Optional, each on Peter's word**
 
@@ -79,7 +78,10 @@ Safety-relevant readouts (rain on snow, avalanche danger, high wind) come first,
 - More than two readouts.
 - Different readouts for skiers, snowmobilers and climbers chosen by the reader: one header serves them all, by priority.
 - Any readout the page can't back with fetched data and a fixed rule.
+- "Not enough snow to ride" for snowmobilers (Peter, 2026-12-04: a judgment call the estimate isn't reliable enough to make).
 
 ## Log
 
 - 2026-12-04: Written from Peter's answer to Q-0007. Nothing built.
+- 2026-12-04: Peter dropped the snowmobile readout (a judgment call the data can't back) and said to do plans 03 to 05.
+- 2026-12-04: Built `src/lib/readouts.ts` with the proposed rules and `READOUT_RULE` thresholds, minus the snowmobile one. Climbing season keeps today's pairs as defaults (Bivouac and summit wind; summit wind and freezing level) and adds new snow or rain up top, a warm-up and a calm dry day. Stage A's page is `mockups/readouts/index.html` (the real header with each readout put in). Sun and avalanche danger are not built.

@@ -7,17 +7,18 @@ import {
   calibrationCaption,
   dataUrl,
   forecasterNotes,
-  parksOneLine,
+  parkOneLine,
   pastIntro,
   refreshedText,
   reportCards,
   snowDepthIntro,
+  sourcesFor,
   stationDepthIntro,
   stationReportUrl,
   stationRows,
   stationsPeek,
 } from "./pageText";
-import { LEVEL } from "./settings";
+import { LEVEL, PARK } from "./settings";
 import { levelPeriod, modelPeriod, mountainLevel, park, spread } from "./testing/fixtures";
 import { toVerdict, VERDICT } from "./verdict";
 
@@ -128,7 +129,7 @@ describe("notes", () => {
   });
 
   it("titles each report with its sno-park", () => {
-    expect(reportCards(siteData())).toEqual([
+    expect(reportCards(siteData(), PARK.MARBLE)).toEqual([
       {
         heading: "Marble Mountain Sno-Park",
         text: "No snow yet.",
@@ -140,13 +141,25 @@ describe("notes", () => {
   });
 });
 
-describe("parksOneLine", () => {
-  it("names the last snow day when neither sno-park has snow", () => {
-    const bare = siteData({ parks: { marble: park({ now: 0 }), lonebutte: park({ now: 0.2 }) } });
-    expect(parksOneLine(bare)).toBe("No snow at the sno-parks since December 2.");
-    expect(parksOneLine(siteData())).toBe(
-      "Snow at the sno-parks: about 2 in at Marble Mountain and <1 in at Lone Butte.",
+describe("parkOneLine", () => {
+  it("gives the sno-park's depth, or its last snow day when it has none", () => {
+    expect(parkOneLine(siteData().parks.marble)).toBe("Snow at Marble Mountain: about 2 in.");
+    expect(parkOneLine(park({ now: 0 }))).toBe("No snow at Marble Mountain since December 2.");
+    expect(parkOneLine(park({ now: 0, series: [] }))).toBe(
+      "No snow at Marble Mountain this season.",
     );
+  });
+});
+
+describe("sourcesFor", () => {
+  it("lists a sno-park's own links and the general ones, never the other sno-park's", () => {
+    const marble = sourcesFor(PARK.MARBLE).map((source) => source.title);
+    const loneButte = sourcesFor(PARK.LONE_BUTTE).map((source) => source.title);
+    expect(marble).toContain("WA State Parks: Marble Mountain Sno-Park");
+    expect(marble).toContain("NWS Portland forecast discussion");
+    expect(marble.some((title) => title.includes("Lone Butte"))).toBe(false);
+    expect(loneButte).toContain("Forest Road 30 plowing to Lone Butte");
+    expect(loneButte.some((title) => title.includes("Marble Mountain"))).toBe(false);
   });
 });
 

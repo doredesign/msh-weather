@@ -1,34 +1,22 @@
 // The written sections: the NWS discussion in its own words, AI summaries of
 // forecasters and reports (labeled, with source and date), the SNOTEL table,
-// the climbing-season sno-park line, and the sno-park switches. Every fetched
-// or AI-written string is set as text.
+// and the climbing-season sno-park line. Every fetched or AI-written string is
+// set as text.
 
 import { formatInches } from "../lib/format";
 import type { NoteCard } from "../lib/pageText";
 import {
   discussionIssued,
   forecasterNotes,
-  parkShortName,
-  parksOneLine,
+  parkOneLine,
   reportCards,
   reportsChecked,
   stationRows,
   stationsPeek,
 } from "../lib/pageText";
-import { AI_SUMMARY_LABEL, PARK_KEYS } from "../lib/settings";
-import {
-  byId,
-  byIdOf,
-  externalLink,
-  LINK_CLASS,
-  make,
-  PILL_CLASS,
-  replaceChildren,
-  setPressed,
-} from "./dom";
-import type { PageActions, PageState } from "./state";
-
-const PARK_ATTRIBUTE = "data-pk";
+import { AI_SUMMARY_LABEL } from "../lib/settings";
+import { byId, byIdOf, externalLink, LINK_CLASS, make, replaceChildren } from "./dom";
+import type { PageState } from "./state";
 
 function noteCard(note: NoteCard): HTMLElement {
   return make("figure", "rounded-xl border border-line bg-sheet p-5", [
@@ -56,11 +44,11 @@ export function renderForecasters(state: PageState): void {
 }
 
 export function renderReports(state: PageState): void {
-  const cards = reportCards(state.page.data);
+  const cards = reportCards(state.page.data, state.park);
   replaceChildren(
     byId("reports"),
     cards.length === 0
-      ? [make("p", "text-mute", ["No written reports collected for the sno-parks yet."])]
+      ? [make("p", "text-mute", ["No written reports collected for this sno-park yet."])]
       : cards.map(noteCard),
   );
   byId("reports-checked").textContent = reportsChecked(state.page.data);
@@ -88,23 +76,5 @@ export function renderStations(state: PageState): void {
 }
 
 export function renderParksLine(state: PageState): void {
-  byId("parks-line").textContent = parksOneLine(state.page.data);
-}
-
-export function renderParkToggles(state: PageState, actions: PageActions): void {
-  for (const box of document.querySelectorAll("[data-park-toggle]")) {
-    replaceChildren(
-      box,
-      PARK_KEYS.map((key) => {
-        const button = make("button", PILL_CLASS, [parkShortName(state.page.data.parks[key])]);
-        button.type = "button";
-        button.setAttribute(PARK_ATTRIBUTE, key);
-        setPressed(button, key === state.park);
-        button.addEventListener("click", () => {
-          actions.pickPark(key);
-        });
-        return button;
-      }),
-    );
-  }
+  byId("parks-line").textContent = parkOneLine(state.page.data.parks[state.park]);
 }

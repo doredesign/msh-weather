@@ -1,8 +1,7 @@
 ---
-// The 7-day forecast at the picked sno-park: the old page's day cards with the
+// The 7-day forecast at the page's sno-park: the old page's day cards with the
 // trail-map weather icons, the NWS text and the snow forecast from each model.
 import Disclosure from "./Disclosure.astro";
-import ParkToggle from "./ParkToggle.astro";
 import SectionTitle from "./SectionTitle.astro";
 ---
 
@@ -12,12 +11,9 @@ import SectionTitle from "./SectionTitle.astro";
   aria-labelledby="h-fc"
   class="scroll-mt-16 border-t border-line py-12 lg:scroll-mt-6"
 >
-  <div class="flex flex-wrap items-end justify-between gap-4">
-    <SectionTitle id="h-fc">
-      7-day forecast at <span id="fc-park"></span>
-    </SectionTitle>
-    <ParkToggle />
-  </div>
+  <SectionTitle id="h-fc">
+    7-day forecast at <span id="fc-park"></span>
+  </SectionTitle>
   <p id="fc-outlook" class="mt-2 max-w-3xl leading-relaxed font-medium"></p>
   <p id="fc-sub" class="mt-1 max-w-3xl leading-relaxed text-mute"></p>
   <div

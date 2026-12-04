@@ -1,32 +1,32 @@
 // The header's moving parts: when the data was refreshed, the season switch
-// and the two readouts (the sno-parks in winter; the Bivouac or the summit in
-// climbing season).
+// and the two readouts (src/lib/readouts.ts picks the main page's).
 
-import { bivouacStatus } from "../lib/bivouac";
-import { levelById, nextDay } from "../lib/mountain";
 import { parkShortName, refreshedText } from "../lib/pageText";
+import { pickReadouts, readConditions } from "../lib/readouts";
 import type { Mode, Readout } from "../lib/seasonView";
-import { climbingReadouts, isHugeReadout, MODE, MODES, winterReadouts } from "../lib/seasonView";
-import { LEVEL, PARK_KEYS } from "../lib/settings";
+import { isHugeReadout, MODES, parkReadout, snowComingReadout } from "../lib/seasonView";
+import { MAIN_PARK } from "../lib/settings";
 import { toVerdict } from "../lib/verdict";
 import { byId, make, replaceChildren, setPressed } from "./dom";
 import type { PageActions, PageState } from "./state";
 
 const MODE_ATTRIBUTE = "data-mode";
 
+// The main page's readouts follow the season and the conditions (plan 05); a
+// sno-park's own page shows its depth and the snow coming there.
 export function headerReadouts(state: PageState): Readout[] {
-  const { data, forecast } = state.page;
-  if (state.mode === MODE.WINTER) {
-    return winterReadouts(
-      PARK_KEYS.map((key) => {
-        const park = data.parks[key];
-        return { shortName: parkShortName(park), now: park.now, verdict: toVerdict(park.verdict) };
-      }),
-    );
+  if (state.park === MAIN_PARK) {
+    return pickReadouts(state.mode, readConditions(state.page, state.today));
   }
-  const access = forecast.access.bivouac;
-  const bivouac = access === undefined ? null : bivouacStatus(access, state.today);
-  return climbingReadouts(nextDay(levelById(forecast, LEVEL.SUMMIT)), bivouac);
+  const park = state.page.data.parks[state.park];
+  return [
+    parkReadout({
+      shortName: parkShortName(park),
+      now: park.now,
+      verdict: toVerdict(park.verdict),
+    }),
+    snowComingReadout(state.page.forecast.parks[state.park].days, state.today),
+  ];
 }
 
 function readoutElement(readout: Readout, isHuge: boolean): HTMLElement {

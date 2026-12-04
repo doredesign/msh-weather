@@ -3,10 +3,14 @@
 // files (reference/artifact-2026-12-02/), and the satellite view from a real
 // run's two files (e2e/fixtures/, 2026-12-04), never live data.
 
+import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { expect, type Page, test } from "@playwright/test";
+
+import { PERIOD_TYPE } from "../src/lib/mountain";
+import { LEVEL } from "../src/lib/settings";
 
 const REFERENCE = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -21,6 +25,17 @@ const SATELLITE_FILES = [
   { file: "satellite.webp", contentType: "image/webp" },
 ] as const;
 const NOT_FOUND = 404;
+
+// The parts of forecast.json the windy-day test changes.
+interface WindyForecast {
+  mountain: {
+    levels: {
+      id: string;
+      series: { wind: { mid: (number | null)[] } };
+      periods: { type: string }[];
+    }[];
+  };
+}
 
 async function serveReferenceData(page: Page): Promise<void> {
   for (const file of DATA_FILES) {
@@ -55,11 +70,76 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole("banner")).toContainText("Not enough");
 });
 
-// Holds the header's whole job: each sno-park's estimated depth and verdict.
-test("shows both sno-park depths in the header", async ({ page }) => {
+// Holds the header's winter job: Marble Mountain's estimated depth and verdict,
+// then the most pressing condition (plan 05). The saved run has rain forecast
+// at the sno-park on its 1.5 in of snow, so that shows. Lone Butte is on its
+// own page (plan 04), so the main page shows none of its numbers.
+test("shows Marble Mountain's depth and the most pressing condition in the header", async ({
+  page,
+}) => {
+  await page.goto("/?today=2026-12-02");
   const header = page.getByRole("banner");
   await expect(header).toContainText("Marble Mountain2inNot enough");
-  await expect(header).toContainText("Lone Butte1inNot enough");
+  await expect(header).toContainText("Rain at Marble Mountain0.2inToday, on the snow");
+  await expect(header).not.toContainText("Lone Butte1in");
+});
+
+// Holds plan 05's order: with no rain at the sno-park, a 60 mph summit wind
+// takes the second readout; and on a quiet day it falls back to the snow coming.
+test.describe("on a windy day", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/data/forecast.json", async (route) => {
+      const forecast = JSON.parse(
+        await readFile(join(REFERENCE, "forecast.json"), "utf8"),
+      ) as WindyForecast;
+      for (const level of forecast.mountain.levels) {
+        if (level.id === LEVEL.SUMMIT) level.series.wind.mid = level.series.wind.mid.map(() => 60);
+        for (const period of level.periods) period.type = PERIOD_TYPE.SNOW;
+      }
+      await route.fulfill({ json: forecast });
+    });
+    await page.goto("/?today=2026-12-02");
+  });
+
+  test("the header shows the summit wind", async ({ page }) => {
+    await expect(page.getByRole("banner")).toContainText("Summit wind60mphNext 24 hours");
+  });
+});
+
+test("on a quiet day the header shows the snow coming", async ({ page }) => {
+  await page.goto("/?today=2026-12-09");
+  await expect(page.getByRole("banner")).toContainText("Snow coming0inNext 3 days");
+});
+
+// Holds plan 05 in climbing season: the Bivouac leads while it is news, and the
+// saved run's 2 in of new snow at the summit takes the second readout.
+test("the climbing-season header shows the Bivouac and the weather up top", async ({ page }) => {
+  await page.goto("/?today=2026-12-02#climbing");
+  const header = page.getByRole("banner");
+  await expect(header).toContainText("Climbers BivouacClosedSince December 1");
+  await expect(header).toContainText("New snow up top2inNext 24 hours");
+});
+
+// Holds plan 04: Lone Butte is one tap away from the first screen, and the main
+// page has no sno-park switch.
+test("links to Lone Butte's page from the first screen, with no sno-park switch", async ({
+  page,
+}) => {
+  const link = page.getByRole("banner").getByRole("link", { name: "Lone Butte Sno-Park" });
+  await expect(link).toBeInViewport();
+  await expect(page.getByRole("group", { name: "Sno-park", exact: true })).toHaveCount(0);
+  await link.click();
+  await expect(page).toHaveURL(/\/lone-butte\/?$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lone Butte Sno-Park");
+});
+
+// Holds the old page's "#lone-butte" link: it now opens Lone Butte's page.
+test("the old #lone-butte link opens Lone Butte's page", async ({ page }) => {
+  // A fresh load, as from a bookmark: the page is already open on "/".
+  await page.goto("about:blank");
+  await page.goto("/#lone-butte");
+  await expect(page).toHaveURL(/\/lone-butte\/?$/);
+  await expect(page.getByRole("banner")).toContainText("Lone Butte1inNot enough");
 });
 
 // Holds the season views: climbing season drops the sno-park forecast and
@@ -82,7 +162,7 @@ test("switching to climbing season reorders the sections", async ({ page }) => {
     "The sno-parks",
     "More about this page",
   ]);
-  await expect(page.getByRole("banner")).toContainText("Summit wind");
+  await expect(page.getByRole("banner")).toContainText("Climbers BivouacClosed");
 });
 
 // Holds the elevation picker: picking a level redraws the chart for it.
@@ -100,7 +180,7 @@ test("picking an elevation updates the chart heading", async ({ page }) => {
 test("the page has no horizontal overflow", async ({ page }) => {
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   await page.getByRole("button", { name: "Climbing season" }).click();
-  await expect(page.getByRole("banner")).toContainText("Summit wind");
+  await expect(page.getByRole("banner")).toContainText("Climbers BivouacClosed");
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 });
 
@@ -112,6 +192,44 @@ test("the header shows the satellite view with its dates and credit", async ({ p
   await expect(header).toContainText("Mostly from the satellite pass on Dec 2.");
   await expect(header).toContainText("Contains modified Copernicus Sentinel data 2026.");
   await expect(page.locator("#skyline")).toBeHidden();
+});
+
+// Holds a bug Peter saw on 2026-12-04: white hill shapes along the photo's
+// foot. The image is see-through below the nearest ground in each column (the
+// near edge of the ground we have, which runs over hills), and a snow-white
+// block behind it showed through above the fade. Across any row of the foot,
+// almost no pixel may stand far brighter than the rest of the row.
+test("the satellite view's foot fades evenly, with no white shapes", async ({ page }) => {
+  const photo = page.locator("#satellite > div").first();
+  await expect(page.locator("#satellite-image")).toBeVisible();
+  const shot = (await photo.screenshot()).toString("base64");
+  const worstShare = await page.evaluate(async (base64) => {
+    const image = new Image();
+    image.src = `data:image/png;base64,${base64}`;
+    await image.decode();
+    const canvas = document.createElement("canvas");
+    canvas.width = image.width;
+    canvas.height = image.height;
+    const context = canvas.getContext("2d");
+    if (context === null) throw new Error("no 2D canvas");
+    context.drawImage(image, 0, 0);
+    let worst = 0;
+    // The foot runs from about two thirds of the way down to where the fade is solid.
+    for (let fraction = 0.66; fraction <= 0.82; fraction += 0.02) {
+      const row = context.getImageData(0, Math.round(image.height * fraction), image.width, 1).data;
+      const light: number[] = [];
+      for (let x = 0; x < image.width; x += 1) {
+        const [red = 0, green = 0, blue = 0] = row.subarray(x * 4, x * 4 + 3);
+        light.push(0.2126 * red + 0.7152 * green + 0.0722 * blue);
+      }
+      const middle =
+        [...light].sort((one, other) => one - other)[Math.floor(light.length / 2)] ?? 0;
+      const bright = light.filter((value) => value > middle + 60).length / light.length;
+      worst = Math.max(worst, bright);
+    }
+    return worst;
+  }, shot);
+  expect(worstShare).toBeLessThan(0.02);
 });
 
 // Holds Peter's spacing for the photo (2026-12-04): the readouts may sit over
@@ -225,8 +343,10 @@ test("the depth chart shows a SNOTEL station's measured depth when picked", asyn
   await expect(section).toContainText("Measured at June Lake SNOTEL (3,440 ft)");
   await expect(section.getByText("Measured depth", { exact: true })).toBeVisible();
   await expect(section.getByText("4 in, thin cover starts")).toBeHidden();
-  await section.getByRole("button", { name: "Lone Butte" }).click();
-  await expect(section.getByRole("img", { name: /^Lone Butte Sno-Park snow depth/ })).toBeVisible();
+  await section.getByLabel("Show").selectOption({ label: "Marble Mountain, 2,700 ft" });
+  await expect(
+    section.getByRole("img", { name: /^Marble Mountain Sno-Park snow depth/ }),
+  ).toBeVisible();
   await expect(section.getByText("Estimated depth", { exact: true })).toBeVisible();
 });
 
@@ -267,8 +387,8 @@ test("the snow charts read out the value under the pointer", async ({ page }) =>
 });
 
 // Holds the old page's calibration chart: each Forest Service report against
-// the estimate, for either sno-park, with a readout on each dot.
-test("how the estimate works shows the calibration chart for each sno-park", async ({ page }) => {
+// the estimate, with a readout on each dot. Lone Butte's is on its own page.
+test("how the estimate works shows Marble Mountain's calibration chart", async ({ page }) => {
   const item = page.locator("details", { hasText: "How the estimate works" });
   await item.getByText("How the estimate works").click();
   await expect(
@@ -277,11 +397,7 @@ test("how the estimate works shows the calibration chart for each sno-park", asy
   // The last report is drawn on top, so no other dot covers it.
   await item.locator('[data-role="readout-hit"]').last().hover();
   await expect(item.getByRole("status")).toContainText("Reported");
-  await item.getByRole("button", { name: "Lone Butte" }).click();
-  await expect(
-    item.getByRole("img", { name: /Lone Butte Sno-Park against the estimate .* 12 reports/ }),
-  ).toBeVisible();
-  await expect(item).toContainText("12 Forest Service reports at Lone Butte");
+  await expect(item).not.toContainText("Spencer Meadow (3,400 ft)");
 });
 
 // Holds the old page's method text, which Peter asked to keep (2026-12-03):
@@ -316,4 +432,42 @@ test("a tap on a chart leaves its readout showing", async ({ page, hasTouch }) =
   if (area === null) throw new Error("the mountain chart has no box");
   await meteogram.tap({ position: { x: area.width / 2, y: 120 } });
   await expect(mountain.getByRole("status")).toBeVisible();
+});
+
+// Holds plan 04: Lone Butte's own page has everything the old page showed for
+// it (the estimate, the 7-day, the snow depth chart, its reports and how its
+// estimate works) and links back to the main page.
+test.describe("Lone Butte's page", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/lone-butte/?today=2026-12-02");
+    await expect(page.getByRole("banner")).toContainText("Not enough");
+  });
+
+  test("shows Lone Butte's estimate and the snow coming there", async ({ page }) => {
+    const header = page.getByRole("banner");
+    await expect(header).toContainText("Lone Butte1inNot enough");
+    await expect(header).toContainText("Snow coming0.7in");
+    await expect(header.getByRole("link", { name: /Mount St. Helens/ })).toHaveAttribute(
+      "href",
+      "/",
+    );
+  });
+
+  test("shows its 7-day, snow depth, reports and calibration", async ({ page }) => {
+    await expect(page.getByRole("heading", { name: "7-day forecast at Lone Butte" })).toBeVisible();
+    const depth = page.getByRole("region", { name: "Snow depth this season" });
+    await expect(depth.getByRole("img", { name: /^Lone Butte Sno-Park snow depth/ })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Latest reports" })).toBeVisible();
+    const item = page.locator("details", { hasText: "How the estimate works" });
+    await item.getByText("How the estimate works").click();
+    await expect(
+      item.getByRole("img", { name: /Lone Butte Sno-Park against the estimate .* 12 reports/ }),
+    ).toBeVisible();
+    await expect(item).toContainText("12 Forest Service reports at Lone Butte");
+    await expect(item).not.toContainText("Estimate = 0.14 × June Lake");
+  });
+
+  test("has no horizontal overflow", async ({ page }) => {
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
 });

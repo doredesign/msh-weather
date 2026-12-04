@@ -1,9 +1,9 @@
 ---
-// Snow depth this season at the picked sno-park, with its key, the picker for
+// Snow depth this season at the page's sno-park, with its key, the picker for
 // one SNOTEL station's measured depth, and the range switch (last 6 weeks or
 // the whole season), as on the old page. The page script fills the controls.
+// The "aside" slot sits beside the heading (the main page's link to Lone Butte).
 import { PAST_SEASON_COUNT_TEXT, VERDICT_THRESHOLD_IN } from "../lib/settings";
-import ParkToggle from "./ParkToggle.astro";
 import SectionTitle from "./SectionTitle.astro";
 ---
 
@@ -15,7 +15,7 @@ import SectionTitle from "./SectionTitle.astro";
 >
   <div class="flex flex-wrap items-end justify-between gap-4">
     <SectionTitle id="h-season">Snow depth this season</SectionTitle>
-    <ParkToggle />
+    <slot name="aside" />
   </div>
   <p class="mt-2 max-w-3xl leading-relaxed text-mute" id="season-sub"></p>
   <div class="mt-6 rounded-xl border border-line bg-sheet p-4 sm:p-6">

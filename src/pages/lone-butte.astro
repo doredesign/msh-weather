@@ -1,0 +1,29 @@
+---
+// Lone Butte Sno-Park's own page (plan 04): the main page is about Mount St.
+// Helens and Marble Mountain, and Lone Butte sits far from the mountain, so it
+// is one bookmark away rather than woven through. The same sections as the main
+// page, with the sno-park fixed; the page script is src/client/parkPage.ts.
+import MoreSection from "../components/MoreSection.astro";
+import ParkHeader from "../components/ParkHeader.astro";
+import ReportsSection from "../components/ReportsSection.astro";
+import SevenDaySection from "../components/SevenDaySection.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import SnowDepthSection from "../components/SnowDepthSection.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+import { LONE_BUTTE_DESCRIPTION, LONE_BUTTE_PATH, LONE_BUTTE_TITLE, PARK } from "../lib/settings";
+---
+
+<BaseLayout title={LONE_BUTTE_TITLE} description={LONE_BUTTE_DESCRIPTION} path={LONE_BUTTE_PATH}>
+  <ParkHeader title="Lone Butte Sno-Park" />
+  <div class="mx-auto max-w-[78rem] px-5 sm:px-8">
+    <main>
+      <SevenDaySection />
+      <SnowDepthSection />
+      <ReportsSection />
+      <MoreSection park={PARK.LONE_BUTTE} />
+    </main>
+    <SiteFooter />
+  </div>
+</BaseLayout>
+
+<script src="../client/parkPage.ts"></script>

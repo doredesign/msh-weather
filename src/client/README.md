@@ -1,8 +1,10 @@
 # src/client
 
-The browser script, bundled by Astro from `src/pages/index.astro`. It fetches this run's JSON from `data/` at load (as the old page did), keeps the reader's choices in one state value (`state.ts`), and fills the sections.
+The browser scripts, bundled by Astro from `src/pages/index.astro` and `src/pages/lone-butte.astro`. It fetches this run's JSON from `data/` at load (as the old page did), keeps the reader's choices in one state value (`state.ts`), and fills the sections.
 
-- `page.ts`: the entry. Loads, checks, renders, and holds the actions (season, sno-park, level, base, period).
+- `page.ts`: the main page's entry, Marble Mountain's. Loads, checks, renders, and holds the actions (season, level, base, period, depth chart). Sends the old `#lone-butte` link to Lone Butte's page.
+- `parkPage.ts`: the entry of a sno-park's own page (Lone Butte, plan 04): the header, 7-day, snow depth charts, reports and background for that sno-park, with only the depth chart's actions.
+- `pageData.ts`: fetching and checking this run's three JSON files, for both pages.
 - `dom.ts`: building elements with `createElement`, `createElementNS` and `textContent`. Nothing parses markup; fetched and AI-written text stays text.
 - `headerView.ts`, `mountainView.ts`, `chartView.ts`, `sevenDayView.ts`, `snowDepthView.ts`, `notesView.ts`: one file per part of the page. `snowDepthView.ts` holds the three snow charts: this season (with its station picker and range switch), past seasons, and the calibration chart.
 - `satelliteView.ts`: the header's satellite view. The photo itself is a plain image in the page (the last published view), so it never waits on a script. This file adds the pass dates, the credit's year and the stale note from `satellite.json`, and swaps in the drawn skyline only when no view has been published (the image is missing).

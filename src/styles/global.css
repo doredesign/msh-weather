@@ -30,6 +30,8 @@
   --color-dusk: #5a3a8c;
   --color-glow: #b4628e;
   --color-peach: #f3b2a8;
+  /* The dark forest at the satellite view's foot, behind its see-through edge */
+  --color-ground: #121212;
 
   /* Charts */
   --color-grid: light-dark(#e4ecf1, #223243);

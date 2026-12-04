@@ -6,7 +6,7 @@
 export const SITE_URL = "https://msh-weather.nodecreek.com";
 export const SITE_TITLE = "Mount St. Helens snow and weather";
 export const SITE_DESCRIPTION =
-  "Snow at the Marble Mountain and Lone Butte sno-parks and weather on Mount St. Helens, refreshed twice a day.";
+  "Snow at Marble Mountain Sno-Park and weather on Mount St. Helens, refreshed twice a day.";
 
 // ---------------------------------------------------------------------------
 // Data: this run's JSON, fetched by the page at load from beside the site.
@@ -51,7 +51,37 @@ export const LOCALE = "en-US";
 export const PARK = { MARBLE: "marble", LONE_BUTTE: "lonebutte" } as const;
 export type ParkKey = (typeof PARK)[keyof typeof PARK];
 export const PARK_KEYS: readonly ParkKey[] = [PARK.MARBLE, PARK.LONE_BUTTE];
-// The old page's link fragment for Lone Butte, still honored.
+// The main page is Marble Mountain's; Lone Butte has a page of its own (plan 04).
+export const MAIN_PARK: ParkKey = PARK.MARBLE;
+export const LONE_BUTTE_PATH = "lone-butte/";
+export const LONE_BUTTE_TITLE = "Lone Butte Sno-Park snow";
+export const LONE_BUTTE_DESCRIPTION =
+  "Estimated snow depth and the 7-day forecast at Lone Butte Sno-Park, refreshed twice a day.";
+// The header's "snow coming" readout adds up this many days of the middle forecast.
+export const SNOW_COMING_DAYS = 3;
+// When the header's second readout shows a condition instead of the snow
+// coming (plan 05). First guesses, for Peter to tune.
+export const READOUT_RULE = {
+  // Rain on the snow: at least this much rain at the sno-park in the next
+  // RAIN_DAYS days, with at least SNOW_ON_GROUND_IN on the ground.
+  RAIN_IN: 0.1,
+  RAIN_DAYS: 2,
+  SNOW_ON_GROUND_IN: 1,
+  // A day counts as the rain's day from this much rain in it.
+  RAIN_DAY_IN: 0.05,
+  // Summit wind in the next 24 hours, middle forecast.
+  HIGH_WIND_MPH: 40,
+  CALM_WIND_MPH: 20,
+  // The middle forecast's snow at the sno-park over SNOW_COMING_DAYS.
+  BIG_SNOW_IN: 8,
+  // The estimate's rise over the last FRESH_SNOW_DAYS days.
+  FRESH_SNOW_IN: 4,
+  FRESH_SNOW_DAYS: 2,
+  // New snow or rain at the summit in the next 24 hours that makes it news.
+  STORM_SNOW_IN: 1,
+  STORM_RAIN_IN: 0.1,
+} as const;
+// The old page's link fragment for Lone Butte, still honored: it opens Lone Butte's page.
 export const LONE_BUTTE_HASH = "lone-butte";
 export const SNO_PARK_SUFFIX = " Sno-Park";
 
@@ -134,6 +164,8 @@ export const LEVEL = {
 } as const;
 export type LevelId = (typeof LEVEL)[keyof typeof LEVEL];
 export type BaseLevelId = typeof LEVEL.MARBLE | typeof LEVEL.BIVOUAC;
+// The mountain forecast's level at the main page's sno-park (MAIN_PARK).
+export const MAIN_PARK_LEVEL: LevelId = LEVEL.MARBLE;
 // What the elevation picker selects: the base is whichever base level is in use.
 export const PICK = { SUMMIT: "summit", MID: "mid", BASE: "base" } as const;
 export type Pick = (typeof PICK)[keyof typeof PICK];
@@ -194,58 +226,71 @@ export const ECMWF_URL = "https://www.ecmwf.int";
 export const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
 export const NODECREEK_URL = "https://nodecreek.com";
 
+// A source for one sno-park names it; the rest are about the mountain or both.
 export interface SourceLink {
   url: string;
   title: string;
+  park: ParkKey | null;
 }
 export const OTHER_SOURCES: readonly SourceLink[] = [
   {
     url: "https://www.mshinstitute.org/current-conditions",
     title: "Mount St. Helens Institute: current conditions",
+    park: null,
   },
   {
     url: "https://nwac.us/avalanche-forecast/#/west-slopes-south",
     title: "NWAC avalanche forecast, West Slopes South",
+    park: null,
   },
-  { url: NWAC_WEATHER_URL, title: "NWAC mountain weather forecast" },
+  { url: NWAC_WEATHER_URL, title: "NWAC mountain weather forecast", park: null },
   {
     url: "https://forecast.weather.gov/MapClick.php?lat=46.1298&lon=-122.1712",
     title: "NWS point forecast: Marble Mountain",
+    park: PARK.MARBLE,
   },
   {
     url: "https://forecast.weather.gov/MapClick.php?lat=46.0443&lon=-121.8590",
     title: "NWS point forecast: Lone Butte",
+    park: PARK.LONE_BUTTE,
   },
   {
     url: "https://forecast.weather.gov/product.php?site=PQR&issuedby=PQR&product=AFD",
     title: "NWS Portland forecast discussion",
+    park: null,
   },
   {
     url: "https://parks.wa.gov/find-sno-parks/marble-mountain-sno-park",
     title: "WA State Parks: Marble Mountain Sno-Park",
+    park: PARK.MARBLE,
   },
   {
     url: "https://parks.wa.gov/find-sno-parks/lone-butte-sno-park",
     title: "WA State Parks: Lone Butte grooming log",
+    park: PARK.LONE_BUTTE,
   },
   {
     url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain",
     title: "Forest Service: Marble Mountain Sno-Park",
+    park: PARK.MARBLE,
   },
   {
     url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-lone-butte",
     title: "Forest Service: Lone Butte Sno-Park",
+    park: PARK.LONE_BUTTE,
   },
   {
     url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/forest-road-30wind-river-highway",
     title: "Forest Road 30 plowing to Lone Butte",
+    park: PARK.LONE_BUTTE,
   },
   {
     url: "https://www.nohrsc.noaa.gov/interactive/html/map.html",
     title: "NOAA interactive snow map",
+    park: null,
   },
-  { url: MOUNTAIN_FORECAST_URL, title: "Mountain-Forecast" },
-  { url: "https://cliffmass.blogspot.com/", title: "Cliff Mass Weather Blog" },
+  { url: MOUNTAIN_FORECAST_URL, title: "Mountain-Forecast", park: null },
+  { url: "https://cliffmass.blogspot.com/", title: "Cliff Mass Weather Blog", park: null },
 ];
 
 // ---------------------------------------------------------------------------

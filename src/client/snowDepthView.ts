@@ -44,7 +44,7 @@ import {
   replaceChildren,
   setPressed,
 } from "./dom";
-import type { PageActions, PageState } from "./state";
+import type { DepthActions, PageState } from "./state";
 import { isTouch, makeTooltip } from "./tooltip";
 
 const HIDDEN = "hidden";
@@ -94,7 +94,7 @@ function optionOf(option: { value: string; label: string }): HTMLOptionElement {
   return element;
 }
 
-function renderSeasonControls(state: PageState, actions: PageActions): void {
+function renderSeasonControls(state: PageState, actions: DepthActions): void {
   const picker = byIdOf("season-source", HTMLSelectElement);
   const estimate = make("optgroup");
   estimate.label = "Sno-park estimate";
@@ -125,7 +125,7 @@ function renderSeasonControls(state: PageState, actions: PageActions): void {
   if (hadFocus) rangeSwitch.querySelector<HTMLButtonElement>("[aria-pressed=true]")?.focus();
 }
 
-export function renderSnowDepthText(state: PageState, actions: PageActions): void {
+export function renderSnowDepthText(state: PageState, actions: DepthActions): void {
   const park = state.page.data.parks[state.park];
   const source = currentSource(state);
   const { date, values } = pastValues(state);

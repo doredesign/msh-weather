@@ -13,14 +13,14 @@ import {
   MOMENT_STYLE,
   shortParkName,
 } from "./format";
-import type { ParkKey, StationKey } from "./settings";
+import type { ParkKey, SourceLink, StationKey } from "./settings";
 import {
   DATA_DIRECTORY,
   NEAR_GROUND_WIND_BELOW_FT,
   NRCS_REPORT_QUERY,
   NRCS_REPORT_URL,
   NWAC_HOST,
-  PARK_KEYS,
+  OTHER_SOURCES,
   RUN_MODELS,
   SKIABLE_DEPTH_IN,
   SNO_PARK_SUFFIX,
@@ -140,10 +140,16 @@ function noteCard(note: WrittenNote, heading: string, style: Intl.DateTimeFormat
   };
 }
 
-export function reportCards(data: SiteData): NoteCard[] {
-  return PARK_KEYS.flatMap((key: ParkKey) =>
-    (data.notes[key] ?? []).map((note) => noteCard(note, data.parks[key].name, DATE_STYLE.FULL)),
+// The written reports for one sno-park, each titled with its name.
+export function reportCards(data: SiteData, park: ParkKey): NoteCard[] {
+  return (data.notes[park] ?? []).map((note) =>
+    noteCard(note, data.parks[park].name, DATE_STYLE.FULL),
   );
+}
+
+// The links worth checking on a sno-park's page: its own and the general ones.
+export function sourcesFor(park: ParkKey): SourceLink[] {
+  return OTHER_SOURCES.filter((source) => source.park === null || source.park === park);
 }
 
 export function reportsChecked(data: SiteData): string {
@@ -165,17 +171,15 @@ export function modelRunsLead(forecast: ForecastData): string {
 }
 export const MODEL_RUNS_TAIL = ", which is built on the GFS model included here.";
 
-// Climbing season: the sno-parks in one line.
-export function parksOneLine(data: SiteData): string {
-  const parks = PARK_KEYS.map((key) => data.parks[key]);
-  if (parks.every((park) => (park.now ?? 0) < 0.5)) {
-    const snowDays = parks
-      .flatMap((park) => park.series.filter(([, inches]) => inches >= 1).map(([date]) => date))
-      .sort();
-    if (snowDays.length === 0) return "No snow at the sno-parks this season.";
-    return `No snow at the sno-parks since ${formatDate(lastOf(snowDays, "snow day"), DATE_STYLE.LONG)}.`;
+// Climbing season: the sno-park in one line.
+export function parkOneLine(park: ParkData): string {
+  const name = parkShortName(park);
+  if ((park.now ?? 0) < 0.5) {
+    const snowDays = park.series.filter(([, inches]) => inches >= 1).map(([date]) => date);
+    if (snowDays.length === 0) return `No snow at ${name} this season.`;
+    return `No snow at ${name} since ${formatDate(lastOf(snowDays, "snow day"), DATE_STYLE.LONG)}.`;
   }
-  return `Snow at the sno-parks: about ${parks.map((park) => `${formatInches(park.now)} in at ${parkShortName(park)}`).join(" and ")}.`;
+  return `Snow at ${name}: about ${formatInches(park.now)} in.`;
 }
 
 export function pastPeek(enough: number, count: number, date: string, park: ParkData): string {

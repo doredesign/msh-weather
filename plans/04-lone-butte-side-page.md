@@ -1,9 +1,9 @@
 # 04. Lone Butte on a page of its own
 
-**Status:** Not started
+**Status:** In progress
 **Blocked by:** Nothing.
 **Lands in:** `src/pages/` (a new page), `src/components/`, `src/client/`, `src/lib/` (settings, season view, page text), `e2e/`
-**Last touched:** 2026-12-04, written; own page approved, link moved to the first screen (session 2026-12-04-02). Nothing built.
+**Last touched:** 2026-12-04, built (session 2026-12-04-02); waiting on Peter's look at the screenshots.
 
 ## Problem and approach
 
@@ -37,11 +37,11 @@ Options weighed:
 
 **Must**
 
-- [ ] `src/pages/lone-butte.astro` from the existing sections, with the sno-park fixed and no switches; the page script takes the sno-park from the page rather than from a reader's pick.
-- [ ] The main page fixed to Marble Mountain: switches removed, Lone Butte's reports moved, the climbing-season sno-park line about Marble Mountain only, the header's second winter readout as new snow coming at Marble Mountain until plan 05 replaces it.
-- [ ] `#lone-butte` on the main page goes to `/lone-butte`.
-- [ ] The two links (header top line, snow depth heading).
-- [ ] Unit tests for the page text that changes (the sno-park line, the readouts). Browser tests: the main page names no Lone Butte number and has no sno-park switch; `/lone-butte` shows its estimate, 7-day, chart and reports; the old `#lone-butte` link lands on it.
+- [x] `src/pages/lone-butte.astro` from the existing sections, with the sno-park fixed and no switches; the page script takes the sno-park from the page rather than from a reader's pick. Proved by e2e/page.spec.ts, "Lone Butte's page".
+- [x] The main page fixed to Marble Mountain: switches removed, Lone Butte's reports moved, the climbing-season sno-park line about Marble Mountain only, the header's second winter readout as new snow coming at Marble Mountain until plan 05 replaces it (plan 05 landed in the same session). Proved by src/lib/pageText.test.ts and e2e/page.spec.ts.
+- [x] `#lone-butte` on the main page goes to `/lone-butte`. Proved by e2e/page.spec.ts, "the old #lone-butte link opens Lone Butte's page".
+- [x] The two links (header top line, snow depth heading). Proved by e2e/page.spec.ts, "links to Lone Butte's page from the first screen".
+- [x] Unit tests for the page text that changes (the sno-park line, the readouts). Browser tests: the main page names no Lone Butte number and has no sno-park switch; `/lone-butte` shows its estimate, 7-day, chart and reports; the old `#lone-butte` link lands on it. Proved by src/lib/pageText.test.ts, src/lib/seasonView.test.ts and e2e/page.spec.ts.
 - [ ] Screenshots of both pages at phone, iPad and desktop widths, shown to Peter before the browser tests are final.
 
 ## Done when
@@ -61,3 +61,4 @@ Options weighed:
 - 2026-12-04: Written from Peter's ask. Nothing built.
 - 2026-12-04: Peter approved the own page, and wants the link reachable without much scrolling: moved from the footer to the header's top line.
 - 2026-12-04: Q-0007 answered: the second readout changes with conditions (plan 05); new snow coming fills it until then.
+- 2026-12-04: Built. Lone Butte's page reuses the 7-day, snow depth, reports and More sections with the sno-park fixed (`parkPage.ts`, `ParkHeader.astro`); the main page lost its sno-park switches; `MoreSection` shows each page's own estimate method and links; the old `#lone-butte` link forwards. `npm run verify` and all 71 browser tests pass. Screenshots taken at three widths; the last task waits on Peter's look.
