@@ -28,12 +28,13 @@ The project record lives in the repo, in `docs/hub/`. **`docs/hub/README.md` is 
 | Changing what the Worker serves or its cron        | `src/lib/dataRoute.ts`, `src/lib/refreshDispatch.ts`, then `wrangler.jsonc`                                               |
 | Changing the 3D view's ground or its routes        | `plans/03-turn-the-mountain.md`, then `scripts/msh-terrain.py` and `scripts/msh-routes.py` (they write `public/terrain/`) |
 | Changing the share image (link previews)           | `plans/07-share-image.md`, then `src/pages/share.astro` and `scripts/share-image.mjs`                                     |
+| Changing a mountain's settings, or adding one      | `mountains/README.md`, then `plans/08-more-mountains.md`                                                                  |
 | Changing the refresh pipeline or its schedule      | `pipeline/README.md`, then `.github/workflows/refresh.yml`                                                                |
 | Creating the bucket, tokens or GitHub secrets      | `docs/One-time-setup.md` (Peter runs every command in it)                                                                 |
 
 Each directory under `src/` and `pipeline/` has a README of its own. A plan that lands a directory adds it to this table in the same change.
 
-So that a session which reads nothing else is not lost: twice a day the Worker's cron starts a GitHub Actions job that fetches SNOTEL snow depths, five weather models and the National Weather Service forecast, estimates the depth at each sno-park from nearby SNOTEL stations, and has Claude summarize five written sources in a sentence or two each. **The acceptance bar is the old page (`reference/artifact-2026-12-02/`): every number and chart it showed, from the same sources, in the new look, at phone, iPad and desktop widths.** The site is Astro, styled only with Tailwind, served by one Cloudflare Worker; the pipeline is Python. Plan 01 is the move from the Claude artifact to this repo, and nothing has been deployed yet.
+So that a session which reads nothing else is not lost: twice a day the Worker's cron starts a GitHub Actions job that fetches SNOTEL snow depths, five weather models and the National Weather Service forecast, estimates the depth at each sno-park from nearby SNOTEL stations, and has Claude summarize five written sources in a sentence or two each. **The acceptance bar is the old page (`reference/artifact-2026-12-02/`): every number and chart it showed, from the same sources, in the new look, at phone, iPad and desktop widths.** The site is Astro, styled only with Tailwind, served by one Cloudflare Worker; the pipeline is Python. Plan 01 moved it here from a Claude artifact.
 
 ## Always
 

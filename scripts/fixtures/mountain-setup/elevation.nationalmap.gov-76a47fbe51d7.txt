@@ -1,0 +1,1 @@
+{"objectId":0,"name":"Pixel","value":"3424.33","location":{"x":-13547112.08317906,"y":5680493.3139480865,"spatialReference":{"wkid":102100,"latestWkid":3857}},"properties":null,"catalogItems":null,"catalogItemVisibilities":[]}

@@ -1,0 +1,112 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "s": "https://schema.org/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#",
+            "geometry": {
+                "@id": "s:GeoCoordinates",
+                "@type": "geo:wktLiteral"
+            },
+            "city": "s:addressLocality",
+            "state": "s:addressRegion",
+            "distance": {
+                "@id": "s:Distance",
+                "@type": "s:QuantitativeValue"
+            },
+            "bearing": {
+                "@type": "s:QuantitativeValue"
+            },
+            "value": {
+                "@id": "s:value"
+            },
+            "unitCode": {
+                "@id": "s:unitCode",
+                "@type": "@id"
+            },
+            "forecastOffice": {
+                "@type": "@id"
+            },
+            "forecastGridData": {
+                "@type": "@id"
+            },
+            "publicZone": {
+                "@type": "@id"
+            },
+            "county": {
+                "@type": "@id"
+            }
+        }
+    ],
+    "id": "https://api.weather.gov/points/46.1298,-122.1712",
+    "type": "Feature",
+    "geometry": {
+        "type": "Point",
+        "coordinates": [
+            -122.1712,
+            46.1298
+        ]
+    },
+    "properties": {
+        "@id": "https://api.weather.gov/points/46.1298,-122.1712",
+        "@type": "wx:Point",
+        "cwa": "PQR",
+        "type": "land",
+        "forecastOffice": "https://api.weather.gov/offices/PQR",
+        "gridId": "PQR",
+        "gridX": 135,
+        "gridY": 129,
+        "forecast": "https://api.weather.gov/gridpoints/PQR/135,129/forecast",
+        "forecastHourly": "https://api.weather.gov/gridpoints/PQR/135,129/forecast/hourly",
+        "forecastGridData": "https://api.weather.gov/gridpoints/PQR/135,129",
+        "observationStations": "https://api.weather.gov/gridpoints/PQR/135,129/stations",
+        "relativeLocation": {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -122.3033637,
+                    46.0492922
+                ]
+            },
+            "properties": {
+                "city": "Cougar",
+                "state": "WA",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 12319.513601839
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 48
+                }
+            }
+        },
+        "forecastZone": "https://api.weather.gov/zones/forecast/WAZ211",
+        "county": "https://api.weather.gov/zones/county/WAC059",
+        "fireWeatherZone": "https://api.weather.gov/zones/fire/WAZ634",
+        "timeZone": "America/Los_Angeles",
+        "radarStation": "KRTX",
+        "astronomicalData": {
+            "sunrise": "2026-12-04T07:34:15-08:00",
+            "sunset": "2026-12-04T16:23:46-08:00",
+            "transit": "2026-12-04T11:59:00-08:00",
+            "civilTwilightBegin": "2026-12-04T07:00:13-08:00",
+            "civilTwilightEnd": "2026-12-04T16:57:47-08:00",
+            "nauticalTwilightBegin": "2026-12-04T06:22:34-08:00",
+            "nauticalTwilightEnd": "2026-12-04T17:35:26-08:00",
+            "astronomicalTwilightBegin": "2026-12-04T05:46:23-08:00",
+            "astronomicalTwilightEnd": "2026-12-04T18:11:37-08:00"
+        },
+        "nwr": {
+            "transmitter": "WXM34",
+            "sameCode": "053059",
+            "areaBroadcast": "https://api.weather.gov/radio/WXM34/broadcast",
+            "pointBroadcast": "https://api.weather.gov/points/46.1298,-122.1712/radio"
+        }
+    }
+}

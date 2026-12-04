@@ -6,13 +6,13 @@ Everything runs through the uv already on this Mac. The project, its lockfile (`
 
 ## The steps
 
-| Command         | Module                      | Reads                                                           | Writes                                                                                             |
-| --------------- | --------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `msh-notes`     | `notes.py`                  | the four written sources, `state/`                              | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`                           |
-| `msh-forecast`  | `forecast.py` (moved as is) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL    | `forecast.json`, appends to `state/forecast_log.json`                                              |
-| `msh-update`    | `update.py` (moved as is)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov            | `data.json`                                                                                        |
-| `msh-check`     | `check.py`                  | `data.json`, `forecast.json`, the forecast log before and after | nothing; exits 1 naming each failed check                                                          |
-| `msh-satellite` | `satellite.py`              | Earth Search, the Sentinel-2 bucket                             | `satellite.webp`, the two top-down photos, `satellite.json`; exits 1 and writes nothing on failure |
+| Command         | Module                        | Reads                                                           | Writes                                                                                             |
+| --------------- | ----------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `msh-notes`     | `notes.py`                    | the four written sources, `state/`                              | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`                           |
+| `msh-forecast`  | `forecast.py` (moved, pinned) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL    | `forecast.json`, appends to `state/forecast_log.json`                                              |
+| `msh-update`    | `update.py` (moved, pinned)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov            | `data.json`                                                                                        |
+| `msh-check`     | `check.py`                    | `data.json`, `forecast.json`, the forecast log before and after | nothing; exits 1 naming each failed check                                                          |
+| `msh-satellite` | `satellite.py`                | Earth Search, the Sentinel-2 bucket                             | `satellite.webp`, the two top-down photos, `satellite.json`; exits 1 and writes nothing on failure |
 
 `state/` (the forecast log, both notes files and the source hashes) is the refresh's working memory. It lives in the R2 bucket under `state/`, never in git (ADR-0016): the workflow's `state` job downloads it, refuses to go on if a file is missing, and `publish` uploads it back once the run's data is live. `msh-check` refuses a forecast log with fewer issued forecasts than the one downloaded, because `forecast.py` starts an empty log when it cannot read one.
 
@@ -66,7 +66,13 @@ It stops at the first stage that fails and prints each stage's name: `uv lock --
 
 ## What the checks skip, and why
 
-`forecast.py` and `update.py` moved unchanged from `reference/artifact-2026-12-02/tools/`. They hold the forecast and sno-park estimate math, which changes only through a plan (`CLAUDE.md`). The only edits are the site's User-Agent, the 10 second spacing of grib filter requests, the GRIB download folder, and the usage lines; each file's header lists them. Rewriting about 1,200 lines to pass the strict checks would risk the math, so `pyproject.toml` excludes exactly these two files from Ruff, basedpyright, coverage and `check_structure.py`. Refactoring them is a later step, behind golden-output tests that pin today's numbers first. Everything else passes the checks in full.
+`forecast.py` and `update.py` moved from `reference/artifact-2026-12-02/tools/`. They hold the forecast and sno-park estimate math, which changes only through a plan (`CLAUDE.md`). Their edits since are listed in each file's header: the site's User-Agent, the 10 second spacing of grib filter requests, the GRIB download folder, the usage lines, closing every file they open, a wind direction tie that no longer depends on chance (ADR-0019), and (plan 08) reading the mountain's points, stations, levels, sno-parks, boxes and office from its config in `mountains/` with the clock passed in. The estimate formulas now live in the config and are applied by `park_estimate.py`, which is checked in full. `pyproject.toml` still excludes exactly these two files from Ruff, basedpyright, coverage and `check_structure.py`; bringing them under the strict checks is plan 08's next step, now safe because the golden tests below pin their output. Everything else passes the checks in full.
+
+### The golden tests
+
+`tests/test_golden.py` pins `forecast.json`, the forecast log and `data.json` byte for byte. `tests/fixtures/golden/` holds one real refresh recorded on 2026-12-04 at about 23:00 UTC: every response the two scripts fetched (`*-responses.json.gz`, base64 bodies keyed by request), the models' point data after download (`forecast-raw.json.gz`, datetimes as `$dt` and tuples as `$t`), and the scripts' fetchers' output on a few forecast hours (`forecast-fetched.json.gz`; the ECMWF step is a stand-in made of GFS messages, since real ECMWF fields are global and about 0.4 MB each). The goldens are what the scripts as they stood before plan 08 wrote from those inputs with the clock frozen, with only ADR-0019's one line changed. A fourth test replays the forecast under three hash seeds and requires the same bytes.
+
+A change that is meant to move a number goes through a plan and makes the goldens again from a fresh recorded run; a change that is not meant to move one must leave every byte the same.
 
 ## Layout
 
@@ -76,7 +82,9 @@ It stops at the first stage that fails and prints each stage's name: `uv lock --
 - `src/pipeline/web.py`, `json_shape.py`, `request_spacing.py`: fetching, narrowing JSON, and the NOMADS spacing.
 - `src/pipeline/satellite.py`, `satellite_settings.py`, `satellite_search.py`, `satellite_composite.py`, `satellite_render.py`, `satellite_map.py`, `satellite_files.py`: the satellite step.
 - `typings/rasterio/`: type stubs for the rasterio calls `satellite_files.py` makes.
-- `src/pipeline/forecast.py`, `update.py`: moved unchanged (above).
+- `src/pipeline/forecast.py`, `update.py`: moved from the artifact, pinned by the golden tests (above).
+- `src/pipeline/mountain.py`, `mountain_read.py`: one mountain's config (`mountains/<id>.json`), its types and the check of its shape.
+- `src/pipeline/park_estimate.py`: a sno-park's estimate from its config's fitted formulas.
 - `tests/`, `tests/fixtures/`: the tests and their sample pages, feed and starting state.
 - `scripts/check.sh`, `scripts/check_structure.py`: the checks.
 

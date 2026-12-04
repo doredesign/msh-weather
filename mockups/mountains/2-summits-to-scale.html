@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Mountains, layout 2: summits to scale</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-snow: #f3f7fa;
+        --color-sheet: #ffffff;
+        --color-ice: #e4f1f6;
+        --color-line: #d3e0e8;
+        --color-ink: #0d1b2a;
+        --color-ink-soft: #33475a;
+        --color-mute: #4d5f70;
+        --color-cyan: #22d3ee;
+        --color-cyan-dim: #0e7490;
+        --color-night: #1c1842;
+        --color-indigo: #2d2670;
+        --color-dusk: #5a3a8c;
+        --color-glow: #b4628e;
+        --color-peach: #f3b2a8;
+        --color-ground: #121212;
+        --font-display: "Raleway", ui-sans-serif, system-ui, sans-serif;
+        --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+      }
+      @layer base {
+        html {
+          font-family: var(--font-body);
+          background: var(--color-snow);
+          color: var(--color-ink);
+        }
+        :focus-visible {
+          outline: 2px solid var(--color-cyan-dim);
+          outline-offset: 3px;
+          border-radius: 3px;
+        }
+        header :focus-visible {
+          outline-color: #ffffff;
+        }
+        summary {
+          list-style: none;
+        }
+        summary::-webkit-details-marker {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+    <body class="min-h-screen">
+    <div class="bg-white px-5 py-5 font-sans text-slate-900 sm:px-8">
+      <p class="text-sm"><a class="text-sky-700 underline" href="index.html">All layouts</a></p>
+      <h1 class="mt-1 text-xl font-semibold">2. Summits to scale</h1>
+      <p class="mt-1 max-w-prose text-sm text-slate-600">
+        The front door draws every summit side by side at its true height, with its snow at the base above it; tap a
+        peak. A mountain's page keeps a small copy of the same row in the sky, so the other peaks are always one tap
+        away. The peaks are plain shapes to scale by summit elevation, not real profiles.
+      </p>
+    </div>
+
+    <!-- FRONT DOOR -->
+    <div data-fill="label1"></div>
+    <header
+      class="bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] text-white"
+    >
+      <div class="mx-auto max-w-[78rem] px-5 sm:px-8">
+        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-5">
+          <h1 class="font-display text-lg font-extrabold tracking-tight" data-site-name></h1>
+          <p class="text-xs text-white/70 tabular-nums" data-fill="fresh"></p>
+        </div>
+        <p class="mt-10 max-w-2xl text-white/85 sm:mt-14 sm:text-lg">
+          Snow at the base and weather up top, refreshed twice a day. Pick a mountain.
+        </p>
+      </div>
+      <div class="mx-auto max-w-[78rem] px-2 sm:px-8" data-fill="lineup"></div>
+    </header>
+    <div class="mx-auto max-w-[78rem] px-5 sm:px-8">
+      <main class="pt-6 sm:hidden" data-fill="phoneList"></main>
+      <div data-fill="footer"></div>
+    </div>
+
+    <!-- MOUNTAIN PAGE -->
+    <div class="mt-16" data-fill="label2"></div>
+    <div class="relative">
+      <header
+        class="relative bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] text-white"
+      >
+        <div class="relative z-10 mx-auto max-w-[78rem] px-5 sm:px-8">
+          <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-5">
+            <h1 class="font-display text-lg font-extrabold tracking-tight">
+              Mount St. Helens <span class="font-medium text-white/75">snow and weather</span>
+            </h1>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-fill="topRight"></div>
+          </div>
+          <div class="flex flex-wrap items-end justify-between gap-x-10 gap-y-10 pt-20 sm:pt-32">
+            <div class="grid max-w-[44rem] grow grid-cols-2 gap-x-6 sm:gap-x-20" data-fill="readouts"></div>
+            <nav aria-label="Other mountains" class="w-full max-w-[22rem] lg:w-[20rem]" data-fill="mini"></nav>
+          </div>
+        </div>
+        <div data-fill="satellite"></div>
+      </header>
+      <div data-fill="body"></div>
+      <div data-fill="tabs"></div>
+    </div>
+
+    <script src="_shared/mountains.js"></script>
+    <script>
+      // Summits to scale: plain triangles, apex at the summit's height above 2,000 ft, the same
+      // slope for every peak. Not real profiles.
+      const LOW_FT = 2000;
+      const TOP_FT = Math.max(...MOUNTAINS.map((m) => m.summitFt));
+      function peaks(W, H, slope) {
+        const step = W / MOUNTAINS.length;
+        return MOUNTAINS.map((m, i) => {
+          const x = step * (i + 0.5);
+          const y = H - ((m.summitFt - LOW_FT) / (TOP_FT - LOW_FT)) * (H - 4);
+          const half = (H - y) * slope;
+          return { m, x, y, d: `M${(x - half).toFixed(1)},${H} L${x.toFixed(1)},${y.toFixed(1)} L${(x + half).toFixed(1)},${H} Z` };
+        });
+      }
+
+      function lineup() {
+        const W = 1000, H = 180;
+        const ps = peaks(W, H, 0.55);
+        const shapes = ps
+          .map(({ m, d }) =>
+            m.live
+              ? `<a href="${href(m)}" aria-label="${m.name}" class="group/p"><path d="${d}" class="fill-snow transition-colors group-hover/p:fill-white"/></a>`
+              : `<path d="${d}" fill="rgb(255 255 255 / 0.12)" stroke="rgb(255 255 255 / 0.55)" stroke-width="1.5" stroke-dasharray="5 5" vector-effect="non-scaling-stroke"/>`,
+          )
+          .join("");
+        const labels = ps
+          .map(({ m, x, y }) => {
+            const pos = `left:${(x / W) * 100}%;bottom:${((H - y) / H) * 100}%`;
+            if (!m.live)
+              return `<div class="absolute w-[19%] -translate-x-1/2 pb-2 text-center sm:pb-4" style="${pos}">
+                <p class="font-display text-xs font-bold text-white/70 sm:text-lg">${m.short}</p>
+                <p class="hidden text-sm text-white/60 sm:block">${NOT_READY}</p></div>`;
+            return `<a href="${href(m)}" class="group absolute w-[19%] -translate-x-1/2 pb-2 text-center sm:pb-4" style="${pos}">
+                <p class="font-display text-xs font-bold group-hover:underline sm:text-lg">${m.short}</p>
+                ${hasDepth(m) ? `<p class="hidden items-baseline justify-center gap-1 sm:flex"><span class="font-display text-4xl font-black tracking-tight tabular-nums lg:text-5xl">${m.base.depth}</span><span class="font-display text-lg font-bold">in</span></p>` : ""}
+                <p class="hidden text-sm leading-snug text-peach sm:block">${verdictLine(m)}</p>
+              </a>`;
+          })
+          .join("");
+        return `<div class="relative mt-16 sm:mt-44">
+          <svg viewBox="0 0 ${W} ${H}" class="-mb-px block h-auto w-full" aria-hidden="false">${shapes}</svg>
+          ${labels}
+        </div>`;
+      }
+
+      function phoneList() {
+        return `<ul class="divide-y divide-line overflow-hidden rounded-xl border border-line bg-sheet">${MOUNTAINS.map((m) =>
+          m.live
+            ? `<li><a href="${href(m)}" class="flex items-baseline justify-between gap-4 px-4 py-3 hover:bg-ice">
+                <span class="min-w-0"><span class="block font-display font-bold">${m.name}</span><span class="block text-sm text-mute">${baseNote(m)}</span></span>
+                ${hasDepth(m) ? `<span class="flex shrink-0 items-baseline gap-1"><span class="font-display text-3xl font-black tabular-nums">${m.base.depth}</span><span class="font-display text-sm font-bold">in</span></span>` : ""}</a></li>`
+            : `<li class="flex items-baseline justify-between gap-4 px-4 py-3 text-mute"><span class="font-display font-bold">${m.name}</span><span class="text-sm">${NOT_READY}</span></li>`,
+        ).join("")}</ul>`;
+      }
+
+      function mini() {
+        const W = 330, H = 64;
+        const ps = peaks(W, H, 0.55);
+        const shapes = ps
+          .map(({ m, d }) => {
+            if (!m.live)
+              return `<path d="${d}" fill="none" stroke="rgb(255 255 255 / 0.45)" stroke-width="1.2" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/>`;
+            if (m.id === CURRENT_ID) return `<path d="${d}" fill="#ffffff"/>`;
+            return `<a href="${href(m)}" aria-label="${m.name}" class="group/p"><path d="${d}" fill="rgb(255 255 255 / 0.3)" class="transition-colors group-hover/p:fill-white/70"/></a>`;
+          })
+          .join("");
+        const names = ps
+          .map(({ m }) => {
+            const here = m.id === CURRENT_ID;
+            if (!m.live) return `<li class="text-white/50">${m.short}</li>`;
+            return `<li><a href="${href(m)}" ${here ? `aria-current="page" class="font-bold text-white"` : `class="text-white/75 hover:text-white hover:underline"`}>${m.short}</a></li>`;
+          })
+          .join("");
+        return `<svg viewBox="0 0 ${W} ${H}" class="block h-auto w-full">${shapes}</svg>
+          <ul class="mt-1.5 grid grid-cols-5 border-t border-white/40 pt-1.5 text-center font-display text-[0.72rem] leading-tight sm:text-xs">${names}</ul>`;
+      }
+
+      fillSlots({
+        label1: () => screenLabel("Front door, at /"),
+        label2: () => screenLabel("Mountain page, at /peak/mt-st-helens"),
+        fresh: () => FRESH,
+        lineup,
+        phoneList,
+        footer,
+        mini,
+        topRight: () => freshLine() + siteNameLink() + loneButteLink() + seasonPills(),
+        readouts: helensReadouts,
+        satellite: satelliteFigure,
+        body: () => pageBody(),
+        tabs: () => bottomTabs(),
+      });
+    </script>
+  </body>
+</html>

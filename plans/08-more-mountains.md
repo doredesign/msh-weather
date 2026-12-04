@@ -1,9 +1,9 @@
 # 08. More mountains: Rainier, Hood, Adams, Shasta and others, set up mostly by scripts
 
-**Status:** Not started
-**Blocked by:** Nothing for stages A to C. Stage D waits on Q-0013 and Q-0014, and the new domain.
+**Status:** In progress
+**Blocked by:** Nothing for stages A to C. Stage D waits on the new domain and Peter's pick of the mountain picker layout (stage A).
 **Lands in:** `mountains/` (new: one config per mountain), `pipeline/` (settings, `forecast.py` and `update.py` lifted to read the config, a regional fetch), `scripts/` (the setup scripts, generalized from `msh-terrain.py`, `msh-routes.py`, `msh-skyline.py`), `src/pages/`, `src/lib/settings.ts`, `src/lib/dataRoute.ts`, `.github/workflows/refresh.yml`, `docs/Data-sources.md`, `mockups/mountains/`, `e2e/`
-**Last touched:** 2026-12-04, Q-0012 answered: one site, a page per mountain at `/peak/<mountain>` (ADR-0017). Nothing built.
+**Last touched:** 2026-12-04, session 2026-12-04-08: golden tests, St. Helens as a config read by the forecast, estimate and check steps, picker mockups; Q-0013 (ADR-0018) and Q-0014 (Hood first) answered.
 
 ## Problem and approach
 
@@ -75,15 +75,20 @@ Proposed; Peter accepts or changes them.
 
 - [x] Q-0012 answered and recorded: one site, a page per mountain at `/peak/<mountain>` (ADR-0017).
 - [ ] The site's name and domain (Peter is considering `terraforecast.com`), bought and pointed at the Worker by Peter.
-- [ ] Mockups of how a reader picks a mountain and moves between them, 3 to 5 layouts in `mockups/mountains/`, linked from one `index.html` table. Peter picks.
+- [ ] Mockups of how a reader picks a mountain and moves between them, 3 to 5 layouts in `mockups/mountains/`, linked from one `index.html` table. Peter picks. (Five built 2026-12-04; waiting on Peter's pick.)
 
 ### B. Mount St. Helens as data (no visible change)
 
 **Must**
 
-- [ ] Golden-output tests: a recorded run's raw inputs in `pipeline/tests/fixtures/`, and `forecast.json` and `data.json` pinned exactly.
-- [ ] `mountains/mt-st-helens.json` and its shape, checked in Python and TypeScript.
+- [x] Golden-output tests: a recorded run's raw inputs in `pipeline/tests/fixtures/`, and `forecast.json` and `data.json` pinned exactly. Proved by pipeline/tests/test_golden.py (fixtures in tests/fixtures/golden/; a coefficient or level changed in the config makes it fail).
+- [x] `mountains/mt-st-helens.json` and its shape, checked in Python and TypeScript. Proved by pipeline/tests/test_mountain.py and src/lib/mountainConfig.test.ts.
 - [ ] `forecast.py`, `update.py`, `notes.py`, the satellite step and `climo_stations.py` take the mountain's config; the golden tests still pass unchanged. The two files then come under the strict checks like the rest.
+  - [x] `forecast.py`, `update.py` and `check.py` read the config; the estimate formulas live in it, applied by `park_estimate.py`. Proved by pipeline/tests/test_golden.py, test_park_estimate.py, test_check.py.
+  - [ ] `notes.py`: the written sources and their briefs into the config.
+  - [ ] The satellite step: `MOUNTAIN_CENTER` and `MSH_SCENE` into the config, together with stage C's terrain work (the msh-*.py scripts read them too).
+  - [ ] `climo_stations.py` (still only in `reference/`) moved into the pipeline, reading the config.
+  - [ ] `forecast.py` and `update.py` under the strict checks: split into typed modules under 300 lines, and a gate patch to `pyproject.toml` and `scripts/check_structure.py` for Peter removing their exclusions.
 - [ ] The site builds its pages from the config at `/peak/<mountain>` (`src/pages/peak/[mountain]/`), with St. Helens' pages unchanged in the browser tests apart from their address.
 - [ ] The site's address in one setting, used by the page, the share image tags and the pipeline's User-Agent; `docs/Data-sources.md` updated when the name changes.
 - [ ] The old address's redirects (decision 4), with tests.
@@ -94,9 +99,12 @@ Proposed; Peter accepts or changes them.
 **Must**
 
 - [ ] `scripts/mountain-setup.py <id> --summit lat,lon`: terrain, heightmap, center, skyline and viewpoint, NWS points and office, SNOTEL candidates, NOMADS box, trail and road candidates; writes the draft config, the terrain files and `mountains/<id>/setup-report.md`. Generalized from the three `msh-*.py` scripts, which then go.
-- [ ] `--check`: the config's shape, every file it names, and a `docs/Data-sources.md` row for every source it fetches.
-- [ ] For each base, the nearest station's distance and height difference, sorting it into measured, fitted or neither.
-- [ ] Run on St. Helens, it reproduces today's terrain files and config (the test that the generalizing lost nothing).
+  - [x] The data part: NWS points and office, SNOTEL candidates and each base's sort, NOMADS boxes, the UTM zone 10 and NWS coverage checks, the draft config and `setup-report.md`. Proved by scripts/test_mountain_setup.py; run on Mount Hood (`mountains/mt-hood.json`, a draft the reader refuses until its checklist is done).
+  - [ ] The terrain, heightmap, center, skyline, viewpoint and routes, generalized from the msh-*.py scripts, which then go. Needs per-mountain choices first (contour heights for the center fit, the grid size rule, the 3D view's radius).
+  - [ ] The config shape gains a way to say a base's snow is measured or from the nearest station (today `parks` requires a fitted estimate, so Hood's draft has none).
+- [x] `--check`: the config's shape, every file it names, and a `docs/Data-sources.md` row for every source it fetches. Proved by scripts/test_mountain_setup.py (`python3 -I scripts/test_mountain_setup.py`).
+- [x] For each base, the nearest station's distance and height difference, sorting it into measured, fitted or neither. Proved by scripts/test_mountain_setup.py (ADR-0018's rule; what counts as at the base is Q-0015).
+- [ ] Run on St. Helens, it reproduces today's terrain files and config (the test that the generalizing lost nothing). The config part is done (summit, office, grid cells, stations, GFS box; the HRRR box comes out tighter but still holds every point); the terrain part waits on the terrain task.
 
 **Should**
 
@@ -135,3 +143,5 @@ Proposed; Peter accepts or changes them.
 
 - 2026-12-04: Written from Peter's ask. Nothing built. Q-0012 (site shape), Q-0013 (snow at bases without past readings) and Q-0014 (which mountains, which first) opened.
 - 2026-12-04: Q-0012 answered: one site, a page per mountain at `/peak/<mountain>`; Peter is considering `terraforecast.com` (ADR-0017). Corrected the snow section: it was first written as if no other base had a record, which had not been checked; a search found Paradise has its own SNOTEL station, so each base is now sorted into measured, fitted or neither. Q-0013 rewritten to match.
+- 2026-12-04: Peter answered Q-0013 (the nearest SNOTEL station only within 10 miles, 1,000 ft, or 500 ft for Cascade bases below 4,000 ft, and on the same side; ADR-0018, after a research pass that found no published cutoff) and Q-0014 (Hood is the pilot). Built: a real refresh recorded and replayed through the pre-plan-08 scripts as golden fixtures; `mountains/mt-st-helens.json` with its shape checked in Python (`mountain.py`, `mountain_read.py`) and TypeScript (`mountainConfig.ts`); `forecast.py`, `update.py` and `check.py` reading it, with the estimate formulas as config applied by `park_estimate.py`, every byte of forecast.json, the log and data.json unchanged. Found and fixed: a period's wind direction was picked by chance on a tie between models (ADR-0019, proposed). Five picker layouts in `mockups/mountains/` for Peter. Held: the site's move to `/peak/<id>` and the new data paths wait on Peter's layout pick and the domain, since moving them alone would change the live site's addresses before there is a front door; the satellite step waits on stage C's terrain work. Stage C's setup script handed to a parallel session.
+- 2026-12-04: Stage C's data part built by a subagent: `scripts/mountain-setup.py` (standard library only), `--check`, 28 tests on recorded responses, and a real run on Mount Hood. Timberline sorts as nearest station (Mt Hood Test Site, 0.7 mi, 559 ft lower). Unfinished fields in a draft are `{"draft": ...}` objects so the reader refuses them. Found: Lone Butte's grid cell differs from what api.weather.gov now answers (Q-0016); NOHRSC now carries Sheep Canyon (SHPW1) though the config says it has no NOHRSC id; what counts as a station at the base is open (Q-0015). Terrain generalization not started.

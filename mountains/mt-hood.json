@@ -1,0 +1,165 @@
+{
+  "id": "mt-hood",
+  "name": "Mount Hood",
+  "summit": {
+    "lat": 45.3733674,
+    "lon": -121.6957784,
+    "elev_ft": 11235
+  },
+  "nws_office": "PQR",
+  "nomads": {
+    "gfs_box": {
+      "north": 45.75,
+      "south": 45.0,
+      "west": -122.0,
+      "east": -121.25
+    },
+    "hrrr_box": {
+      "north": 45.45,
+      "south": 45.25,
+      "west": -121.8,
+      "east": -121.6
+    }
+  },
+  "points": [
+    {
+      "key": "summit",
+      "lat": 45.3733674,
+      "lon": -121.6957784,
+      "nws_grid": "PQR/143,91"
+    },
+    {
+      "key": "timberline",
+      "lat": 45.3309,
+      "lon": -121.7113,
+      "nws_grid": "PQR/142,89"
+    }
+  ],
+  "levels": [
+    {
+      "id": "summit",
+      "name": "Summit",
+      "place": {
+        "draft": "Name the place at the top, in a climber's words"
+      },
+      "point": "summit",
+      "elev_ft": 11235,
+      "season": null
+    },
+    {
+      "id": "mid",
+      "name": "Mid-mountain",
+      "place": {
+        "draft": "Name the place on the climbing route the mid level stands for"
+      },
+      "point": "summit",
+      "elev_ft": {
+        "draft": "Pick the mid level's height in feet, from the route"
+      },
+      "season": null
+    },
+    {
+      "id": "timberline",
+      "name": "Base",
+      "place": {
+        "draft": "Name the base as climbers know it"
+      },
+      "point": "timberline",
+      "elev_ft": 5939,
+      "season": null
+    }
+  ],
+  "stations": [
+    {
+      "key": "mt-hood-test-site",
+      "name": "Mt Hood Test Site",
+      "triplet": "651:OR:SNTL",
+      "lat": 45.32097,
+      "lon": -121.7158,
+      "elev_ft": 5380,
+      "nohrsc_id": "MTHO3"
+    },
+    {
+      "key": "red-hill",
+      "name": "Red Hill",
+      "triplet": "712:OR:SNTL",
+      "lat": 45.4643,
+      "lon": -121.70428,
+      "elev_ft": 4410,
+      "nohrsc_id": "REDO3"
+    },
+    {
+      "key": "fifteenmile",
+      "name": "Fifteenmile",
+      "triplet": "1314:OR:SNTL",
+      "lat": 45.35265,
+      "lon": -121.53,
+      "elev_ft": 5970,
+      "nohrsc_id": "FFMO3"
+    },
+    {
+      "key": "mud-ridge",
+      "name": "Mud Ridge",
+      "triplet": "655:OR:SNTL",
+      "lat": 45.25362,
+      "lon": -121.73673,
+      "elev_ft": 4070,
+      "nohrsc_id": "MUDO3"
+    },
+    {
+      "key": "blazed-alder",
+      "name": "Blazed Alder",
+      "triplet": "351:OR:SNTL",
+      "lat": 45.4287,
+      "lon": -121.85605,
+      "elev_ft": 3660,
+      "nohrsc_id": "BLAO3"
+    },
+    {
+      "key": "clear-lake",
+      "name": "Clear Lake",
+      "triplet": "401:OR:SNTL",
+      "lat": 45.18832,
+      "lon": -121.6916,
+      "elev_ft": 3810,
+      "nohrsc_id": "CLKO3"
+    },
+    {
+      "key": "south-fork-bull-run",
+      "name": "South Fork Bull Run",
+      "triplet": "925:OR:SNTL",
+      "lat": 45.44575,
+      "lon": -122.03125,
+      "elev_ft": 2690,
+      "nohrsc_id": "SFBO3"
+    },
+    {
+      "key": "greenpoint",
+      "name": "Greenpoint",
+      "triplet": "504:OR:SNTL",
+      "lat": 45.62237,
+      "lon": -121.70415,
+      "elev_ft": 3320,
+      "nohrsc_id": "GRPO3"
+    },
+    {
+      "key": "north-fork",
+      "name": "North Fork",
+      "triplet": "666:OR:SNTL",
+      "lat": 45.5505,
+      "lon": -122.00283,
+      "elev_ft": 3070,
+      "nohrsc_id": "NFRO3"
+    },
+    {
+      "key": "clackamas-lake",
+      "name": "Clackamas Lake",
+      "triplet": "398:OR:SNTL",
+      "lat": 45.09658,
+      "lon": -121.75443,
+      "elev_ft": 3400,
+      "nohrsc_id": "CLLO3"
+    }
+  ],
+  "parks": []
+}

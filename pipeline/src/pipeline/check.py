@@ -1,14 +1,15 @@
 """Sanity checks on a refresh's output before it is published (plan 01, step 5).
 
-    msh-check OUT_DIR --log LOG --previous-log PREVIOUS
+    msh-check OUT_DIR --log LOG --previous-log PREVIOUS [--mountain ID]
         reads OUT_DIR/data.json and OUT_DIR/forecast.json, and compares the
         forecast log this run wrote (LOG) with the one it downloaded (PREVIOUS)
 
 Fails (exit 1) naming every check that did not pass:
   - every mountain level has at least two models in its chart series
-  - forecast.json has the Marble Mountain daily forecast (parks.marble.days)
-  - both sno-parks' estimated depth series reach today (Pacific time)
-  - data.json has all six SNOTEL stations
+  - forecast.json has the main sno-park's daily forecast (the first sno-park
+    in the mountain's config: parks.marble.days for Mount St. Helens)
+  - every sno-park's estimated depth series reaches today (Pacific time)
+  - data.json has every SNOTEL station in the mountain's config
   - the forecast log holds no fewer issued forecasts than the one downloaded
     from R2 at the start of the run (plan 06). forecast.py starts an empty log
     when it cannot read one, and uploading that would erase the history.
@@ -21,15 +22,15 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from pipeline.json_shape import ShapeError, as_list, as_object, as_str, field, read_json
+from pipeline.mountain import Mountain
+from pipeline.mountain_read import config_path, read_mountain
 from pipeline.settings import (
     DATA_FILE,
+    DEFAULT_MOUNTAIN,
     FORECAST_FILE,
     FORECAST_LOG_FILE,
     MIN_MODELS_PER_LEVEL,
     PACIFIC,
-    PARK_KEYS,
-    PARK_MARBLE,
-    STATION_KEYS,
     DataField,
 )
 
@@ -58,19 +59,20 @@ def check_mountain_levels(forecast: object) -> list[str]:
     return problems
 
 
-def check_marble_days(forecast: object) -> list[str]:
+def check_main_park_days(forecast: object, mountain: Mountain) -> list[str]:
     where = FORECAST_FILE
+    key = mountain.parks[0].key
     parks = as_object(field(as_object(forecast, where), DataField.PARKS, where), where)
-    marble = as_object(field(parks, PARK_MARBLE, where), f"{where} parks.{PARK_MARBLE}")
-    days = as_list(field(marble, DataField.DAYS, where), f"{where} parks.{PARK_MARBLE}.days")
-    return [] if days else [f"{where}: parks.{PARK_MARBLE}.days is empty"]
+    main_park = as_object(field(parks, key, where), f"{where} parks.{key}")
+    days = as_list(field(main_park, DataField.DAYS, where), f"{where} parks.{key}.days")
+    return [] if days else [f"{where}: parks.{key}.days is empty"]
 
 
-def check_park_series(data: object, today: dt.date) -> list[str]:
+def check_park_series(data: object, today: dt.date, mountain: Mountain) -> list[str]:
     where = DATA_FILE
     parks = as_object(field(as_object(data, where), DataField.PARKS, where), where)
     problems: list[str] = []
-    for key in PARK_KEYS:
+    for key in (park.key for park in mountain.parks):
         park = as_object(field(parks, key, where), f"{where} parks.{key}")
         series = as_list(field(park, DataField.SERIES, where), f"{where} parks.{key}.series")
         if not series:
@@ -83,12 +85,13 @@ def check_park_series(data: object, today: dt.date) -> list[str]:
     return problems
 
 
-def check_stations(data: object) -> list[str]:
+def check_stations(data: object, mountain: Mountain) -> list[str]:
     where = DATA_FILE
     stations = as_object(field(as_object(data, where), DataField.STATIONS, where), where)
-    if sorted(stations) == sorted(STATION_KEYS):
+    expected = sorted(station.key for station in mountain.stations)
+    if sorted(stations) == expected:
         return []
-    return [f"{where}: stations are {sorted(stations)}, expected {sorted(STATION_KEYS)}"]
+    return [f"{where}: stations are {sorted(stations)}, expected {expected}"]
 
 
 def check_log_kept(previous_log: object, log: object) -> list[str]:
@@ -104,12 +107,12 @@ def check_log_kept(previous_log: object, log: object) -> list[str]:
     return [f"{where}: {shrunk} at the start"]
 
 
-def find_problems(data: object, forecast: object, today: dt.date) -> list[str]:
+def find_problems(data: object, forecast: object, today: dt.date, mountain: Mountain) -> list[str]:
     checks: list[Callable[[], list[str]]] = [
         lambda: check_mountain_levels(forecast),
-        lambda: check_marble_days(forecast),
-        lambda: check_park_series(data, today),
-        lambda: check_stations(data),
+        lambda: check_main_park_days(forecast, mountain),
+        lambda: check_park_series(data, today, mountain),
+        lambda: check_stations(data, mountain),
     ]
     problems: list[str] = []
     for check in checks:
@@ -120,13 +123,13 @@ def find_problems(data: object, forecast: object, today: dt.date) -> list[str]:
     return problems
 
 
-def check_folder(folder: Path, today: dt.date) -> list[str]:
+def check_folder(folder: Path, today: dt.date, mountain: Mountain) -> list[str]:
     try:
         data = read_json(folder / DATA_FILE)
         forecast = read_json(folder / FORECAST_FILE)
     except (OSError, ShapeError) as error:
         return [f"Reading the refresh output in {folder}: {error}"]
-    return find_problems(data, forecast, today)
+    return find_problems(data, forecast, today, mountain)
 
 
 def check_log_files(previous_path: Path, path: Path) -> list[str]:
@@ -148,11 +151,15 @@ def main(argv: list[str] | None = None) -> int:
     _ = parser.add_argument(
         "--previous-log", type=Path, required=True, help="the forecast log as downloaded"
     )
+    _ = parser.add_argument(
+        "--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/"
+    )
     args = parser.parse_args(argv)
+    mountain = read_mountain(config_path(str(args.mountain)))  # pyright: ignore[reportAny]
     folder = Path(str(args.folder))  # pyright: ignore[reportAny]
     log_path = Path(str(args.log))  # pyright: ignore[reportAny]
     previous_path = Path(str(args.previous_log))  # pyright: ignore[reportAny]
-    problems = check_folder(folder, dt.datetime.now(PACIFIC).date())
+    problems = check_folder(folder, dt.datetime.now(PACIFIC).date(), mountain)
     problems.extend(check_log_files(previous_path, log_path))
     for problem in problems:
         log.error("Check failed: %s", problem)

@@ -1,0 +1,112 @@
+{
+    "@context": [
+        "https://geojson.org/geojson-ld/geojson-context.jsonld",
+        {
+            "@version": "1.1",
+            "wx": "https://api.weather.gov/ontology#",
+            "s": "https://schema.org/",
+            "geo": "http://www.opengis.net/ont/geosparql#",
+            "unit": "http://codes.wmo.int/common/unit/",
+            "@vocab": "https://api.weather.gov/ontology#",
+            "geometry": {
+                "@id": "s:GeoCoordinates",
+                "@type": "geo:wktLiteral"
+            },
+            "city": "s:addressLocality",
+            "state": "s:addressRegion",
+            "distance": {
+                "@id": "s:Distance",
+                "@type": "s:QuantitativeValue"
+            },
+            "bearing": {
+                "@type": "s:QuantitativeValue"
+            },
+            "value": {
+                "@id": "s:value"
+            },
+            "unitCode": {
+                "@id": "s:unitCode",
+                "@type": "@id"
+            },
+            "forecastOffice": {
+                "@type": "@id"
+            },
+            "forecastGridData": {
+                "@type": "@id"
+            },
+            "publicZone": {
+                "@type": "@id"
+            },
+            "county": {
+                "@type": "@id"
+            }
+        }
+    ],
+    "id": "https://api.weather.gov/points/45.3309,-121.7113",
+    "type": "Feature",
+    "geometry": {
+        "type": "Point",
+        "coordinates": [
+            -121.7113,
+            45.3309
+        ]
+    },
+    "properties": {
+        "@id": "https://api.weather.gov/points/45.3309,-121.7113",
+        "@type": "wx:Point",
+        "cwa": "PQR",
+        "type": "land",
+        "forecastOffice": "https://api.weather.gov/offices/PQR",
+        "gridId": "PQR",
+        "gridX": 142,
+        "gridY": 89,
+        "forecast": "https://api.weather.gov/gridpoints/PQR/142,89/forecast",
+        "forecastHourly": "https://api.weather.gov/gridpoints/PQR/142,89/forecast/hourly",
+        "forecastGridData": "https://api.weather.gov/gridpoints/PQR/142,89",
+        "observationStations": "https://api.weather.gov/gridpoints/PQR/142,89/stations",
+        "relativeLocation": {
+            "type": "Feature",
+            "geometry": {
+                "type": "Point",
+                "coordinates": [
+                    -121.7525887,
+                    45.3022325
+                ]
+            },
+            "properties": {
+                "city": "Government Camp",
+                "state": "OR",
+                "distance": {
+                    "unitCode": "wmoUnit:m",
+                    "value": 3814.6756781394
+                },
+                "bearing": {
+                    "unitCode": "wmoUnit:degree_(angle)",
+                    "value": 45
+                }
+            }
+        },
+        "forecastZone": "https://api.weather.gov/zones/forecast/ORZ126",
+        "county": "https://api.weather.gov/zones/county/ORC005",
+        "fireWeatherZone": "https://api.weather.gov/zones/fire/ORZ688",
+        "timeZone": "America/Los_Angeles",
+        "radarStation": "KRTX",
+        "astronomicalData": {
+            "sunrise": "2026-12-04T07:29:33-08:00",
+            "sunset": "2026-12-04T16:24:46-08:00",
+            "transit": "2026-12-04T11:57:10-08:00",
+            "civilTwilightBegin": "2026-12-04T06:56:08-08:00",
+            "civilTwilightEnd": "2026-12-04T16:58:11-08:00",
+            "nauticalTwilightBegin": "2026-12-04T06:19:05-08:00",
+            "nauticalTwilightEnd": "2026-12-04T17:35:14-08:00",
+            "astronomicalTwilightBegin": "2026-12-04T05:43:25-08:00",
+            "astronomicalTwilightEnd": "2026-12-04T18:10:54-08:00"
+        },
+        "nwr": {
+            "transmitter": "KIG98",
+            "sameCode": "041005",
+            "areaBroadcast": "https://api.weather.gov/radio/KIG98/broadcast",
+            "pointBroadcast": "https://api.weather.gov/points/45.3309,-121.7113/radio"
+        }
+    }
+}

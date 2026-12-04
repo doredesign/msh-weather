@@ -8,9 +8,11 @@ import pytest
 
 from pipeline.check import check_folder, check_log_kept, find_problems, main
 from pipeline.json_shape import read_json
+from pipeline.mountain_read import config_path, read_mountain
 
 REFERENCE = Path(__file__).parents[2] / "reference" / "artifact-2026-12-02"
 REFERENCE_DAY = dt.date(2026, 12, 2)
+ST_HELENS = read_mountain(config_path("mt-st-helens"))
 
 type Json = dict[str, object]
 
@@ -33,14 +35,17 @@ def node(value: object, *path: str | int) -> Json:
 
 
 def test_the_reference_output_passes_on_its_own_day() -> None:
-    assert find_problems(reference("data.json"), reference("forecast.json"), REFERENCE_DAY) == []
+    assert (
+        find_problems(reference("data.json"), reference("forecast.json"), REFERENCE_DAY, ST_HELENS)
+        == []
+    )
 
 
 def test_a_mountain_level_with_one_model_fails() -> None:
     forecast = reference("forecast.json")
     series = node(forecast, "mountain", "levels", 0, "series")
     series["models"] = {"gfs": node(series, "models")["gfs"]}
-    problems = find_problems(reference("data.json"), forecast, REFERENCE_DAY)
+    problems = find_problems(reference("data.json"), forecast, REFERENCE_DAY, ST_HELENS)
     assert problems == [
         "forecast.json: mountain level summit has 1 models (['gfs']), needs at least 2"
     ]
@@ -49,13 +54,13 @@ def test_a_mountain_level_with_one_model_fails() -> None:
 def test_missing_marble_days_fails() -> None:
     forecast = reference("forecast.json")
     node(forecast, "parks", "marble")["days"] = []
-    problems = find_problems(reference("data.json"), forecast, REFERENCE_DAY)
+    problems = find_problems(reference("data.json"), forecast, REFERENCE_DAY, ST_HELENS)
     assert problems == ["forecast.json: parks.marble.days is empty"]
 
 
 def test_park_series_that_stop_before_today_fail() -> None:
     problems = find_problems(
-        reference("data.json"), reference("forecast.json"), dt.date(2026, 12, 3)
+        reference("data.json"), reference("forecast.json"), dt.date(2026, 12, 3), ST_HELENS
     )
     assert problems == [
         "data.json: parks.marble.series ends 2026-12-02, before today 2026-12-03",
@@ -66,21 +71,21 @@ def test_park_series_that_stop_before_today_fail() -> None:
 def test_an_empty_park_series_fails() -> None:
     data = reference("data.json")
     node(data, "parks", "lonebutte")["series"] = []
-    problems = find_problems(data, reference("forecast.json"), REFERENCE_DAY)
+    problems = find_problems(data, reference("forecast.json"), REFERENCE_DAY, ST_HELENS)
     assert problems == ["data.json: parks.lonebutte.series is empty"]
 
 
 def test_a_missing_station_fails() -> None:
     data = reference("data.json")
     del node(data, "stations")["sc"]
-    problems = find_problems(data, reference("forecast.json"), REFERENCE_DAY)
+    problems = find_problems(data, reference("forecast.json"), REFERENCE_DAY, ST_HELENS)
     found = "['jl', 'pc', 'sl', 'sm', 'sw']"
     expected = "['jl', 'pc', 'sc', 'sl', 'sm', 'sw']"
     assert problems == [f"data.json: stations are {found}, expected {expected}"]
 
 
 def test_a_file_of_the_wrong_shape_names_what_is_missing() -> None:
-    problems = find_problems({"parks": {}}, {"mountain": {"levels": []}}, REFERENCE_DAY)
+    problems = find_problems({"parks": {}}, {"mountain": {"levels": []}}, REFERENCE_DAY, ST_HELENS)
     assert problems == [
         "forecast.json: mountain.levels is empty",
         "forecast.json: missing parks",
@@ -90,7 +95,7 @@ def test_a_file_of_the_wrong_shape_names_what_is_missing() -> None:
 
 
 def test_a_missing_output_file_fails(tmp_path: Path) -> None:
-    problems = check_folder(tmp_path, REFERENCE_DAY)
+    problems = check_folder(tmp_path, REFERENCE_DAY, ST_HELENS)
     assert len(problems) == 1
     assert problems[0].startswith(f"Reading the refresh output in {tmp_path}")
 

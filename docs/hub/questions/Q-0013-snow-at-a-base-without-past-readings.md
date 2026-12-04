@@ -1,10 +1,12 @@
 ---
 id: Q-0013
 title: Where a new mountain's base has no station and no past depth readings, what does the page show for the snow there?
-status: open
+status: answered
 ask: [peter]
 raised: 2026-12-04
 topics: [estimate, ui]
+answered: 2026-12-04
+answer: The nearest SNOTEL station, only when it is within 10 miles, within 1,000 ft of the base (500 ft for Washington and Oregon Cascade bases below 4,000 ft) and on the same side of the mountain (bearing from the summit within 60 degrees). Otherwise no snow number. ADR-0018.
 ---
 
 Marble Mountain needs an estimate because no station sits at the sno-park; its formula is fitted to 33 sno-park depths from The Columbian (2013 to 2017), and its typical error comes from that fit. Other bases differ, and the setup script sorts each into one of three cases (plan 08):

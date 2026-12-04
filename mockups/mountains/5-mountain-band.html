@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Mountains, layout 5: no front door, a band of mountains</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-snow: #f3f7fa;
+        --color-sheet: #ffffff;
+        --color-ice: #e4f1f6;
+        --color-line: #d3e0e8;
+        --color-ink: #0d1b2a;
+        --color-ink-soft: #33475a;
+        --color-mute: #4d5f70;
+        --color-cyan: #22d3ee;
+        --color-cyan-dim: #0e7490;
+        --color-night: #1c1842;
+        --color-indigo: #2d2670;
+        --color-dusk: #5a3a8c;
+        --color-glow: #b4628e;
+        --color-peach: #f3b2a8;
+        --color-ground: #121212;
+        --font-display: "Raleway", ui-sans-serif, system-ui, sans-serif;
+        --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+      }
+      @layer base {
+        html {
+          font-family: var(--font-body);
+          background: var(--color-snow);
+          color: var(--color-ink);
+        }
+        :focus-visible {
+          outline: 2px solid var(--color-cyan-dim);
+          outline-offset: 3px;
+          border-radius: 3px;
+        }
+        header :focus-visible {
+          outline-color: #ffffff;
+        }
+        summary {
+          list-style: none;
+        }
+        summary::-webkit-details-marker {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+    <body class="min-h-screen">
+    <div class="bg-white px-5 py-5 font-sans text-slate-900 sm:px-8">
+      <p class="text-sm"><a class="text-sky-700 underline" href="index.html">All layouts</a></p>
+      <h1 class="mt-1 text-xl font-semibold">5. No front door, a band of mountains</h1>
+      <p class="mt-1 max-w-prose text-sm text-slate-600">
+        There is no page of its own at /: it opens a mountain straight away (St. Helens on a first visit, after that the
+        one you last looked at). A thin band above every page names each mountain with its snow at the base, and stays
+        at the top as you scroll. Hood is drawn here without its mountain view, which this mockup does not have.
+      </p>
+    </div>
+
+    <!-- FRONT DOOR = A MOUNTAIN PAGE -->
+    <div data-fill="label1"></div>
+    <div class="relative">
+      <nav class="sticky top-0 z-40 bg-night text-white" aria-label="Mountains" data-fill="bandHelens"></nav>
+      <header
+        class="relative bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] text-white"
+      >
+        <div class="relative z-10 mx-auto max-w-[78rem] px-5 sm:px-8">
+          <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-5">
+            <h1 class="font-display text-lg font-extrabold tracking-tight">
+              Mount St. Helens <span class="font-medium text-white/75">snow and weather</span>
+            </h1>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-fill="topRightHelens"></div>
+          </div>
+          <div class="grid max-w-[44rem] grid-cols-2 gap-x-6 pt-16 sm:gap-x-20 sm:pt-28" data-fill="readouts"></div>
+        </div>
+        <div data-fill="satellite"></div>
+      </header>
+      <div data-fill="body"></div>
+      <div data-fill="tabs"></div>
+    </div>
+
+    <!-- ANOTHER MOUNTAIN -->
+    <div class="mt-16" data-fill="label2"></div>
+    <div class="relative">
+      <nav class="sticky top-0 z-40 bg-night text-white" aria-label="Mountains" data-fill="bandHood"></nav>
+      <header
+        class="bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_70%,var(--color-glow)_84%,var(--color-peach)_92%,var(--color-snow)_100%)] text-white"
+      >
+        <div class="mx-auto max-w-[78rem] px-5 pb-32 sm:px-8 sm:pb-40">
+          <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-5">
+            <h1 class="font-display text-lg font-extrabold tracking-tight">
+              Mount Hood <span class="font-medium text-white/75">snow and weather</span>
+            </h1>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2" data-fill="topRightHood"></div>
+          </div>
+          <div class="grid max-w-[44rem] grid-cols-2 gap-x-6 pt-16 sm:gap-x-20 sm:pt-28" data-fill="hoodReadouts"></div>
+        </div>
+      </header>
+      <div data-fill="body"></div>
+      <div data-fill="tabs"></div>
+    </div>
+
+    <script src="_shared/mountains.js"></script>
+    <script>
+      function band(currentId) {
+        const chips = MOUNTAINS.map((m) => {
+          if (!m.live)
+            return `<li><span class="flex h-9 items-center rounded-full px-3 text-sm whitespace-nowrap text-white/45">${m.short} <span class="ml-1.5">later</span></span></li>`;
+          const here = m.id === currentId;
+          return `<li><a href="${href(m)}" ${here ? `aria-current="page"` : ""} class="flex h-9 items-center gap-1.5 rounded-full px-3 text-sm whitespace-nowrap text-white/80 hover:bg-white/10 hover:text-white aria-[current]:bg-white aria-[current]:text-night">
+            <span class="font-medium">${m.short}</span>${hasDepth(m) ? `<span class="font-display font-extrabold tabular-nums">${m.base.depth} in</span>` : ""}</a></li>`;
+        }).join("");
+        return `<div class="mx-auto flex h-14 max-w-[78rem] items-center gap-3 px-5 sm:gap-4 sm:px-8">
+          <a href="#/" class="shrink-0 font-display text-sm font-extrabold tracking-tight whitespace-nowrap hover:underline" data-site-name></a>
+          <span class="h-5 w-px shrink-0 bg-white/25" aria-hidden="true"></span>
+          <div class="min-w-0 overflow-x-auto [scrollbar-width:none] max-md:[mask-image:linear-gradient(to_right,transparent,black_8%,black_88%,transparent)]" data-scroller><ul class="flex gap-1 max-md:px-3">${chips}</ul></div>
+        </div>`;
+      }
+      function hoodReadouts() {
+        const m = byId("mt-hood");
+        return readout(m.base.name, m.base.depth, "in", `${m.base.verdict}, measured`, false) +
+          readout("Freezing level", m.freezingFt.toLocaleString("en-US"), "ft", `${m.newSnowIn} in new snow up top`, false);
+      }
+      fillSlots({
+        label1: () => screenLabel("Front door, at /: the same page as /peak/mt-st-helens on a first visit"),
+        label2: () => screenLabel("Another mountain, at /peak/mt-hood"),
+        bandHelens: () => band("mt-st-helens"),
+        bandHood: () => band("mt-hood"),
+        topRightHelens: () => freshLine() + loneButteLink() + seasonPills(),
+        topRightHood: () => freshLine() + seasonPills(),
+        readouts: helensReadouts,
+        hoodReadouts,
+        satellite: satelliteFigure,
+        body: () => pageBody(),
+        tabs: () => bottomTabs(),
+      });
+      // keep the mountain you're on in view when the band scrolls sideways
+      // (after load, once the Tailwind script has styled the band)
+      function showCurrent() {
+        document.querySelectorAll("[data-scroller]").forEach((row) => {
+          const here = row.querySelector("[aria-current]");
+          const left = here.getBoundingClientRect().left - row.getBoundingClientRect().left + row.scrollLeft;
+          row.scrollLeft = left - row.clientWidth / 2 + here.offsetWidth / 2;
+        });
+      }
+      window.addEventListener("load", () => setTimeout(showCurrent, 300));
+      window.addEventListener("resize", showCurrent);
+    </script>
+  </body>
+</html>

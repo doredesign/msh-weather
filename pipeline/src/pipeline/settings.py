@@ -23,6 +23,11 @@ GRIB_FILTER_SPACING_S = 10.0
 
 PACIFIC = ZoneInfo("America/Los_Angeles")
 
+# The mountain a step works on when none is named (plan 08): its config is
+# mountains/<id>.json. The refresh names it outright once it runs a matrix of
+# mountains (plan 08, stage D).
+DEFAULT_MOUNTAIN = "mt-st-helens"
+
 # --- Files ------------------------------------------------------------------
 
 DATA_FILE = "data.json"
@@ -253,5 +258,4 @@ class DataField(StrEnum):
     FORECASTS = "forecasts"
 
 
-STATION_KEYS = ("jl", "pc", "sw", "sm", "sl", "sc")
 MIN_MODELS_PER_LEVEL = 2

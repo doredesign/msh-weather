@@ -8,7 +8,7 @@ models, projects depth through the forecast, and writes data.json.
 With --forecast forecast.json (from forecast.py, run first), each projection also
 gets a low/high range using the lowest and highest model snow for each day.
 
-Usage: msh-update [--out data.json] [--notes notes.json] [--forecast forecast.json]
+Usage: msh-update [--mountain ID] [--out data.json] [--notes notes.json] [--forecast forecast.json]
 notes.json (optional) is merged in as data["notes"]; it holds short
 human-read summaries of non-schematized reports (Mount St. Helens Institute,
 WA State Parks grooming logs).
@@ -18,73 +18,27 @@ WA State Parks grooming logs).
 # (CLAUDE.md). The only edits, allowed by plan 01 and docs/Data-sources.md:
 #   1. The User-Agent is the site's (settings.USER_AGENT).
 #   2. The usage line above and the shebang, since it now runs as msh-update.
+#   3. Every file is closed after reading or writing (pathlib); the bytes
+#      written are the same.
+#   4. Plan 08: the stations, the sno-parks and their fitted formulas come from
+#      the mountain's config (mountains/<id>.json), applied by
+#      park_estimate.estimate_depth, and the clock is passed in, so
+#      tests/test_golden.py can pin data.json byte for byte. No number changed.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
-# later step refactors it under golden-output tests.
+# later step refactors it under the strict checks.
 import argparse, json, datetime as dt, urllib.request, concurrent.futures as cf
+from collections.abc import Callable
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from pipeline.settings import USER_AGENT
+from pipeline.mountain_read import config_path, read_mountain
+from pipeline.park_estimate import estimate_depth
+from pipeline.settings import DEFAULT_MOUNTAIN, USER_AGENT
 
 PT = ZoneInfo("America/Los_Angeles")
 UA = {"User-Agent": USER_AGENT}
 
-# NOHRSC station id -> (key, name, elevation ft, NRCS station triplet)   (fallback source)
-STATIONS = {
-    "MRBW1": ("jl", "June Lake", 3440, "553:WA:SNTL"),
-    "PPCW1": ("pc", "Pepper Creek", 2140, "1104:WA:SNTL"),
-    "SWCW1": ("sw", "Swift Creek", 4440, "1012:WA:SNTL"),
-    "SPMW1": ("sm", "Spencer Meadow", 3400, "776:WA:SNTL"),
-    "SPLW1": ("sl", "Surprise Lakes", 4290, "804:WA:SNTL"),
-}
-KEYS = {v[0]: k for k, v in STATIONS.items()}
-
-# All SNOTEL stations shown on the page (NRCS AWDB): key -> name, elevation, triplet, lat, lon
-SNOTEL = {
-    "jl": ("June Lake",      3440, "553:WA:SNTL",  46.14778, -122.15413),
-    "pc": ("Pepper Creek",   2140, "1104:WA:SNTL", 46.10242, -121.95555),
-    "sw": ("Swift Creek",    4440, "1012:WA:SNTL", 46.16380, -122.18402),
-    "sm": ("Spencer Meadow", 3400, "776:WA:SNTL",  46.17950, -121.92661),
-    "sl": ("Surprise Lakes", 4280, "804:WA:SNTL",  46.09497, -121.76345),
-    "sc": ("Sheep Canyon",   3990, "748:WA:SNTL",  46.19325, -122.25393),
-}
 AWDB = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data"
-
-PARKS = {
-    "marble": {"name": "Marble Mountain Sno-Park", "elev": 2700,
-               "lat": 46.1298, "lon": -122.1712, "grid": "PQR/135,129"},
-    "lonebutte": {"name": "Lone Butte Sno-Park", "elev": 3160,
-                  "lat": 46.0443, "lon": -121.8590, "grid": "PQR/143,122"},
-}
-
-# ---------------------------------------------------------------- models
-# Fit by least squares to Forest Service sno-park depths published in The
-# Columbian's weekly Gifford Pinchot snow reports (2013-2017), paired with the
-# SNOTEL depth on the same day. Leave-one-out mean abs error in comments.
-
-def est_marble(s):
-    jl, pc = s.get("jl"), s.get("pc")
-    if jl is not None and pc is not None:          # n=20, LOO MAE 7.4 in
-        return max(0.0, 0.144 * jl + 1.546 * pc), "June Lake + Pepper Creek", 8
-    if jl is not None:                              # n=21, LOO MAE 12.8 in
-        return max(0.0, 0.56 * jl - 6.1), "June Lake only", 13
-    return None, None, None
-
-def est_lonebutte(s):
-    sm, sl, pc = s.get("sm"), s.get("sl"), s.get("pc")
-    parts = []
-    if sm is not None:                              # n=12, LOO MAE 7.1 in
-        parts.append(0.782 * sm)
-    if sl is not None and pc is not None:           # n=12, LOO MAE 7.0 in
-        parts.append(0.353 * sl + 0.832 * pc)
-    elif sl is not None:                            # n=12, LOO MAE 8.3 in
-        parts.append(0.439 * sl)
-    if not parts:
-        return None, None, None
-    method = "Spencer Meadow + Surprise Lakes + Pepper Creek" if len(parts) == 2 else (
-        "Spencer Meadow only" if sm is not None else "Surprise Lakes")
-    return max(0.0, sum(parts) / len(parts)), method, 7 if len(parts) == 2 else 9
-
-MODELS = {"marble": est_marble, "lonebutte": est_lonebutte}
 
 def verdict(d):
     if d is None: return "unknown"
@@ -98,7 +52,8 @@ def get(url, timeout=40):
     req = urllib.request.Request(url, headers=UA)
     return urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "replace")
 
-def nohrsc_file(day, hh):
+def nohrsc_file(day, hh, nohrsc_keys):
+    """nohrsc_keys: NOHRSC station id -> the station's key."""
     url = (f"https://www.nohrsc.noaa.gov/nsa/discussions_text/Northwest/snowdepth/"
            f"{day:%Y%m}/snowdepth_{day:%Y%m%d}{hh}_e.txt")
     try:
@@ -108,20 +63,20 @@ def nohrsc_file(day, hh):
     out = {}
     for line in txt.splitlines():
         p = line.split("|")
-        if len(p) > 8 and p[0] in STATIONS:
+        if len(p) > 8 and p[0] in nohrsc_keys:
             try:
-                out[STATIONS[p[0]][0]] = (float(p[7]), p[6])
+                out[nohrsc_keys[p[0]]] = (float(p[7]), p[6])
             except ValueError:
                 pass
     return out
 
-def daily_reading(day):
+def daily_reading(day, nohrsc_keys):
     """Midnight-ish SNOTEL depth for a day: the 06Z file normally carries it."""
     got = {}
     for hh in ("06", "12", "00", "18"):
-        for k, v in nohrsc_file(day, hh).items():
+        for k, v in nohrsc_file(day, hh, nohrsc_keys).items():
             got.setdefault(k, v)
-        if len(got) == len(STATIONS):
+        if len(got) == len(nohrsc_keys):
             break
     return day.isoformat(), {k: v[0] for k, v in got.items()}
 
@@ -129,11 +84,11 @@ def season_start(today):
     return dt.date(today.year if today.month >= 10 else today.year - 1, 10, 1)
 
 
-def awdb(duration, begin, end):
+def awdb(duration, begin, end, stations):
     """{key: [(date-or-datetime string, value), ...]} snow depth from NRCS AWDB."""
-    url = (f"{AWDB}?stationTriplets={','.join(v[2] for v in SNOTEL.values())}&elements=SNWD"
+    url = (f"{AWDB}?stationTriplets={','.join(s_.triplet for s_ in stations)}&elements=SNWD"
            f"&duration={duration}&beginDate={begin}&endDate={end}").replace(" ", "%20")
-    trip = {v[2]: k for k, v in SNOTEL.items()}
+    trip = {s_.triplet: s_.key for s_ in stations}
     out = {}
     for stn in json.loads(get(url, timeout=90)):
         vals = stn["data"][0]["values"] if stn.get("data") else []
@@ -191,7 +146,7 @@ def parse_valid(v):
             num = ""
     return t, max(1, hours)
 
-def daily_forecast(grid):
+def daily_forecast(grid, clock):
     days = {}
     def bucket(t):
         return t.astimezone(PT).date().isoformat()
@@ -222,7 +177,7 @@ def daily_forecast(grid):
     spread("snowLevel", add("sl_min_m", "min"))
     spread("snowLevel", add("sl_max_m", "max"))
     spread("probabilityOfPrecipitation", add("pop", "max"))
-    today = dt.datetime.now(PT).date().isoformat()
+    today = clock().astimezone(PT).date().isoformat()
     out = []
     for k in sorted(days):
         if k < today: continue
@@ -256,32 +211,37 @@ def project(start, fdays):
     return out
 
 # ---------------------------------------------------------------- main
-def main():
+def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.utc)) -> None:
+    """clock: the time now, aware, read where the old code read it (tests freeze it)."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data.json")
     ap.add_argument("--notes")
     ap.add_argument("--days", type=int, default=60, help="history length for the NOHRSC fallback")
     ap.add_argument("--forecast", help="forecast.json from forecast.py, for projection ranges")
+    ap.add_argument("--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/")
     a = ap.parse_args()
+    mountain = read_mountain(config_path(a.mountain))
+    nohrsc_keys = {s_.nohrsc_id: s_.key for s_ in mountain.stations if s_.nohrsc_id is not None}
+    points = {p_.key: p_ for p_ in mountain.points}
 
-    now = dt.datetime.now(dt.timezone.utc)
+    now = clock().astimezone(dt.timezone.utc)
     today = now.astimezone(PT).date()
     start = season_start(today)
     fc = {}
     if a.forecast:
         try:
-            fc = json.load(open(a.forecast))
+            fc = json.loads(Path(a.forecast).read_text())
         except Exception as e:
             print("forecast.json not read:", e)
 
     # season history (daily, midnight readings) and the latest hourly reading, from NRCS AWDB
     hist, latest = {}, {}
     try:
-        daily = awdb("DAILY", start, today)
+        daily = awdb("DAILY", start, today, mountain.stations)
         for k, rows in daily.items():
             for d, v in rows:
                 hist.setdefault(d, {})[k] = v
-        hourly = awdb("HOURLY", f"{today - dt.timedelta(days=2)} 00:00", f"{today} 23:00")
+        hourly = awdb("HOURLY", f"{today - dt.timedelta(days=2)} 00:00", f"{today} 23:00", mountain.stations)
         for k, rows in hourly.items():
             if rows:
                 t_local = dt.datetime.strptime(rows[-1][0], "%Y-%m-%d %H:%M")
@@ -292,12 +252,12 @@ def main():
     if not hist:
         days = [today - dt.timedelta(days=i) for i in range(a.days, -1, -1)]
         with cf.ThreadPoolExecutor(8) as ex:
-            hist = dict(ex.map(daily_reading, days))
-    if len(latest) < len(SNOTEL):
+            hist = dict(ex.map(lambda day: daily_reading(day, nohrsc_keys), days))
+    if len(latest) < len(mountain.stations):
         for back in range(0, 3):
             day = (now - dt.timedelta(days=back)).date()
             for hh in ("18", "12", "06", "00"):
-                for k, (v, t) in nohrsc_file(day, hh).items():
+                for k, (v, t) in nohrsc_file(day, hh, nohrsc_keys).items():
                     if k not in latest:
                         latest[k] = (v, t)
     # today's point = the latest hourly reading (daily values appear after midnight)
@@ -306,7 +266,8 @@ def main():
     hist = dict(sorted(hist.items()))
 
     stations = {}
-    for k, (name, elev, trip, lat, lon) in SNOTEL.items():
+    for s_ in mountain.stations:
+        k, name, elev, trip, lat, lon = s_.key, s_.name, s_.elev_ft, s_.triplet, s_.lat, s_.lon
         series = [[d, v[k]] for d, v in hist.items() if k in v]
         lt = latest.get(k)
         cur_depth = lt[0] if lt else (series[-1][1] if series else None)
@@ -316,7 +277,7 @@ def main():
         try:
             grid = nws_grid_for(lat, lon)
             g = json.loads(get(f"https://api.weather.gov/gridpoints/{grid}"))["properties"]
-            fdays = daily_forecast(g)
+            fdays = daily_forecast(g, clock)
             st["forecast"] = {"grid": grid, "grid_elev_ft": round(g["elevation"]["value"] * 3.28084),
                               "updated": g.get("updateTime"), "days": fdays}
             st["projection"] = project(cur_depth, fdays) if cur_depth is not None and fdays else []
@@ -329,17 +290,21 @@ def main():
     cur = {k: s["latest"]["depth"] for k, s in stations.items() if s["latest"]}
 
     parks = {}
-    for pk, p in PARKS.items():
-        fn = MODELS[pk]
-        est, method, err = fn(cur)
+    for park in mountain.parks:
+        pk, point = park.key, points[park.point]
+        if point.nws_grid is None:
+            raise ValueError(f"{a.mountain}: sno-park {pk}'s point {point.key} needs its nws_grid in the config")
+        p = {"name": park.name, "elev": park.elev_ft, "lat": point.lat, "lon": point.lon, "grid": point.nws_grid}
+        found = estimate_depth(park.estimate, cur)
+        est, method, err = (found.depth_in, found.method, found.typical_error_in) if found else (None, None, None)
         series = []
         for d, vals in hist.items():
-            e, _, _ = fn(vals)
+            e = estimate_depth(park.estimate, vals)
             if e is not None:
-                series.append([d, round(e, 1)])
+                series.append([d, round(e.depth_in, 1)])
         try:
             grid, text = nws(p)
-            fdays = daily_forecast(grid)
+            fdays = daily_forecast(grid, clock)
             grid_elev = round(grid["elevation"]["value"] * 3.28084)
             periods = [{"name": t["name"], "short": t["shortForecast"],
                         "detail": t["detailedForecast"]} for t in text[:10]]
@@ -361,10 +326,10 @@ def main():
             "stations": stations, "parks": parks}
     if a.notes:
         try:
-            data["notes"] = json.load(open(a.notes))
+            data["notes"] = json.loads(Path(a.notes).read_text())
         except Exception as e:
             data["notes_error"] = str(e)
-    json.dump(data, open(a.out, "w"), separators=(",", ":"))
+    Path(a.out).write_text(json.dumps(data, separators=(",", ":")))
     for pk, p in parks.items():
         print(pk, p["now"], p["verdict"], p["method"], "forecast days:", len(p["forecast"]["days"]))
 

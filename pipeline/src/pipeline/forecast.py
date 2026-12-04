@@ -15,7 +15,7 @@ Plus the NWS Portland Area Forecast Discussion (Cascades paragraphs, verbatim)
 and SNOTEL precipitation/depth, appended to forecast_log.json for later
 calibration of model snow against what actually fell.
 
-Usage: msh-forecast [--out forecast.json] [--log forecast_log.json] [--notes forecasters.json]
+Usage: msh-forecast [--mountain ID] [--out forecast.json] [--log forecast_log.json] [--notes forecasters.json]
 Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 """
 # MOVED UNCHANGED from reference/artifact-2026-12-02/tools/forecast.py.txt.
@@ -26,16 +26,30 @@ Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 #      one finished (request_spacing.py), as NOMADS asks.
 #   3. GRIB downloads go to the system temp folder, not a fixed path.
 #   4. The usage line above and the shebang, since it now runs as msh-forecast.
+#   5. Every file is closed after reading or writing (pathlib), so the tests'
+#      strict warnings pass; the bytes written are the same.
+#   6. A period's wind direction is the most common one across the models, a
+#      tie going to the first model in model order. It was taken from a set,
+#      so a tie went whichever way Python's per-process string hashing put
+#      first, and the same data could show S in one run and SSE in the next.
+#   7. Plan 08: the mountain's points, stations, levels, NOMADS boxes, NWS
+#      office and access page come from its config (mountains/<id>.json), and
+#      the clock is passed in, so tests/test_golden.py can pin
+#      forecast.json and the log byte for byte. No formula changed.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
-# later step refactors it under golden-output tests.
+# later step refactors it under the strict checks.
 import argparse, json, math, os, re, tempfile, time, statistics as st, datetime as dt
 import concurrent.futures as cf, urllib.request
+from collections.abc import Callable
+from pathlib import Path
 from zoneinfo import ZoneInfo
 import numpy as np
 import pygrib
 
+from pipeline.mountain import Box, Mountain, Summit
+from pipeline.mountain_read import config_path, read_mountain
 from pipeline.request_spacing import RequestSpacing
-from pipeline.settings import GRIB_FILTER_SPACING_S, GRIB_FILTER_URL_PREFIX, USER_AGENT
+from pipeline.settings import DEFAULT_MOUNTAIN, GRIB_FILTER_SPACING_S, GRIB_FILTER_URL_PREFIX, USER_AGENT
 
 PT = ZoneInfo("America/Los_Angeles")
 UTC = dt.timezone.utc
@@ -43,33 +57,29 @@ UA = {"User-Agent": USER_AGENT}
 GRIB_FILTER_TURNS = RequestSpacing(GRIB_FILTER_URL_PREFIX, GRIB_FILTER_SPACING_S, time.monotonic, time.sleep)
 GRIB_DIR = tempfile.gettempdir()
 
-POINTS = {
-    "summit":    {"lat": 46.1912, "lon": -122.1944, "nws": "PQR/135,132",
-                  "levels_ft": [8363, 6000]},
-    "bivouac":   {"lat": 46.1467, "lon": -122.1817, "nws": None, "levels_ft": [3700]},
-    "marble":    {"lat": 46.1298, "lon": -122.1712, "nws": "PQR/135,129", "levels_ft": [2700]},
-    "lonebutte": {"lat": 46.0443, "lon": -121.8590, "nws": "PQR/143,122", "levels_ft": [3160]},
-}
-# SNOTEL stations (NRCS coordinates and elevations); each gets its own daily snow forecast
-STATION_POINTS = {
-    "jl": (46.14778, -122.15413, 3440),   # June Lake
-    "pc": (46.10242, -121.95555, 2140),   # Pepper Creek
-    "sw": (46.16380, -122.18402, 4440),   # Swift Creek
-    "sm": (46.17950, -121.92661, 3400),   # Spencer Meadow
-    "sl": (46.09497, -121.76345, 4280),   # Surprise Lakes
-    "sc": (46.19325, -122.25393, 3990),   # Sheep Canyon
-}
-for _k, (_la, _lo, _el) in STATION_POINTS.items():
-    POINTS[_k] = {"lat": _la, "lon": _lo, "nws": None, "levels_ft": [_el]}
+
+
+def model_points(mountain: Mountain) -> dict[str, dict[str, object]]:
+    """Every place the models are read at: the config's points, then its SNOTEL stations."""
+    points = {p.key: {"lat": p.lat, "lon": p.lon, "nws": p.nws_grid} for p in mountain.points}
+    for st_ in mountain.stations:
+        points[st_.key] = {"lat": st_.lat, "lon": st_.lon, "nws": None}
+    return points
+
+
 FT = 0.3048
-# Elevation bands shown in the mountain forecast. The base switches with the season:
-# Marble Mountain Sno-Park in winter (road gated there), Climbers Bivouac the rest of the year.
-LEVELS = [
-    {"id": "summit",  "name": "Summit",       "place": "Crater rim",               "point": "summit",  "elev_ft": 8363},
-    {"id": "mid",     "name": "Mid-mountain", "place": "Monitor Ridge",            "point": "summit",  "elev_ft": 6000},
-    {"id": "marble",  "name": "Base",         "place": "Marble Mountain Sno-Park", "point": "marble",  "elev_ft": 2700, "season": "winter"},
-    {"id": "bivouac", "name": "Base",         "place": "Climbers Bivouac",         "point": "bivouac", "elev_ft": 3700, "season": "summer"},
-]
+# Elevation bands shown in the mountain forecast, from the config. The first is
+# the summit. A base level with a season is the one in use in that season.
+def mountain_levels(mountain):
+    levels = []
+    for L in mountain.levels:
+        level = {"id": L.id, "name": L.name, "place": L.place, "point": L.point, "elev_ft": L.elev_ft}
+        if L.season is not None:
+            level["season"] = str(L.season)
+        levels.append(level)
+    return levels
+
+
 SURFACE_WIND_BELOW_FT = 4500   # below this, use 10 m winds (what you feel at a trailhead), not free-air winds
 LAPSE = 0.0065          # K per m, used only to nudge a temperature a short way up or down
 GFS_HOURS = range(0, 145, 3)
@@ -105,7 +115,7 @@ def prefetch(jobs, workers=4):
     """Download (url, path) pairs a few at a time; the NOMADS filters are slow per file, not per hit."""
     def one(job):
         url, path = job
-        open(path, "wb").write(get(url, timeout=120))
+        Path(path).write_bytes(get(url, timeout=120))
     with cf.ThreadPoolExecutor(workers) as ex:
         list(ex.map(one, jobs))
 
@@ -195,8 +205,7 @@ def snow_fraction(t):
 
 
 # ------------------------------------------------------------------ GFS
-def latest_gfs():
-    now = dt.datetime.now(UTC)
+def latest_gfs(now: dt.datetime) -> dt.datetime:
     for back in range(0, 30, 6):
         t = now - dt.timedelta(hours=back)
         cyc = (t.hour // 6) * 6
@@ -207,10 +216,11 @@ def latest_gfs():
     raise RuntimeError("no complete GFS run found")
 
 
-def fetch_gfs(init):
+def fetch_gfs(init: dt.datetime, POINTS: dict[str, dict[str, object]], box: Box) -> dict[str, list[object]]:
     lev = "".join(f"&lev_{p}_mb=on" for p in (500, 600, 650, 700, 750, 800, 850, 900, 925, 950))
     var = "&var_HGT=on&var_TMP=on&var_UGRD=on&var_VGRD=on&var_APCP=on"
-    sub = "&subregion=&toplat=46.5&bottomlat=45.75&leftlon=237.5&rightlon=238.5"
+    # GFS longitudes run 0 to 360 degrees east
+    sub = f"&subregion=&toplat={box.north}&bottomlat={box.south}&leftlon={box.west + 360}&rightlon={box.east + 360}"
     d, c = init.strftime("%Y%m%d"), init.hour
     out = {k: [] for k in POINTS}
     base = {k: 0.0 for k in POINTS}   # precip total at the start of the current 6 h block
@@ -249,8 +259,7 @@ def fetch_gfs(init):
 ECMWF = "https://data.ecmwf.int/forecasts"
 
 
-def latest_ecmwf(model_path, last_step):
-    now = dt.datetime.now(UTC)
+def latest_ecmwf(model_path: str, last_step: int, now: dt.datetime) -> dt.datetime:
     for back in range(0, 36, 6):
         t = now - dt.timedelta(hours=back)
         cyc = (t.hour // 6) * 6
@@ -261,7 +270,7 @@ def latest_ecmwf(model_path, last_step):
     raise RuntimeError(f"no complete {model_path} run found")
 
 
-def fetch_ecmwf_step(model_path, init, step):
+def fetch_ecmwf_step(model_path, init, step, POINTS):
     d, c = init.strftime("%Y%m%d"), init.hour
     stem = f"{ECMWF}/{d}/{c:02d}z/{model_path}/{d}{c:02d}0000-{step}h-oper-fc"
     idx = [json.loads(l) for l in get(stem + ".index").decode().splitlines() if l.strip()]
@@ -283,10 +292,10 @@ def fetch_ecmwf_step(model_path, init, step):
     return step, vals
 
 
-def fetch_ecmwf(model_path, init, hours):
+def fetch_ecmwf(model_path: str, init: dt.datetime, hours: tuple[int, ...] | range, POINTS: dict[str, dict[str, object]]) -> dict[str, list[object]]:
     out = {k: [] for k in POINTS}
     with cf.ThreadPoolExecutor(8) as ex:
-        res = dict(ex.map(lambda s: fetch_ecmwf_step(model_path, init, s), hours))
+        res = dict(ex.map(lambda s: fetch_ecmwf_step(model_path, init, s, POINTS), hours))
     for s in hours:
         for k in POINTS:
             v = res[s][k]
@@ -298,8 +307,7 @@ def fetch_ecmwf(model_path, init, hours):
 
 
 # ------------------------------------------------------------------ HRRR
-def latest_hrrr():
-    now = dt.datetime.now(UTC)
+def latest_hrrr(now: dt.datetime) -> dt.datetime:
     for back in range(0, 30, 6):
         t = now - dt.timedelta(hours=back)
         cyc = (t.hour // 6) * 6
@@ -316,11 +324,11 @@ def hrrr_rotate(u, v, lon):
     return math.cos(a) * u + math.sin(a) * v, -math.sin(a) * u + math.cos(a) * v
 
 
-def fetch_hrrr(init):
+def fetch_hrrr(init: dt.datetime, POINTS: dict[str, dict[str, object]], box: Box) -> dict[str, list[object]]:
     d, c = init.strftime("%Y%m%d"), init.hour
     q = ("lev_700_mb=on&lev_850_mb=on&lev_surface=on&lev_2_m_above_ground=on&lev_10_m_above_ground=on"
          "&var_HGT=on&var_TMP=on&var_UGRD=on&var_VGRD=on&var_APCP=on"
-         "&subregion=&toplat=46.35&bottomlat=45.9&leftlon=-122.45&rightlon=-121.6")
+         f"&subregion=&toplat={box.north}&bottomlat={box.south}&leftlon={box.west}&rightlon={box.east}")
     out = {k: [] for k in POINTS}
     prefetch([(f"https://nomads.ncep.noaa.gov/cgi-bin/filter_hrrr_2d.pl?dir=%2Fhrrr.{d}%2Fconus&file=hrrr.t{c:02d}z.wrfsfcf{fh:02d}.grib2&{q}",
                os.path.join(GRIB_DIR, f"hrrr_{fh:02d}.grb")) for fh in HRRR_HOURS])
@@ -368,7 +376,7 @@ def parse_valid(v):
     return t, max(1, hours)
 
 
-def fetch_nws():
+def fetch_nws(POINTS: dict[str, dict[str, object]]) -> tuple[dict[str, object], dict[str, object]]:
     out, meta = {}, {}
     for k, p in POINTS.items():
         grid = p["nws"]
@@ -499,10 +507,7 @@ def agreement(c):
     return "high" if score == 0 else "medium" if score == 1 else "low"
 
 
-SUN_LAT, SUN_LON = 46.1912, -122.1944
-
-
-def sun_times(day, lat=SUN_LAT, lon=SUN_LON):
+def sun_times(day, lat, lon):
     """Sunrise and sunset (UTC) for a local date; standard -0.833 deg altitude (NOAA / suncalc method)."""
     rad, j1970, j2000, j0 = math.pi / 180, 2440588, 2451545, 0.0009
     noon = dt.datetime.combine(day, dt.time(12), PT).astimezone(UTC)
@@ -521,15 +526,15 @@ def sun_times(day, lat=SUN_LAT, lon=SUN_LON):
     return to_dt(jrise), to_dt(jset)
 
 
-def periods_summit(now_pt, n_days=6):
+def periods_summit(now_pt, summit: Summit, n_days=6):
     """Day = sunrise to sunset, Night = sunset to the next sunrise (unequal lengths, as in reality)."""
     out = []
     day0 = now_pt.date()
     now = now_pt.astimezone(UTC)
     for i in range(n_days + 1):
         d = day0 + dt.timedelta(days=i)
-        rise, sset = sun_times(d)
-        next_rise, _ = sun_times(d + dt.timedelta(days=1))
+        rise, sset = sun_times(d, summit.lat, summit.lon)
+        next_rise, _ = sun_times(d + dt.timedelta(days=1), summit.lat, summit.lon)
         for name, s, e in (("Day", rise, sset), ("Night", sset, next_rise)):
             if e <= now:
                 continue
@@ -609,8 +614,8 @@ def periods_daily(now_pt, n_days=7):
 
 
 # ------------------------------------------------------------------ forecaster text + SNOTEL log
-def fetch_afd():
-    lst = json.loads(get("https://api.weather.gov/products/types/AFD/locations/PQR"))["@graph"]
+def fetch_afd(office):
+    lst = json.loads(get(f"https://api.weather.gov/products/types/AFD/locations/{office}"))["@graph"]
     prod = json.loads(get(f"https://api.weather.gov/products/{lst[0]['id']}"))
     text = prod["productText"]
     disc = text.split(".DISCUSSION...", 1)[-1].split("&&", 1)[0]
@@ -619,20 +624,17 @@ def fetch_afd():
     syn = text.split(".SYNOPSIS...", 1)[-1].split("&&", 1)[0]
     return {"issued": prod["issuanceTime"], "synopsis": " ".join(syn.split()),
             "cascades": keep[:3],
-            "url": "https://forecast.weather.gov/product.php?site=PQR&issuedby=PQR&product=AFD"}
+            "url": f"https://forecast.weather.gov/product.php?site={office}&issuedby={office}&product=AFD"}
 
 
-BIVOUAC_URL = "https://www.fs.usda.gov/r06/giffordpinchot/recreation/trailhead-climbers-bivouac-summer-climbing-route"
-
-
-def fetch_bivouac_access():
-    """Is Climbers Bivouac open? Read the Forest Service site status and current-conditions note.
+def fetch_access(url, clock):
+    """Is the base open (Climbers Bivouac)? Read the Forest Service site status and current-conditions note.
 
     Open = the status badge doesn't say closed AND any gate-closing date in the
     conditions note hasn't passed (the page isn't always updated promptly).
     """
     import html as _html
-    page = get(BIVOUAC_URL, timeout=30).decode("utf-8", "ignore")
+    page = get(url, timeout=30).decode("utf-8", "ignore")
     def text(fragment):
         return _html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fragment))).strip()
     m = re.search(r'status__heading[^>]*>(.*?)</', page, re.S)
@@ -641,7 +643,7 @@ def fetch_bivouac_access():
     c = re.search(r'quick-snapshot.*?Current Conditions</span>\s*<div>(.*?)</div>', page, re.S)
     if c:
         cond = text(c.group(1))[:600] or None
-    today = dt.datetime.now(PT).date()
+    today = clock().astimezone(PT).date()
     closes = None
     if cond:
         g = re.search(r"(?:gate|road)[^.]*?clos\w*\s+(?:on\s+)?(\d{1,2})/(\d{1,2})/(\d{4})", cond, re.I)
@@ -653,16 +655,13 @@ def fetch_bivouac_access():
         gate_shut = bool(closes and 0 <= (today - closes).days < 180)   # ignore a stale note from last winter
         is_open = "closed" not in badge.lower() and not gate_shut
     return {"open": is_open, "badge": badge, "conditions": cond,
-            "closes": closes.isoformat() if closes else None, "url": BIVOUAC_URL,
-            "checked_utc": dt.datetime.now(UTC).replace(microsecond=0).isoformat()}
+            "closes": closes.isoformat() if closes else None, "url": url,
+            "checked_utc": clock().astimezone(UTC).replace(microsecond=0).isoformat()}
 
 
-SNOTEL = {"553:WA:SNTL": "June Lake", "748:WA:SNTL": "Sheep Canyon", "1012:WA:SNTL": "Swift Creek",
-          "1104:WA:SNTL": "Pepper Creek", "776:WA:SNTL": "Spencer Meadow", "804:WA:SNTL": "Surprise Lakes"}
-
-
-def fetch_snotel(days=3):
-    end = dt.date.today(); begin = end - dt.timedelta(days=days)
+def fetch_snotel(stations, today, days=3):
+    SNOTEL = {st_.triplet: st_.name for st_ in stations}
+    end = today; begin = end - dt.timedelta(days=days)
     url = ("https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=" + ",".join(SNOTEL)
            + f"&elements=PREC,SNWD,WTEQ,TMAX,TMIN&duration=DAILY&beginDate={begin}&endDate={end}")
     out = {}
@@ -675,23 +674,23 @@ def fetch_snotel(days=3):
     return out
 
 
-def update_log(path, fc, obs):
+def update_log(path, fc, obs, park_keys):
     try:
-        log = json.load(open(path))
+        log = json.loads(Path(path).read_text())
     except Exception:
         log = {"about": "Daily model forecasts next to SNOTEL observations, for calibrating model snow.",
                "forecasts": {}, "obs": {}}
     issued = fc["generated_utc"][:10]
     log["forecasts"][issued] = {pk: [{"date": d["date"], "models": {m: {"precip_in": v["precip_in"], "snow_in": v["snow_in"]}
                                                                     for m, v in d["models"].items() if v}}
-                                     for d in fc["parks"][pk]["days"][:3]] for pk in ("marble", "lonebutte")}
+                                     for d in fc["parks"][pk]["days"][:3]] for pk in park_keys}
     log["forecasts"][issued]["summit"] = [{"date": p["date"], "period": p["period"],
                                            "models": {m: {"precip_in": v["precip_in"], "snow_in": v["snow_in"]}
                                                       for m, v in p["models"].items() if v}}
                                           for p in fc["mountain"]["levels"][0]["periods"][:6]]
     for d, v in obs.items():
         log["obs"][d] = v
-    json.dump(log, open(path, "w"), separators=(",", ":"))
+    Path(path).write_text(json.dumps(log, separators=(",", ":")))
 
 
 # ------------------------------------------------------------------ main
@@ -702,18 +701,22 @@ def main():
     ap.add_argument("--notes", help="forecasters.json: short human-read summaries (NWAC etc.)")
     ap.add_argument("--cache", help="save downloaded model data here (pickle) for reuse with --from-cache")
     ap.add_argument("--from-cache", action="store_true", help="skip downloading; reuse --cache")
+    ap.add_argument("--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/")
     a = ap.parse_args()
+    mountain = read_mountain(config_path(a.mountain))
+    points = model_points(mountain)
+    clock = lambda: dt.datetime.now(UTC)
     if a.from_cache:
         import pickle
-        runs, raw, nws_meta, errors = pickle.load(open(a.cache, "rb"))
-        return finish(a, runs, raw, nws_meta, errors)
+        runs, raw, nws_meta, errors = pickle.loads(Path(a.cache).read_bytes())
+        return finish(a, mountain, runs, raw, nws_meta, errors, clock)
 
     runs, raw, errors = {}, {}, {}
     jobs = {
-        "gfs":  lambda: (latest_gfs(), None),
-        "ifs":  lambda: (latest_ecmwf("ifs/0p25/oper", 144), None),
-        "aifs": lambda: (latest_ecmwf("aifs-single/0p25/oper", 144), None),
-        "hrrr": lambda: (latest_hrrr(), None),
+        "gfs":  lambda: (latest_gfs(clock()), None),
+        "ifs":  lambda: (latest_ecmwf("ifs/0p25/oper", 144, clock()), None),
+        "aifs": lambda: (latest_ecmwf("aifs-single/0p25/oper", 144, clock()), None),
+        "hrrr": lambda: (latest_hrrr(clock()), None),
     }
     for name, job in jobs.items():
         try:
@@ -721,17 +724,17 @@ def main():
         except Exception as e:
             errors[name] = str(e)
     fetchers = {
-        "gfs":  lambda: fetch_gfs(runs["gfs"]),
-        "ifs":  lambda: fetch_ecmwf("ifs/0p25/oper", runs["ifs"], ECMWF_HOURS),
-        "aifs": lambda: fetch_ecmwf("aifs-single/0p25/oper", runs["aifs"], AIFS_HOURS),
-        "hrrr": lambda: fetch_hrrr(runs["hrrr"]),
+        "gfs":  lambda: fetch_gfs(runs["gfs"], points, mountain.nomads.gfs_box),
+        "ifs":  lambda: fetch_ecmwf("ifs/0p25/oper", runs["ifs"], ECMWF_HOURS, points),
+        "aifs": lambda: fetch_ecmwf("aifs-single/0p25/oper", runs["aifs"], AIFS_HOURS, points),
+        "hrrr": lambda: fetch_hrrr(runs["hrrr"], points, mountain.nomads.hrrr_box),
     }
     import pickle, threading
     lock = threading.Lock()
     partial = {}
     if a.cache:
         try:
-            partial = pickle.load(open(a.cache + ".partial", "rb"))   # models finished by an earlier, interrupted run
+            partial = pickle.loads(Path(a.cache + ".partial").read_bytes())   # models finished by an earlier, interrupted run
         except Exception:
             partial = {}
     def run_one(n):
@@ -742,7 +745,7 @@ def main():
         if a.cache:
             with lock:
                 partial[key] = res
-                pickle.dump(partial, open(a.cache + ".partial", "wb"))
+                Path(a.cache + ".partial").write_bytes(pickle.dumps(partial))
         return res
     with cf.ThreadPoolExecutor(4) as ex:
         futs = {n: ex.submit(run_one, n) for n in fetchers if n in runs}
@@ -752,7 +755,7 @@ def main():
             except Exception as e:
                 errors[n] = str(e)
     try:
-        nws_raw, nws_meta = fetch_nws()
+        nws_raw, nws_meta = fetch_nws(points)
         for k, rows in nws_raw.items():
             for r in rows:
                 r["grid_elev_m"] = nws_meta[k]["elev_ft"] * FT
@@ -761,13 +764,16 @@ def main():
         errors["nws"] = str(e); nws_meta = {}
     if a.cache:
         import pickle
-        pickle.dump((runs, raw, nws_meta, errors), open(a.cache, "wb"))
-    finish(a, runs, raw, nws_meta, errors)
+        Path(a.cache).write_bytes(pickle.dumps((runs, raw, nws_meta, errors)))
+    finish(a, mountain, runs, raw, nws_meta, errors, clock)
 
 
-def finish(a, runs, raw, nws_meta, errors):
-    now = dt.datetime.now(UTC)
+def finish(a: object, mountain: Mountain, runs: object, raw: object, nws_meta: object, errors: object,
+           clock: Callable[[], dt.datetime]) -> None:
+    """a: the paths (out, log, notes); clock: the time now, aware, read where the old code read it."""
+    now = clock().astimezone(UTC)
     now_pt = now.astimezone(PT)
+    summit_point = mountain.levels[0].point
     labels = {"gfs": "GFS (US)", "ifs": "ECMWF (Europe)", "aifs": "ECMWF AI", "hrrr": "HRRR (US, 3 km)", "nws": "NWS forecast"}
 
     def build(point, elev_ft, plist, nws_snow):
@@ -781,7 +787,8 @@ def finish(a, runs, raw, nws_meta, errors):
                  "precip": combine(models, "precip_in"), "snow": combine(models, "snow_in"),
                  "frz": combine(models, "frz_ft")}
             dirs = [v["wind_dir"] for v in models.values() if v.get("wind_dir")]
-            c["wind_dir"] = max(set(dirs), key=dirs.count) if dirs else None
+            # the most common direction; a tie goes to the first model in model order
+            c["wind_dir"] = max(dirs, key=dirs.count) if dirs else None
             out.append({"date": d.isoformat(), "period": name,
                         "start": s.replace(microsecond=0).isoformat(), "end": e.replace(microsecond=0).isoformat(), **c,
                         "agree": agreement(c), "models": models})
@@ -790,7 +797,7 @@ def finish(a, runs, raw, nws_meta, errors):
     def mountain_level(L):
         point = L["point"]
         series = {m: model_point_series(raw[m][point], L["elev_ft"] * FT, m) for m in raw if point in raw[m]}
-        periods = build(point, L["elev_ft"], periods_summit(now_pt), False)
+        periods = build(point, L["elev_ft"], periods_summit(now_pt, mountain.summit), False)
         for p in periods:
             p["type"] = precip_type(p["models"])
         ts = build_timeseries(series, now, labels)
@@ -799,30 +806,32 @@ def finish(a, runs, raw, nws_meta, errors):
         return {**{k: v for k, v in L.items() if k != "point"}, "series": ts, "periods": periods}
 
     fc = {"generated_utc": now.replace(microsecond=0).isoformat(),
-          "runs": {m: t.isoformat() for m, t in runs.items()} | ({"nws": nws_meta.get("summit", {}).get("updated")} if nws_meta else {}),
+          "runs": {m: t.isoformat() for m, t in runs.items()} | ({"nws": nws_meta.get(summit_point, {}).get("updated")} if nws_meta else {}),
           "labels": labels, "errors": errors, "nws": nws_meta,
-          "mountain": {"levels": [mountain_level(L) for L in LEVELS]},
-          "stations": {k: {"elev_ft": el, "days": build(k, el, periods_daily(now_pt), True)}
-                       for k, (_, _, el) in STATION_POINTS.items() if any(k in raw[m] for m in raw)},
-          "parks": {pk: {"elev_ft": POINTS[pk]["levels_ft"][0],
-                         "days": build(pk, POINTS[pk]["levels_ft"][0], periods_daily(now_pt), True)}
-                    for pk in ("marble", "lonebutte")}}
+          "mountain": {"levels": [mountain_level(L) for L in mountain_levels(mountain)]},
+          "stations": {s_.key: {"elev_ft": s_.elev_ft, "days": build(s_.key, s_.elev_ft, periods_daily(now_pt), True)}
+                       for s_ in mountain.stations if any(s_.key in raw[m] for m in raw)},
+          "parks": {pk.key: {"elev_ft": pk.elev_ft,
+                             "days": build(pk.point, pk.elev_ft, periods_daily(now_pt), True)}
+                    for pk in mountain.parks}}
+    if mountain.access is not None:
+        try:
+            fc["access"] = {mountain.access.key: fetch_access(mountain.access.url, clock)}
+        except Exception as e:
+            errors[f"{mountain.access.key}_access"] = str(e)
     try:
-        fc["access"] = {"bivouac": fetch_bivouac_access()}
-    except Exception as e:
-        errors["bivouac_access"] = str(e)
-    try:
-        fc["afd"] = fetch_afd()
+        fc["afd"] = fetch_afd(mountain.nws_office)
     except Exception as e:
         errors["afd"] = str(e)
     if a.notes:
         try:
-            fc["forecasters"] = json.load(open(a.notes))
+            fc["forecasters"] = json.loads(Path(a.notes).read_text())
         except Exception as e:
             errors["notes"] = str(e)
-    json.dump(fc, open(a.out, "w"), separators=(",", ":"))
+    Path(a.out).write_text(json.dumps(fc, separators=(",", ":")))
     try:
-        update_log(a.log, fc, fetch_snotel())
+        update_log(a.log, fc, fetch_snotel(mountain.stations, clock().astimezone().date()),
+                   [pk.key for pk in mountain.parks])
     except Exception as e:
         print("log not updated:", e)
     print("runs:", {m: t.strftime("%d %HZ") for m, t in runs.items()}, "errors:", errors)

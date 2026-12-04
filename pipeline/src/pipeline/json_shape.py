@@ -50,6 +50,19 @@ def as_str(value: object, where: str) -> str:
     return value
 
 
+def as_number(value: object, where: str) -> float:
+    """A JSON number (int or float, never a bool) as a float."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        raise ShapeError(f"{where}: expected a number, got {value!r}")
+    return float(value)
+
+
+def as_int(value: object, where: str) -> int:
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ShapeError(f"{where}: expected a whole number, got {value!r}")
+    return value
+
+
 def field(container: JsonObject, name: str, where: str) -> object:
     if name not in container:
         raise ShapeError(f"{where}: missing {name}")

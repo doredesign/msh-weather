@@ -1,0 +1,195 @@
+{
+  "id": "mt-st-helens",
+  "name": "Mount St. Helens",
+  "summit": { "lat": 46.1912, "lon": -122.1944, "elev_ft": 8363 },
+  "nws_office": "PQR",
+  "nomads": {
+    "gfs_box": { "north": 46.5, "south": 45.75, "west": -122.5, "east": -121.5 },
+    "hrrr_box": { "north": 46.35, "south": 45.9, "west": -122.45, "east": -121.6 }
+  },
+  "points": [
+    { "key": "summit", "lat": 46.1912, "lon": -122.1944, "nws_grid": "PQR/135,132" },
+    { "key": "bivouac", "lat": 46.1467, "lon": -122.1817, "nws_grid": null },
+    { "key": "marble", "lat": 46.1298, "lon": -122.1712, "nws_grid": "PQR/135,129" },
+    { "key": "lonebutte", "lat": 46.0443, "lon": -121.859, "nws_grid": "PQR/143,122" }
+  ],
+  "levels": [
+    {
+      "id": "summit",
+      "name": "Summit",
+      "place": "Crater rim",
+      "point": "summit",
+      "elev_ft": 8363,
+      "season": null
+    },
+    {
+      "id": "mid",
+      "name": "Mid-mountain",
+      "place": "Monitor Ridge",
+      "point": "summit",
+      "elev_ft": 6000,
+      "season": null
+    },
+    {
+      "id": "marble",
+      "name": "Base",
+      "place": "Marble Mountain Sno-Park",
+      "point": "marble",
+      "elev_ft": 2700,
+      "season": "winter"
+    },
+    {
+      "id": "bivouac",
+      "name": "Base",
+      "place": "Climbers Bivouac",
+      "point": "bivouac",
+      "elev_ft": 3700,
+      "season": "summer"
+    }
+  ],
+  "stations": [
+    {
+      "key": "jl",
+      "name": "June Lake",
+      "triplet": "553:WA:SNTL",
+      "lat": 46.14778,
+      "lon": -122.15413,
+      "elev_ft": 3440,
+      "nohrsc_id": "MRBW1"
+    },
+    {
+      "key": "pc",
+      "name": "Pepper Creek",
+      "triplet": "1104:WA:SNTL",
+      "lat": 46.10242,
+      "lon": -121.95555,
+      "elev_ft": 2140,
+      "nohrsc_id": "PPCW1"
+    },
+    {
+      "key": "sw",
+      "name": "Swift Creek",
+      "triplet": "1012:WA:SNTL",
+      "lat": 46.1638,
+      "lon": -122.18402,
+      "elev_ft": 4440,
+      "nohrsc_id": "SWCW1"
+    },
+    {
+      "key": "sm",
+      "name": "Spencer Meadow",
+      "triplet": "776:WA:SNTL",
+      "lat": 46.1795,
+      "lon": -121.92661,
+      "elev_ft": 3400,
+      "nohrsc_id": "SPMW1"
+    },
+    {
+      "key": "sl",
+      "name": "Surprise Lakes",
+      "triplet": "804:WA:SNTL",
+      "lat": 46.09497,
+      "lon": -121.76345,
+      "elev_ft": 4280,
+      "nohrsc_id": "SPLW1"
+    },
+    {
+      "key": "sc",
+      "name": "Sheep Canyon",
+      "triplet": "748:WA:SNTL",
+      "lat": 46.19325,
+      "lon": -122.25393,
+      "elev_ft": 3990,
+      "nohrsc_id": null
+    }
+  ],
+  "parks": [
+    {
+      "key": "marble",
+      "name": "Marble Mountain Sno-Park",
+      "point": "marble",
+      "elev_ft": 2700,
+      "estimate": {
+        "fit": "Least squares against Forest Service sno-park depths printed in The Columbian's weekly Gifford Pinchot snow reports (2013 to 2017), paired with the same day's SNOTEL depths. Leave-one-out mean absolute error.",
+        "parts": [
+          [
+            {
+              "terms": [
+                { "station": "jl", "coefficient": 0.144 },
+                { "station": "pc", "coefficient": 1.546 }
+              ],
+              "intercept": 0,
+              "readings": 20,
+              "loo_error_in": 7.4
+            },
+            {
+              "terms": [{ "station": "jl", "coefficient": 0.56 }],
+              "intercept": -6.1,
+              "readings": 21,
+              "loo_error_in": 12.8
+            }
+          ]
+        ],
+        "outcomes": [
+          { "formulas": [0], "method": "June Lake + Pepper Creek", "typical_error_in": 8 },
+          { "formulas": [1], "method": "June Lake only", "typical_error_in": 13 }
+        ]
+      }
+    },
+    {
+      "key": "lonebutte",
+      "name": "Lone Butte Sno-Park",
+      "point": "lonebutte",
+      "elev_ft": 3160,
+      "estimate": {
+        "fit": "Least squares against Forest Service sno-park depths printed in The Columbian's weekly Gifford Pinchot snow reports (2013 to 2017), paired with the same day's SNOTEL depths. Leave-one-out mean absolute error. The estimate is the mean of the parts that can be worked out.",
+        "parts": [
+          [
+            {
+              "terms": [{ "station": "sm", "coefficient": 0.782 }],
+              "intercept": 0,
+              "readings": 12,
+              "loo_error_in": 7.1
+            }
+          ],
+          [
+            {
+              "terms": [
+                { "station": "sl", "coefficient": 0.353 },
+                { "station": "pc", "coefficient": 0.832 }
+              ],
+              "intercept": 0,
+              "readings": 12,
+              "loo_error_in": 7.0
+            },
+            {
+              "terms": [{ "station": "sl", "coefficient": 0.439 }],
+              "intercept": 0,
+              "readings": 12,
+              "loo_error_in": 8.3
+            }
+          ]
+        ],
+        "outcomes": [
+          {
+            "formulas": [0, 0],
+            "method": "Spencer Meadow + Surprise Lakes + Pepper Creek",
+            "typical_error_in": 7
+          },
+          {
+            "formulas": [0, 1],
+            "method": "Spencer Meadow + Surprise Lakes + Pepper Creek",
+            "typical_error_in": 7
+          },
+          { "formulas": [0, null], "method": "Spencer Meadow only", "typical_error_in": 9 },
+          { "formulas": [null, 0], "method": "Surprise Lakes", "typical_error_in": 9 },
+          { "formulas": [null, 1], "method": "Surprise Lakes", "typical_error_in": 9 }
+        ]
+      }
+    }
+  ],
+  "access": {
+    "key": "bivouac",
+    "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/trailhead-climbers-bivouac-summer-climbing-route"
+  }
+}
