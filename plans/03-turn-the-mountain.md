@@ -1,9 +1,9 @@
 # 03. Turn the mountain: the header's satellite view in 3D, with routes
 
-**Status:** In progress
+**Status:** Done
 **Blocked by:** Nothing for stage A. Stage C needs Peter to apply the three.js dependency patch (ADR-0012).
 **Lands in:** `mockups/turn-the-mountain/` (stage A), `pipeline/` (the grid recentered on the mountain's center; the satellite step writes one more file), `scripts/` (two one-off builds), `public/terrain/`, the Worker's data route, `src/client/`, `src/lib/`, `SiteHeader.astro`, `docs/Data-sources.md`
-**Last touched:** 2026-12-04, stages A and B built, the routes file and the 3D logic in `src/lib/` done (session 2026-12-04-02); stage C waits on Peter installing three.js.
+**Last touched:** 2026-12-04, done (session 2026-12-04-02). The two should items (a "seen from" label, naming a line on tap) were not built.
 
 ## Problem and approach
 
@@ -46,7 +46,7 @@ The approach in one line: the browser draws the elevation grid as a mesh with th
 - [x] Find the mountain's center by the circle fit, with its test, and show Peter a top-down map with the summit, the lava dome and the fitted center marked. Proved by scripts/test_msh_terrain.py; map in mockups/turn-the-mountain/1-center.html. Center 46.19682, -122.18895: 753 m NE of the summit point, 243 m south of the GNIS "Lava Dome" point.
 - [x] Build `mockups/turn-the-mountain/` from stage A's `map.png` and a heightmap from `scripts/msh-terrain.py`: circling the fitted center, the edge fade and the blur side by side, the turn, tilt and zoom limits, and the gestures (two finger tilt on phones included), at phone, iPad and desktop widths. Proved by 17 gesture checks in headless Chrome (touch through CDP), mockups/turn-the-mountain/2-fade-and-blur.html.
 - [x] 3 to 5 layouts for where the zoom, reset and routes controls sit, linked from one `index.html` table. Four, pages 3 to 6 of mockups/turn-the-mountain/index.html.
-- [ ] Peter tries it on his phone (served on the local network), for two things: does a vertical swipe on the mountain scroll the page every time, and does two finger tilt work without getting in the way. Then he picks the framing, fade or blur, and a layout.
+- [x] Peter tries it on his phone (served on the local network), for two things: does a vertical swipe on the mountain scroll the page every time, and does two finger tilt work without getting in the way. Then he picks the framing, fade or blur, and a layout. Done 2026-12-04 on the real page: a vertical swipe always scrolls the page, and two finger tilt helps (kept).
 
 **B. The files (must)**
 
@@ -57,10 +57,10 @@ The approach in one line: the browser draws the elevation grid as a mesh with th
 
 **C. The 3D view on the page (must)**
 
-- [ ] Peter applies the three.js dependency patch (`/Users/peter/personal/msh-weather-three.patch`, three and @types/three 0.187.0, written outside the repo since `package.json` is a gate file) and runs `npm install`.
-- [ ] The view in the header: loads after the data, cross-fades from the still, falls back to the still on any failure. The camera limits, the zoom limit from the photo's detail, and the compass words are pure functions in `src/lib/` with unit tests.
-- [ ] Browser tests: a sideways drag turns the mountain; a vertical touch swipe on it scrolls the page and does not turn it; the wheel scrolls the page; Ctrl and wheel zooms, and never past the opening view; reset returns to the opening view; with WebGL off, the still shows with its date line and credit.
-- [ ] Screenshots at phone, iPad and desktop widths, checked, and the bundle size measured and reported.
+- [x] Peter applies the three.js dependency patch (`/Users/peter/personal/msh-weather-three.patch`, three and @types/three 0.187.0, written outside the repo since `package.json` is a gate file) and runs `npm install`.
+- [x] The view in the header: loads after the data, cross-fades from the still, falls back to the still on any failure. The camera limits, the zoom limit from the photo's detail, and the compass words are pure functions in `src/lib/` with unit tests. Done: `src/client/mountain3d*.ts`, `MountainControls.astro`; the logic in `src/lib/mountain3d.ts` and `terrainFiles.ts` with 19 unit tests.
+- [x] Browser tests: a sideways drag turns the mountain; a vertical touch swipe on it scrolls the page and does not turn it; the wheel scrolls the page; Ctrl and wheel zooms, and never past the opening view; reset returns to the opening view; with WebGL off, the still shows with its date line and credit. Done in `e2e/page.spec.ts` ("the 3D satellite view", "without WebGL"); the touch swipe runs on the phone width in Chrome, the wheel and mouse tests on iPad and desktop.
+- [x] Screenshots at phone, iPad and desktop widths, checked, and the bundle size measured and reported. Checked 2026-12-04. The 3D chunk is 544 KB, 135 KB compressed, loaded only after the page's data has drawn; the page's own script is unchanged in size.
 
 **D. Routes and trails (must, after C)**
 
@@ -88,7 +88,7 @@ How much of each Forest Service line lies inside the circle (8,970 m around the 
 | Mostly off the map: road 81 (32%), road 99 (9%), road 8312 (27%), Fossil 242 (48%), Cinnamon 204 (34%), Ape Cave 239 (32%), Harry's Ridge 1E (50%), Boundary Trail 1 (4%) |                     |            | no        |
 
 - [x] The routes build script and its checked file, with a test of its shape. Done: `scripts/msh-routes.py` writes `public/terrain/routes.json` (73 KB, 15 routes); `src/lib/mountain3d.test.ts` checks its shape, that every point is inside the circle and on the ground, and that each climbing route ends at its top.
-- [ ] The routes switch and legend, and the credit line. Browser tests: each layer shows and hides; routes are off when the page opens.
+- [x] The routes switch and legend, and the credit line. Browser tests: each layer shows and hides; routes are off when the page opens.
 
 **Should**
 
@@ -97,10 +97,10 @@ How much of each Forest Service line lies inside the circle (8,970 m around the 
 
 ## Done when
 
-- [ ] On a phone, a vertical swipe on the mountain scrolls the page every time, and a sideways drag turns it (Peter's check on his own phone, plus the browser test).
-- [ ] The mountain turns all the way round, zooms in to the photo's limit and never out past the opening view, and the edge of the ground never shows as a hard line.
-- [ ] Routes show and hide by layer, credited.
-- [ ] The still stays as the fallback, and `npm run verify`, `npx playwright test` and the pipeline checks pass.
+- [x] On a phone, a vertical swipe on the mountain scrolls the page every time, and a sideways drag turns it (Peter's check on his own phone, plus the browser test).
+- [x] The mountain turns all the way round, zooms in to the photo's limit and never out past the opening view, and the edge of the ground never shows as a hard line.
+- [x] Routes show and hide by layer, credited.
+- [x] The still stays as the fallback, and `npm run verify`, `npx playwright test` and the pipeline checks pass.
 
 ## Left out on purpose
 
@@ -122,3 +122,5 @@ How much of each Forest Service line lies inside the circle (8,970 m around the 
 - 2026-12-04: Peter: show every line for now, there are few. Both climbing routes now show all year (the Winter and Climbing switch no longer swaps them), and the prototype draws every Forest Service line in the stage D table that is mostly inside the circle, with a new white "Ski and snowmobile trails" layer (Swift Creek's own ski line left out, since it lies on Trail 244). Peter's GPX lines are on the way.
 - 2026-12-04: Peter trimmed the lines: climbing routes, Loowit, Blue Lake, Sheep Canyon, Butte Camp from Red Rock Pass, June Lake, Ape Canyon, and the roads (83, 830, 8123); the ski and snowmobile layer is gone. Lines are the color alone, no dark outline. Monitor Ridge ran past the rim into the crater: a climbing route now ends at its highest point. Red Rock Pass is a trailhead, not a trail: the Toutle Trail's 1.7 km from it to the foot of Butte Camp stands in. Peter's own lines (`peter-routes.geojson`, his GeoJSON): the Worm Flows from about 3,800 ft to about 7,640 ft, where it meets Monitor Ridge, and the West Fork snowmobile trail (in Other trails); recorded in `docs/Data-sources.md`.
 - 2026-12-04: Peter: finish plan 03; routes off when the page opens. Stage B done (a background agent): `MOUNTAIN_CENTER` in `satellite_settings.py`, grid, still circle and pass search centered on it, the top-down photo in two widths published and served, the heightmap in `public/terrain/`. Built `scripts/msh-routes.py` and `public/terrain/routes.json`, and the 3D view's logic as pure functions (`src/lib/mountain3d.ts`, `src/lib/terrainFiles.ts`, settings in `MOUNTAIN_3D`). Noticed, not changed: passes whose share rounds to 0.0 still widen the date line's range.
+- 2026-12-04: Stage C built after Peter installed three.js: the 3D view in the header, the sky bar (`MountainControls.astro`), routes off at open, color-only lines, the still as fallback. Browser tests for turning, swiping, the wheel, zoom limits, reset, route layers and no WebGL. Left for Peter: the phone test. Not done (should): the "seen from" label and naming a line on tap.
+- 2026-12-04: Peter's phone test: a vertical swipe on the mountain always scrolls the page; two finger tilt helps (kept, no switch). The sky bar covered most of the mountain on a phone, so below Tailwind's `sm` width it now sits on the photo's faded foot at the right, in the page's colors, with the caption moved down once the 3D view is ready; a browser test holds it there. Plan done.

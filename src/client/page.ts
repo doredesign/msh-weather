@@ -11,6 +11,7 @@ import { drawMeteogram, drawPeak, renderPeriodTable } from "./chartView";
 import { byId, whenWidthChanges } from "./dom";
 import { renderHeader, renderLoadError, wireModeSwitch } from "./headerView";
 import { applyOrder, fitLastSection, renderMenus, spy, wireMoreSheet } from "./menus";
+import { startMountain3d } from "./mountain3dStart";
 import {
   currentLevel,
   renderBaseLine,
@@ -174,6 +175,15 @@ function start(page: PageData): void {
 if (isLoneButteHash(location.hash)) {
   location.replace(`${import.meta.env.BASE_URL}${LONE_BUTTE_PATH}`);
 } else {
-  loadSatelliteView(import.meta.env.BASE_URL, new Date());
-  loadPageData().then(start).catch(renderLoadError);
+  const satellite = loadSatelliteView(import.meta.env.BASE_URL, new Date());
+  const pageDrawn = loadPageData().then(start);
+  pageDrawn.catch(renderLoadError);
+  // The 3D view loads after the page's data has drawn, so it never holds it up.
+  Promise.all([satellite, pageDrawn])
+    .then(([summary]) => {
+      startMountain3d(import.meta.env.BASE_URL, summary);
+    })
+    .catch(() => {
+      // The page's own failure is shown by renderLoadError; the still stays.
+    });
 }

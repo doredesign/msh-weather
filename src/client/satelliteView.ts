@@ -41,16 +41,27 @@ async function fetchSummary(baseUrl: string): Promise<SatelliteSummary | null> {
   return toSatelliteSummary(body);
 }
 
-async function describeSatelliteView(baseUrl: string, now: Date): Promise<void> {
+async function describeSatelliteView(baseUrl: string, now: Date): Promise<SatelliteSummary | null> {
   const summary = await fetchSummary(baseUrl);
-  if (summary === null) return;
+  if (summary === null) return null;
   const staleNote = satelliteStaleNote(summary, now);
   const dateLine = satelliteDateLine(summary);
   byId("satellite-dates").textContent = staleNote === null ? dateLine : `${dateLine} ${staleNote}`;
   byId("satellite-credit").textContent = satelliteCredit(summary);
+  return summary;
 }
 
-export function loadSatelliteView(baseUrl: string, now: Date): void {
+// Resolves to the checked satellite.json, for the 3D view, or to null when
+// there is none or it fails its check (reported).
+export async function loadSatelliteView(
+  baseUrl: string,
+  now: Date,
+): Promise<SatelliteSummary | null> {
   watchForMissingImage();
-  describeSatelliteView(baseUrl, now).catch(reportError);
+  try {
+    return await describeSatelliteView(baseUrl, now);
+  } catch (error) {
+    reportError(error);
+    return null;
+  }
 }

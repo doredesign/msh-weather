@@ -27,6 +27,8 @@ const SATELLITE_FILES = [
   { file: SATELLITE_MAP_FILE.SMALL, contentType: "image/webp" },
 ] as const;
 const NOT_FOUND = 404;
+// Tailwind's sm breakpoint (40rem): below it, the header is laid out for phones.
+const PHONE_WIDEST_PX = 640;
 
 // The parts of forecast.json the windy-day test changes.
 interface WindyForecast {
@@ -471,5 +473,160 @@ test.describe("Lone Butte's page", () => {
 
   test("has no horizontal overflow", async ({ page }) => {
     expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
+  });
+});
+
+// Holds plan 03's 3D satellite view: once the page's data has drawn, it fades
+// in over the still from the same side; a sideways drag turns it, a vertical
+// swipe still scrolls the page, the wheel scrolls the page and only Ctrl with
+// it zooms (never out past the opening view), and the routes start off.
+test.describe("the 3D satellite view", () => {
+  const mountain = (page: Page) => page.locator("#mountain-3d");
+  const ready = async (page: Page): Promise<void> => {
+    await expect(mountain(page)).toHaveAttribute("data-state", "ready", { timeout: 15_000 });
+  };
+  const heading = async (page: Page): Promise<number> =>
+    Number(await mountain(page).getAttribute("data-heading"));
+  const zoom = async (page: Page): Promise<number> =>
+    Number(await mountain(page).getAttribute("data-zoom"));
+  const canvasMiddle = async (page: Page): Promise<{ x: number; y: number }> => {
+    const box = await mountain(page).locator("canvas").boundingBox();
+    if (box === null) throw new Error("the 3D view has no canvas");
+    return { x: box.x + box.width / 2, y: box.y + box.height * 0.6 };
+  };
+
+  test("fades in over the still from the same side, with the routes off", async ({ page }) => {
+    await ready(page);
+    await expect(mountain(page)).toHaveAttribute("data-from", "south-southeast");
+    await expect(mountain(page)).not.toHaveClass(/opacity-0/);
+    await expect(page.locator("#satellite-image")).toHaveClass(/opacity-0/);
+    await page.getByRole("button", { name: "Routes" }).click();
+    for (const box of await page.locator("#routes-panel input").all()) {
+      await expect(box).not.toBeChecked();
+    }
+    await expect(page.locator("#routes-credit")).toBeHidden();
+  });
+
+  test("a sideways mouse drag turns it, and back to the start returns", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "phones turn it by touch");
+    await ready(page);
+    const start = await heading(page);
+    const { x, y } = await canvasMiddle(page);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 150, y, { steps: 10 });
+    await page.mouse.up();
+    await expect.poll(() => heading(page)).not.toBeCloseTo(start, 0);
+    await page.getByRole("button", { name: "Back to the start view" }).click();
+    await expect.poll(() => heading(page)).toBeCloseTo(start, 0);
+  });
+
+  test("on a phone a vertical swipe scrolls the page, and a sideways one turns it", async ({
+    page,
+    browserName,
+    isMobile,
+  }) => {
+    test.skip(!isMobile || browserName !== "chromium", "touch is sent through Chrome's own input");
+    await ready(page);
+    const start = await heading(page);
+    const { x, y } = await canvasMiddle(page);
+    const touch = await page.context().newCDPSession(page);
+    const swipe = async (dx: number, dy: number): Promise<void> => {
+      await touch.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+      for (let step = 1; step <= 10; step++) {
+        const at = { x: x + (dx * step) / 10, y: y + (dy * step) / 10 };
+        await touch.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [at] });
+      }
+      await touch.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    // Sideways first, at the top of the page: it turns the mountain.
+    await swipe(-150, 0);
+    await expect.poll(() => heading(page)).not.toBeCloseTo(start, 0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    // Then up: the page scrolls, and the mountain does not turn.
+    const turned = await heading(page);
+    await swipe(0, -250);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+    expect(await heading(page)).toBeCloseTo(turned, 1);
+  });
+
+  test("the wheel scrolls the page; Ctrl and the wheel zoom in, never out past the start", async ({
+    page,
+    isMobile,
+  }) => {
+    test.skip(isMobile, "phones have no wheel");
+    await ready(page);
+    const { x, y } = await canvasMiddle(page);
+    await page.mouse.move(x, y);
+    await page.mouse.wheel(0, 300);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+    expect(await zoom(page)).toBe(1);
+    await page.evaluate(() => {
+      window.scrollTo({ top: 0, behavior: "instant" });
+    });
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+    await page.mouse.move(x, y);
+    await page.keyboard.down("Control");
+    await page.mouse.wheel(0, -200);
+    await expect.poll(() => zoom(page)).toBeGreaterThan(1.05);
+    for (let turn = 0; turn < 10; turn++) await page.mouse.wheel(0, 400);
+    await page.keyboard.up("Control");
+    await expect.poll(() => zoom(page)).toBe(1);
+  });
+
+  // Peter, 2026-12-04: in the sky on a phone, the controls covered most of the
+  // mountain. On phones they sit on the photo's faded foot, below the mountain,
+  // with the caption moved down clear of them.
+  test("on a phone the controls sit below the mountain, clear of the caption", async ({ page }) => {
+    const width = page.viewportSize()?.width ?? 0;
+    test.skip(width >= PHONE_WIDEST_PX, "wider screens keep them in the sky");
+    await ready(page);
+    const slot = await page.locator("#satellite-slot").boundingBox();
+    const controls = await page.locator("#mountain-controls").boundingBox();
+    const caption = await page.locator("#satellite-dates").boundingBox();
+    if (slot === null || controls === null || caption === null) throw new Error("not laid out");
+    expect(controls.y).toBeGreaterThan(slot.y + slot.height * 0.6);
+    expect(controls.y + controls.height).toBeLessThanOrEqual(caption.y);
+  });
+
+  test("each route layer shows and hides, credited", async ({ page }) => {
+    await ready(page);
+    const before = await mountain(page).screenshot();
+    await page.getByRole("button", { name: "Routes" }).click();
+    await page.getByRole("checkbox", { name: /Loowit Trail/ }).check();
+    await expect(mountain(page)).toHaveAttribute("data-layers", "loowit");
+    await expect(page.locator("#routes-credit")).toHaveText(
+      "Most trails and roads: U.S. Forest Service.",
+    );
+    await expect.poll(async () => (await mountain(page).screenshot()).equals(before)).toBe(false);
+    await page.getByRole("checkbox", { name: /Loowit Trail/ }).uncheck();
+    await expect(mountain(page)).toHaveAttribute("data-layers", "");
+    await expect(page.locator("#routes-credit")).toBeHidden();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#routes-panel")).toBeHidden();
+  });
+});
+
+// Without WebGL the still stays, with its dates and credit, and no controls.
+test.describe("without WebGL", () => {
+  test("the header keeps the still with its date line and credit", async ({ page }) => {
+    await page.addInitScript(() => {
+      const proto = HTMLCanvasElement.prototype;
+      const original: unknown = Reflect.get(proto, "getContext");
+      Reflect.set(proto, "getContext", function (this: HTMLCanvasElement, ...args: unknown[]) {
+        if (String(args[0]).startsWith("webgl")) return null;
+        return Reflect.apply(original as (...rest: unknown[]) => unknown, this, args);
+      });
+    });
+    await page.goto("/");
+    const header = page.getByRole("banner");
+    await expect(header).toContainText("Mostly from the satellite pass on Dec 2.");
+    await expect(header.getByRole("img", { name: /latest clear satellite passes/ })).toBeVisible();
+    await expect(page.locator("#satellite-image")).not.toHaveClass(/opacity-0/);
+    await expect(page.locator("#mountain-controls")).toBeHidden();
+    await expect(page.locator("#mountain-3d canvas")).toHaveCount(0);
   });
 });

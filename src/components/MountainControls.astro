@@ -1,0 +1,147 @@
+---
+// The 3D satellite view's sky bar (plan 03, Peter's pick: layout 4 of
+// mockups/turn-the-mountain/): Routes, zoom in, zoom out and back to the start
+// in one pill at the top right of the mountain. On phones, where that covered
+// most of the mountain (Peter, 2026-12-04), it sits instead on the photo's
+// faded foot at the right, in the page's colors, and the caption below moves
+// down to make room (SiteHeader.astro). Hidden until the 3D view has
+// started (src/client/mountain3dStart.ts). Routes opens the list of layers,
+// all off when the page opens. Each swatch's color is the line's color.
+import { ROUTE_LAYER, type RouteLayer } from "../lib/settings";
+
+interface LayerText {
+  layer: RouteLayer;
+  name: string;
+  note: string;
+  swatch: string;
+}
+
+const LAYERS: LayerText[] = [
+  {
+    layer: ROUTE_LAYER.CLIMBING,
+    name: "Climbing routes",
+    note: "Monitor Ridge, and the Worm Flows from Marble Mountain",
+    swatch: "bg-rose",
+  },
+  {
+    layer: ROUTE_LAYER.LOOWIT,
+    name: "Loowit Trail",
+    note: "Round the mountain",
+    swatch: "bg-cyan",
+  },
+  {
+    layer: ROUTE_LAYER.ROADS,
+    name: "Roads",
+    note: "Forest roads 83, 830 and 8123",
+    swatch: "bg-sun",
+  },
+  {
+    layer: ROUTE_LAYER.TRAILS,
+    name: "Other trails",
+    note: "Ape Canyon, Blue Lake, Butte Camp from Red Rock Pass, June Lake, Sheep Canyon, and the West Fork snowmobile trail",
+    swatch: "bg-precip-mix",
+  },
+];
+
+const ICON_BUTTON =
+  "grid size-9 place-items-center rounded-full text-ink-soft hover:bg-ice hover:text-ink sm:text-white/85 sm:hover:bg-white/15 sm:hover:text-white sm:focus-visible:outline-white";
+---
+
+<div
+  id="mountain-controls"
+  hidden
+  class="absolute right-3 bottom-1 z-20 sm:top-2 sm:right-8 sm:bottom-auto"
+>
+  <div class="flex items-center rounded-full bg-sheet/95 p-1 text-sm shadow-sm ring-1 ring-line sm:bg-night/50 sm:shadow-none sm:ring-white/20 sm:backdrop-blur-sm">
+    <button
+      type="button"
+      id="routes-button"
+      aria-expanded="false"
+      aria-controls="routes-panel"
+      class="inline-flex h-9 items-center gap-2 rounded-full px-3.5 text-ink-soft hover:text-ink aria-expanded:bg-ink aria-expanded:text-sheet sm:text-white/85 sm:hover:text-white sm:focus-visible:outline-white sm:aria-expanded:bg-white sm:aria-expanded:text-night"
+    >
+      <svg viewBox="0 0 20 20" class="size-5" aria-hidden="true">
+        <path
+          d="M5 16.5c3-1 1.5-4.5 4.5-5.5s4-3 2.5-6"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-dasharray="0.1 3.2"
+          fill="none"
+        ></path>
+        <circle cx="5" cy="16.5" r="1.8" fill="currentColor"></circle>
+        <circle cx="12" cy="4.5" r="1.8" fill="currentColor"></circle>
+      </svg>
+      <span>Routes</span>
+    </button>
+    <span class="mx-1 h-5 w-px bg-line sm:bg-white/20" aria-hidden="true"></span>
+    <button type="button" id="zoom-in" class={ICON_BUTTON} aria-label="Zoom in" title="Zoom in">
+      <svg viewBox="0 0 20 20" class="size-5" aria-hidden="true">
+        <path
+          d="M10 4v12M4 10h12"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          fill="none"
+        ></path>
+      </svg>
+    </button>
+    <button type="button" id="zoom-out" class={ICON_BUTTON} aria-label="Zoom out" title="Zoom out">
+      <svg viewBox="0 0 20 20" class="size-5" aria-hidden="true">
+        <path
+          d="M4 10h12"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          fill="none"
+        ></path>
+      </svg>
+    </button>
+    <button
+      type="button"
+      id="view-reset"
+      class={ICON_BUTTON}
+      aria-label="Back to the start view"
+      title="Back to the start view"
+    >
+      <svg viewBox="0 0 20 20" class="size-5" aria-hidden="true">
+        <path
+          d="M4.5 8.5a6 6 0 1 1 .8 5.2M4.5 3.8v4.7h4.7"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          fill="none"
+        ></path>
+      </svg>
+    </button>
+  </div>
+  <div
+    id="routes-panel"
+    hidden
+    class="absolute top-full right-0 z-20 mt-2 w-72 max-w-[calc(100vw-1.5rem)] rounded-xl bg-sheet p-4 text-ink shadow-lg ring-1 ring-line"
+  >
+    <p class="font-display text-sm font-bold">Show on the mountain</p>
+    <ul class="mt-2 space-y-1">
+      {LAYERS.map(({ layer, name, note, swatch }) => (
+        <li>
+          <label class="flex cursor-pointer items-start gap-3 rounded-lg px-1 py-1.5 hover:bg-ice">
+            <input
+              type="checkbox"
+              data-layer={layer}
+              class="mt-1 size-4 shrink-0 accent-cyan-dim"
+            />
+            <span
+              data-route-swatch={layer}
+              class={`mt-1.5 h-1.5 w-6 shrink-0 rounded-full ${swatch}`}
+            />
+            <span>
+              <span class="block text-sm font-medium">{name}</span>
+              <span class="block text-xs text-mute">{note}</span>
+            </span>
+          </label>
+        </li>
+      ))}
+    </ul>
+  </div>
+</div>

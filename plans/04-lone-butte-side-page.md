@@ -1,9 +1,9 @@
 # 04. Lone Butte on a page of its own
 
-**Status:** In progress
+**Status:** Done
 **Blocked by:** Nothing.
 **Lands in:** `src/pages/` (a new page), `src/components/`, `src/client/`, `src/lib/` (settings, season view, page text), `e2e/`
-**Last touched:** 2026-12-04, built (session 2026-12-04-02); waiting on Peter's look at the screenshots.
+**Last touched:** 2026-12-04, done: Peter looked at the page and approved it (session 2026-12-04-02).
 
 ## Problem and approach
 
@@ -42,13 +42,13 @@ Options weighed:
 - [x] `#lone-butte` on the main page goes to `/lone-butte`. Proved by e2e/page.spec.ts, "the old #lone-butte link opens Lone Butte's page".
 - [x] The two links (header top line, snow depth heading). Proved by e2e/page.spec.ts, "links to Lone Butte's page from the first screen".
 - [x] Unit tests for the page text that changes (the sno-park line, the readouts). Browser tests: the main page names no Lone Butte number and has no sno-park switch; `/lone-butte` shows its estimate, 7-day, chart and reports; the old `#lone-butte` link lands on it. Proved by src/lib/pageText.test.ts, src/lib/seasonView.test.ts and e2e/page.spec.ts.
-- [ ] Screenshots of both pages at phone, iPad and desktop widths, shown to Peter before the browser tests are final.
+- [x] Screenshots of both pages at phone, iPad and desktop widths, shown to Peter before the browser tests are final.
 
 ## Done when
 
-- [ ] The main page is about Mount St. Helens and Marble Mountain only, with a small link to Lone Butte on its first screen.
-- [ ] `/lone-butte` shows everything the old page showed for Lone Butte, from the same data.
-- [ ] `npm run verify` and `npx playwright test` pass.
+- [x] The main page is about Mount St. Helens and Marble Mountain only, with a small link to Lone Butte on its first screen.
+- [x] `/lone-butte` shows everything the old page showed for Lone Butte, from the same data.
+- [x] `npm run verify` and `npx playwright test` pass.
 
 ## Left out on purpose
 
@@ -62,3 +62,4 @@ Options weighed:
 - 2026-12-04: Peter approved the own page, and wants the link reachable without much scrolling: moved from the footer to the header's top line.
 - 2026-12-04: Q-0007 answered: the second readout changes with conditions (plan 05); new snow coming fills it until then.
 - 2026-12-04: Built. Lone Butte's page reuses the 7-day, snow depth, reports and More sections with the sno-park fixed (`parkPage.ts`, `ParkHeader.astro`); the main page lost its sno-park switches; `MoreSection` shows each page's own estimate method and links; the old `#lone-butte` link forwards. `npm run verify` and all 71 browser tests pass. Screenshots taken at three widths; the last task waits on Peter's look.
+- 2026-12-04: Peter looked at the Lone Butte page on the local site: "lone butte page is fine." Done.

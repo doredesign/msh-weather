@@ -12,10 +12,16 @@
 // from and its credit under it, and shows the drawing only when no view has
 // been published (src/client/satelliteView.ts). The pipeline keeps only a few
 // rows of sky above the summit, so the gap above it is set here.
+// Once the page's data has drawn, the 3D view (plan 03) fades in over the
+// still in #mountain-3d, which reaches HEADROOM (MOUNTAIN_3D, 60%) above the
+// still's box so the turned mountain has sky; the text above it stays on top
+// and lets drags through to it except on its links, buttons and words.
+import MountainControls from "./MountainControls.astro";
 import { MODE_LABEL, MODES } from "../lib/seasonView";
 import { dataUrl } from "../lib/pageText";
 import {
   LONE_BUTTE_PATH,
+  ROUTES_CREDIT,
   SATELLITE_ALT,
   SATELLITE_CREDIT,
   SATELLITE_IMAGE_FILE,
@@ -27,7 +33,7 @@ const PILL =
 ---
 
 <header class="relative bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] text-white">
-  <div class="mx-auto max-w-[78rem] px-5 sm:px-8">
+  <div class="pointer-events-none relative z-10 mx-auto max-w-[78rem] px-5 sm:px-8 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_p]:pointer-events-auto">
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-5">
       <h1 class="font-display text-lg font-extrabold tracking-tight">
         Mount St. Helens <span class="font-medium text-white/75">snow and weather</span>
@@ -70,23 +76,32 @@ const PILL =
       <path fill="var(--color-snow)" d={SKYLINE.path}></path>
     </svg>
   </div>
-  <figure id="satellite">
-    <div class="relative mt-6 sm:mt-5">
+  <figure id="satellite" class="group">
+    <div class="relative mt-6 sm:mt-5" id="satellite-slot">
       <!-- The render's ragged lower edge is transparent. The forest's dark sits behind it, so the edge reads as more forest and the fade below turns it all to the page's color evenly; the page's white here showed as hill shapes. -->
       <div class="absolute inset-x-0 top-[66%] bottom-0 bg-ground"></div>
+      <div
+        id="mountain-3d"
+        class="absolute inset-x-0 bottom-0 h-[160%] opacity-0 transition-opacity [mask-image:linear-gradient(to_bottom,transparent,black_22%)] motion-reduce:transition-none"
+      ></div>
       <img
         id="satellite-image"
         src={dataUrl(import.meta.env.BASE_URL, SATELLITE_IMAGE_FILE)}
         alt={SATELLITE_ALT}
-        class="relative block h-auto min-h-[9rem] w-full object-cover object-bottom"
+        class="pointer-events-none relative block h-auto min-h-[9rem] w-full object-cover object-bottom transition-opacity motion-reduce:transition-none"
       />
       <div class="pointer-events-none absolute inset-x-0 bottom-0 h-[48%] bg-[linear-gradient(to_bottom,transparent,var(--color-snow)_52%)]"></div>
+      <MountainControls />
     </div>
     <figcaption class="relative -mt-5 bg-snow lg:-mt-8">
-      <div class="mx-auto max-w-[78rem] px-5 pt-1 text-mute sm:px-8">
+      <!-- On phones the 3D view's controls sit over this caption's top right once the view is ready (MountainControls.astro), so the words move down below them. -->
+      <div class="mx-auto max-w-[78rem] px-5 pt-1 text-mute group-data-[mountain3d=ready]:max-sm:pt-8 sm:px-8">
         <p class="text-sm leading-snug" id="satellite-dates"></p>
         <p class="mt-0.5 text-xs leading-snug" id="satellite-credit">
           {SATELLITE_CREDIT.LEAD}. {SATELLITE_CREDIT.TERRAIN}
+        </p>
+        <p class="mt-0.5 text-xs leading-snug" id="routes-credit" hidden>
+          {ROUTES_CREDIT}
         </p>
       </div>
     </figcaption>
