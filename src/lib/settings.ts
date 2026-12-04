@@ -22,6 +22,23 @@ export const DATA_FILE = {
 export type DataFile = (typeof DATA_FILE)[keyof typeof DATA_FILE];
 // The mountain rendered from recent satellite passes, beside the data.
 export const SATELLITE_IMAGE_FILE = "satellite.webp";
+// satellite.json's field names, as the pipeline writes them (SatelliteField).
+export const SATELLITE_FIELD = {
+  MADE_UTC: "made_utc",
+  IMAGE: "image",
+  WIDTH: "width",
+  HEIGHT: "height",
+  DAYS_BACK: "days_back",
+  PASSES: "passes",
+  DATE: "date",
+  SHARE: "share",
+  NEVER_CLEAR_SHARE: "never_clear_share",
+} as const;
+// The satellite view's date line: a pass with at least this share of the
+// ground in view is "mostly" the view, and a share under MINOR goes unmentioned.
+export const SATELLITE_SHARE = { MOST: 0.5, MINOR: 0.03 } as const;
+export const SATELLITE_ALT =
+  "Mount St. Helens from the south-southeast, as the latest clear satellite passes show it";
 
 // The data is a day old, and says so, after this many hours.
 export const STALE_AFTER_HOURS = 30;
@@ -235,7 +252,7 @@ export const OTHER_SOURCES: readonly SourceLink[] = [
 // Credits, worded as docs/Data-sources.md requires.
 // ---------------------------------------------------------------------------
 export const FOOTER_CREDIT =
-  "Data: NOAA and the National Weather Service (GFS, HRRR, api.weather.gov, NOHRSC), USDA NRCS SNOTEL, USDA Forest Service, ECMWF; mountain profile: U.S. Geological Survey 3DEP. Not affiliated with or endorsed by any of them. Not an official forecast.";
+  "Data: NOAA and the National Weather Service (GFS, HRRR, api.weather.gov, NOHRSC), USDA NRCS SNOTEL, USDA Forest Service, ECMWF; mountain profile: U.S. Geological Survey 3DEP; satellite view: Copernicus Sentinel-2. Not affiliated with or endorsed by any of them. Not an official forecast.";
 export const AI_SUMMARY_LABEL = "Summary written by AI; check the source.";
 export const ECMWF_CREDIT = {
   LEAD: "This service is based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). Source ",
@@ -246,4 +263,10 @@ export const ECMWF_CREDIT = {
 } as const;
 export const CALIBRATION_CREDIT =
   "Calibrated against Forest Service sno-park depths printed weekly in The Columbian, 2013 to 2017.";
+// Under the satellite view, the Copernicus legal notice's wording with the year
+// or years of the passes shown, then the terrain's.
+export const SATELLITE_CREDIT = {
+  LEAD: "Contains modified Copernicus Sentinel data",
+  TERRAIN: "Terrain: U.S. Geological Survey 3DEP.",
+} as const;
 export const COPYRIGHT_YEAR = 2026;

@@ -29,6 +29,7 @@ import {
   renderReports,
   renderStations,
 } from "./notesView";
+import { loadSatelliteView } from "./satelliteView";
 import { renderSevenDay } from "./sevenDayView";
 import {
   drawCalibrationChart,
@@ -200,4 +201,5 @@ function start(page: PageData): void {
   watchScroll();
 }
 
+loadSatelliteView(import.meta.env.BASE_URL);
 loadPage().then(start).catch(renderLoadError);

@@ -7,7 +7,7 @@ npx playwright test                  # every spec, at all three widths
 npx playwright test --project=phone  # one width
 ```
 
-`page.spec.ts` checks the page on fixed data: every request for `data/*.json` is answered from `reference/artifact-2026-12-02/` with `page.route`.
+`page.spec.ts` checks the page on fixed data: every request for `data/*.json` is answered from `reference/artifact-2026-12-02/` with `page.route`, and the satellite view from `fixtures/` (`satellite.json` and `satellite.webp` from a real run on 2026-12-04, which `scripts/fill-local-bucket.mjs` also uses).
 
 ## What runs
 

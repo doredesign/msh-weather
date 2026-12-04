@@ -1,9 +1,9 @@
 # 02. The mountain as it looks now, from satellite images
 
 **Status:** In progress
-**Blocked by:** Peter applying the dependency patch (rasterio) so `npm run verify` can pass, and Q-0005 (where the image shows).
+**Blocked by:** Peter's deploy and the first scheduled refresh that publishes a satellite view.
 **Lands in:** `pipeline/` (a new composite and render step), `docs/Data-sources.md`, the header
-**Last touched:** 2026-12-03, stage B's pipeline, workflow and Worker parts built (session 2026-12-03-04).
+**Last touched:** 2026-12-04, the satellite view in the header (session 2026-12-04-01).
 
 ## Problem and approach
 
@@ -17,7 +17,7 @@ Peter wants the page to show the mountain as it looks lately: recent satellite i
 
 1. **Still image or interactive 3D?** Proposed: a still image rendered in the refresh job. An interactive model (three.js or MapLibre terrain) is far more code and weight; revisit only if the still image earns its place.
 2. **Which satellites?** Proposed: Sentinel-2 L2A first (10 to 20 m, a pass every few days), Landsat 8 and 9 added if stage A shows too few clear passes.
-3. **Where it shows.** Proposed: decided after stage A, from the test image. Candidates are the header (in place of the flat skyline) or a section of its own. Five layouts in `mockups/satellite-view/`; open as Q-0005.
+3. **Where it shows.** Proposed: decided after stage A, from the test image. Candidates are the header (in place of the flat skyline) or a section of its own. Five layouts in `mockups/satellite-view/`. Peter, 2026-12-04: layout 1, the header, with the readouts allowed over the sky (Q-0005, ADR-0011).
 
 ## Read first
 
@@ -30,7 +30,7 @@ Peter wants the page to show the mountain as it looks lately: recent satellite i
 **A. Test on this Mac (must)**
 
 - [x] Check and record the license and credit for Sentinel-2 (Copernicus) and Landsat, and a way to read Sentinel-2 with no account. Proved by the rows in `docs/Data-sources.md` (2026-12-03): both free; Sentinel-2 L2A reads anonymously from the AWS Open Data bucket.
-- [ ] For Landsat, find a free download route that needs no account (only if Sentinel-2 alone falls short).
+- [ ] For Landsat, find a free download route that needs no account (only if Sentinel-2 alone falls short). Not needed so far: the Dec 2026 runs had 92% of the view from one Sentinel-2 pass.
 - [x] Fetch every Sentinel-2 L2A pass over the mountain in the last 30 days, cropped to the skyline's elevation grid. Proved by `scripts/satellite-test.py` and its output in `mockups/satellite-test/` (2026-12-03).
 - [x] Mask cloud, cirrus and cloud shadow with the scene classification, check snow with the snow index, and build a most-recent-clear-pixel composite with a matching age layer. Proved by `scripts/satellite-test.py` and its output in `mockups/satellite-test/` (2026-12-03).
 - [x] Render the composite over the elevation grid from the skyline viewpoint, the same scale across and up. Proved by `scripts/satellite-test.py` and its output in `mockups/satellite-test/` (2026-12-03).
@@ -38,9 +38,9 @@ Peter wants the page to show the mountain as it looks lately: recent satellite i
 
 **B. In the refresh (only if Peter wants it after A)**
 
-- [ ] Move the steps into `pipeline/` with tests (masking, compositing and age on small synthetic grids) and run them in the refresh job.
-- [ ] Publish the image and its age line with the rest of the refresh's data, and show it where decision 3 lands.
-- [ ] Credit line on the page.
+- [x] Move the steps into `pipeline/` with tests (masking, compositing and age on small synthetic grids) and run them in the refresh job. Proved by `msh-satellite`, its tests and the `satellite` job in `.github/workflows/refresh.yml` (2026-12-04, `npm run verify` passing).
+- [x] Publish the image and its age line with the rest of the refresh's data, and show it where decision 3 lands. Proved by the publish job's upload, the Worker test, and the browser tests in `e2e/page.spec.ts` (2026-12-04).
+- [x] Credit line on the page. Proved by the browser test that reads "Contains modified Copernicus Sentinel data 2026." under the photo, and the footer's data line (2026-12-04).
 
 ## Done when
 
@@ -59,3 +59,4 @@ Peter wants the page to show the mountain as it looks lately: recent satellite i
 - 2026-12-03: Stage A run. 15 passes in 30 days; only Dec 2 was mostly clear (89% of the mountain), most others 0 to 3%. Median pixel age 1 day, 7.9% older than 14 days, 1.3% never clear. Raw reflectance with a gamma curve keeps snow texture (the ready-made color layer clipped it). Known flaws: dark forest in low December sun, a stray gray column at the bottom edge. Next: Peter's look at `mockups/satellite-test/index.html`.
 - 2026-12-03: Peter saw stage A and wants it. Stage B (into the refresh) is next once plan 01's refresh job exists; where it shows (decision 3) is still open.
 - 2026-12-03: Stage B started (ADR-0010). `msh-satellite` is in `pipeline/` with tests, runs as its own job in the refresh, and the Worker serves its two files. Fixed stage A's bottom-edge smear (the gray column), regression test first. Live run: 2 min, 37 KB, 92% of the view from Dec 2. Not ticked: `npm run verify` stops at basedpyright until Peter applies `/Users/peter/personal/msh-weather-gate-patches/02-satellite-dependencies.patch` and relocks. Five layouts for decision 3 in `mockups/satellite-view/` (Q-0005). Next: the page, once both land.
+- 2026-12-04: Peter applied the patch and picked layout 1 with less space above the summit (Q-0005). The pipeline keeps 8 rows of sky instead of 140; the header shows the photo once it loads, with the date line and credit, and keeps the drawing when nothing is published. Unit and browser tests pass at three widths. Left: the deploy and a scheduled run that publishes, then the last Done when box.

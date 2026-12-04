@@ -72,7 +72,7 @@ class Scene:
     radius_m: float  # ground farther than this from the summit is left out
     half_width_deg: float  # half the view's width, either side of the summit
     width_px: int
-    sky_rows: int  # empty rows kept above the summit
+    sky_rows: int  # empty rows above the summit; the page puts its own gap above the image
     step_m: float  # how far each ray moves per sample
 
 
@@ -83,7 +83,7 @@ MSH_SCENE = Scene(
     radius_m=9000.0,
     half_width_deg=16.0,
     width_px=1600,
-    sky_rows=140,
+    sky_rows=8,
     step_m=10.0,
 )
 

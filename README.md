@@ -29,7 +29,7 @@ cd /Users/peter/personal/msh-weather && node scripts/fill-local-bucket.mjs
 cd /Users/peter/personal/msh-weather && npm run preview
 ```
 
-and open http://localhost:8787. The script only ever writes the local copy (it passes `--local`); give it a folder to load a refresh run's output instead (`node scripts/fill-local-bucket.mjs <folder>`).
+and open http://localhost:8787. The script only ever writes the local copy (it passes `--local`); give it a folder to load a refresh run's output instead (`node scripts/fill-local-bucket.mjs <folder>`). The satellite view's two files come from that folder when it has them, otherwise from the browser tests' sample in `e2e/fixtures/`.
 
 `npm run dev` (Astro's dev server, quicker for editing) has no Worker, so it reads `public/data/` instead; copy the saved data there first with `node scripts/copy-reference-data.mjs` (both files are gitignored there).
 

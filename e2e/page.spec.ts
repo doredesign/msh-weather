@@ -1,6 +1,7 @@
 // The page in a real browser at phone, iPad and desktop widths, on fixed data:
 // every request for this run's JSON is answered from the old page's saved
-// files (reference/artifact-2026-12-02/), never live data.
+// files (reference/artifact-2026-12-02/), and the satellite view from a real
+// run's two files (e2e/fixtures/, 2026-12-04), never live data.
 
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -13,12 +14,23 @@ const REFERENCE = join(
   "reference",
   "artifact-2026-12-02",
 );
+const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const DATA_FILES = ["data.json", "forecast.json", "climo.json"] as const;
+const SATELLITE_FILES = [
+  { file: "satellite.json", contentType: "application/json" },
+  { file: "satellite.webp", contentType: "image/webp" },
+] as const;
+const NOT_FOUND = 404;
 
 async function serveReferenceData(page: Page): Promise<void> {
   for (const file of DATA_FILES) {
     await page.route(`**/data/${file}`, async (route) => {
       await route.fulfill({ path: join(REFERENCE, file), contentType: "application/json" });
+    });
+  }
+  for (const { file, contentType } of SATELLITE_FILES) {
+    await page.route(`**/data/${file}*`, async (route) => {
+      await route.fulfill({ path: join(FIXTURES, file), contentType });
     });
   }
 }
@@ -92,18 +104,68 @@ test("the page has no horizontal overflow", async ({ page }) => {
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
 });
 
-// Holds a bug seen on 2026-12-03: at desktop width the header cropped the top
-// of the mountain flat, because its height was a fixed share of the width that
-// no longer matched the skyline's proportions. The whole summit must show.
-test("the header shows the whole mountain, summit included", async ({ page }) => {
-  // The skyline is decorative (hidden from screen readers), so it is measured in the page.
-  const croppedOffTop = await page.evaluate(() => {
-    const drawing = document.querySelector("header svg[viewBox]:last-of-type");
-    const mountain = drawing?.querySelector("path");
-    if (!drawing || !mountain) throw new Error("header skyline not found");
-    return drawing.getBoundingClientRect().top - mountain.getBoundingClientRect().top;
+// Holds plan 02's satellite view: the header shows the mountain from the
+// latest clear satellite passes, says which passes, and credits Copernicus.
+test("the header shows the satellite view with its dates and credit", async ({ page }) => {
+  const header = page.getByRole("banner");
+  await expect(header.getByRole("img", { name: /latest clear satellite passes/ })).toBeVisible();
+  await expect(header).toContainText("Mostly from the satellite pass on Dec 2.");
+  await expect(header).toContainText("Contains modified Copernicus Sentinel data 2026.");
+  await expect(page.locator("#skyline")).toBeHidden();
+});
+
+// Holds Peter's spacing for the photo (2026-12-04): the readouts may sit over
+// the sky, but never touch the mountain, and the photo is never cropped top
+// or bottom, so the whole summit shows.
+test("the satellite view keeps clear of the readouts and shows the whole summit", async ({
+  page,
+}) => {
+  const photo = page.getByRole("banner").getByRole("img", { name: /satellite passes/ });
+  await expect(photo).toBeVisible();
+  const fit = await photo.evaluate((image) => {
+    if (!(image instanceof HTMLImageElement)) throw new Error("the satellite view is not an image");
+    const box = image.getBoundingClientRect();
+    const readouts = document.getElementById("readouts")?.getBoundingClientRect();
+    if (readouts === undefined) throw new Error("the header has no readouts");
+    return {
+      gap: box.top - readouts.bottom,
+      shownShape: box.height / box.width,
+      imageShape: image.naturalHeight / image.naturalWidth,
+    };
   });
-  expect(croppedOffTop).toBeLessThanOrEqual(0);
+  expect(fit.gap).toBeGreaterThanOrEqual(16);
+  expect(fit.shownShape).toBeGreaterThanOrEqual(fit.imageShape - 0.001);
+});
+
+// Before the refresh has published a satellite view, the header keeps the
+// drawn skyline and shows no date line.
+test.describe("before any satellite view is published", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/data/satellite.json*", async (route) => {
+      await route.fulfill({ status: NOT_FOUND });
+    });
+    await page.reload();
+    await expect(page.getByRole("banner")).toContainText("Not enough");
+  });
+
+  test("the header keeps the drawn mountain", async ({ page }) => {
+    await expect(page.locator("#skyline")).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("img")).toHaveCount(0);
+  });
+
+  // Holds a bug seen on 2026-12-03: at desktop width the header cropped the top
+  // of the mountain flat, because its height was a fixed share of the width that
+  // no longer matched the skyline's proportions. The whole summit must show.
+  test("the drawn mountain shows whole, summit included", async ({ page }) => {
+    // The skyline is decorative (hidden from screen readers), so it is measured in the page.
+    const croppedOffTop = await page.evaluate(() => {
+      const drawing = document.getElementById("skyline");
+      const mountain = drawing?.querySelector("path");
+      if (!drawing || !mountain) throw new Error("header skyline not found");
+      return drawing.getBoundingClientRect().top - mountain.getBoundingClientRect().top;
+    });
+    expect(croppedOffTop).toBeLessThanOrEqual(0);
+  });
 });
 
 // Holds the dark theme: the page follows the phone's light or dark setting,

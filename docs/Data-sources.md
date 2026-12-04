@@ -29,8 +29,8 @@ Every source the page or the pipeline uses, whether we may use it, and what it r
 ## Credits the page shows
 
 - **Near the model charts (ECMWF's wording, required):** "This service is based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). Source www.ecmwf.int. Licence: CC BY 4.0. ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use." Followed by: "Subset to the Mount St. Helens area and turned into charts." The license name links to https://creativecommons.org/licenses/by/4.0/.
-- **Footer:** "Data: NOAA and the National Weather Service (GFS, HRRR, api.weather.gov, NOHRSC), USDA NRCS SNOTEL, USDA Forest Service, ECMWF; mountain profile: U.S. Geological Survey 3DEP. Not affiliated with or endorsed by any of them. Not an official forecast."
-- **With the satellite view (plan 02), required by the Copernicus legal notice:** "Contains modified Copernicus Sentinel data [year]", the year or years of the passes shown, and "Terrain: U.S. Geological Survey 3DEP".
+- **Footer:** "Data: NOAA and the National Weather Service (GFS, HRRR, api.weather.gov, NOHRSC), USDA NRCS SNOTEL, USDA Forest Service, ECMWF; mountain profile: U.S. Geological Survey 3DEP; satellite view: Copernicus Sentinel-2. Not affiliated with or endorsed by any of them. Not an official forecast."
+- **Under the satellite view in the header (plan 02), required by the Copernicus legal notice:** "Contains modified Copernicus Sentinel data [year]. Terrain: U.S. Geological Survey 3DEP.", with the year or years of the passes shown (`SATELLITE_CREDIT` in `src/lib/settings.ts`).
 - **Under each AI summary:** "Summary written by AI; check the source." with the source link and its date.
 - **In how the estimate works:** "Calibrated against Forest Service sno-park depths printed weekly in The Columbian, 2013 to 2017."
 

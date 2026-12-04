@@ -1,0 +1,26 @@
+{
+  "made_utc": "2026-12-04T14:44+00:00",
+  "image": "satellite.webp",
+  "width": 1600,
+  "height": 302,
+  "days_back": 30,
+  "passes": [
+    {
+      "date": "2026-12-02",
+      "share": 0.92
+    },
+    {
+      "date": "2026-11-20",
+      "share": 0.009
+    },
+    {
+      "date": "2026-11-05",
+      "share": 0.016
+    },
+    {
+      "date": "2026-11-04",
+      "share": 0.044
+    }
+  ],
+  "never_clear_share": 0.011
+}
