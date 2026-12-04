@@ -1,9 +1,9 @@
 # 05. Header readouts that fit the day
 
-**Status:** In progress
+**Status:** Done
 **Blocked by:** Nothing for stage A.
 **Lands in:** `src/lib/` (the readout rules and their settings), `src/client/headerView.ts`, `pipeline/` (sky cover, if Peter wants the sun readout), `mockups/readouts/`, `e2e/`
-**Last touched:** 2026-12-04, built with the proposed set and thresholds (session 2026-12-04-02); waiting on Peter's marks in `mockups/readouts/`.
+**Last touched:** 2026-12-04, done: Peter approved the readouts as built (session 2026-12-04-02). Sun and avalanche danger were not built.
 
 ## Problem and approach
 
@@ -55,7 +55,7 @@ Safety-relevant readouts (rain on snow, avalanche danger, high wind) come first,
 
 **A. What it would look like (must)**
 
-- [ ] A page in `mockups/readouts/` showing the header with each candidate in the second slot, on real numbers from a past refresh where one exists, at phone and desktop widths, with the proposed wording. Peter marks which to keep, their order, and the thresholds.
+- [x] A page in `mockups/readouts/` showing the header with each candidate in the second slot, on real numbers from a past refresh where one exists, at phone and desktop widths, with the proposed wording. Peter marks which to keep, their order, and the thresholds.
 
 **B. The rules (must)**
 
@@ -70,8 +70,8 @@ Safety-relevant readouts (rain on snow, avalanche danger, high wind) come first,
 
 ## Done when
 
-- [ ] The winter header shows Marble Mountain's depth and the most pressing condition, and the climbing-season header the Bivouac or summit and the most pressing condition, by rules with tests.
-- [ ] `npm run verify` and `npx playwright test` pass.
+- [x] The winter header shows Marble Mountain's depth and the most pressing condition, and the climbing-season header the Bivouac or summit and the most pressing condition, by rules with tests.
+- [x] `npm run verify` and `npx playwright test` pass.
 
 ## Left out on purpose
 
@@ -85,3 +85,4 @@ Safety-relevant readouts (rain on snow, avalanche danger, high wind) come first,
 - 2026-12-04: Written from Peter's answer to Q-0007. Nothing built.
 - 2026-12-04: Peter dropped the snowmobile readout (a judgment call the data can't back) and said to do plans 03 to 05.
 - 2026-12-04: Built `src/lib/readouts.ts` with the proposed rules and `READOUT_RULE` thresholds, minus the snowmobile one. Climbing season keeps today's pairs as defaults (Bivouac and summit wind; summit wind and freezing level) and adds new snow or rain up top, a warm-up and a calm dry day. Stage A's page is `mockups/readouts/index.html` (the real header with each readout put in). Sun and avalanche danger are not built.
+- 2026-12-04: Peter: "those readouts work." Kept the set, order and thresholds as built; the mockups page is deleted (it is in git history). Done. Sun (needs NWS sky cover) and avalanche danger (needs NWAC's consent, Q-0002) stay unbuilt.

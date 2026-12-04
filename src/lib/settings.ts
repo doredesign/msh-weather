@@ -329,7 +329,7 @@ export const COPYRIGHT_YEAR = 2026;
 // ---------------------------------------------------------------------------
 // The satellite view in 3D (plan 03, ADR-0012): fixed files built once by
 // scripts/msh-terrain.py and scripts/msh-routes.py, and the limits Peter
-// settled by hand in mockups/turn-the-mountain/.
+// settled by hand in plan 03's prototype.
 // ---------------------------------------------------------------------------
 export const TERRAIN_DIRECTORY = "terrain/";
 export const TERRAIN_FILE = {
