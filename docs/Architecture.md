@@ -4,22 +4,24 @@ What the accepted decisions in `docs/hub/decisions/` add up to. Where this file 
 
 ## The shape
 
-Two halves that meet at a handful of JSON files. A Python pipeline, run twice a day by a scheduled GitHub Actions workflow, fetches public weather and snow data, computes the sno-park estimates and the multi-model forecast, asks Claude to summarize five written sources, and writes `data.json`, `forecast.json`, `forecasters.json` and `notes.json`. A static Astro site, styled with Tailwind, reads those files in the browser and draws the charts. One Cloudflare Worker serves the site at `msh-weather.nodecreek.com`.
+Two halves that meet at a handful of JSON files. A Python pipeline, run twice a day by a scheduled GitHub Actions workflow, fetches public weather and snow data, computes the sno-park estimates and the multi-model forecast, asks Claude to summarize four written sources, and writes `data.json`, `forecast.json`, `forecasters.json` and `notes.json`. A static Astro site, styled with Tailwind, reads those files in the browser and draws the charts. One Cloudflare Worker serves the site at `msh-weather.nodecreek.com`.
 
 ```
- GitHub Actions (schedule, 2x a day)                    Cloudflare
- ┌──────────────────────────────────────┐        ┌─────────────────────────────┐
- │ notes job   fetch 5 written sources  │        │ Worker  msh-weather         │
- │             Claude API (key here     │        │  static assets: the site    │
- │             only), validate          │  ???   │  /data/*.json: this run's   │
- │ build job   forecast.py, update.py,  │ ─────► │  numbers (how they arrive   │
- │             check.py, commit state/  │        │  is Q-0001)                 │
- └──────────────────────────────────────┘        └──────────────┬──────────────┘
-   fetches: NOMADS, ECMWF open data, api.weather.gov,           │
-   NRCS AWDB, NOHRSC, Forest Service                        browsers
+ GitHub Actions (schedule, 2x a day)                  Cloudflare
+ ┌──────────────────────────────────────┐      ┌─────────────────────────────┐
+ │ notes job   fetch 4 written sources  │      │ R2 bucket msh-weather-data  │
+ │             Claude API (key here     │      │  data.json, forecast.json   │
+ │             only), validate          │      └──────────────┬──────────────┘
+ │ build job   forecast.py, update.py,  │ R2 upload           │ DATA binding
+ │             check.py, commit state/, │ ───────────► ┌──────┴──────────────────────┐
+ │             upload to R2             │              │ Worker msh-weather           │
+ └──────────────────────────────────────┘              │  /data/*: from the bucket    │
+   fetches: NOMADS, ECMWF open data, api.weather.gov,  │  everything else: the site   │
+   NRCS AWDB, NOHRSC, Forest Service                   └──────────────┬───────────────┘
+                                                                     browsers
 ```
 
-How each run's JSON reaches the Worker is open (`docs/hub/questions/Q-0001-*`). Until it is answered, nothing below the dashed edge is settled.
+Each run uploads its JSON to the R2 bucket `msh-weather-data` with a token that can write only there; the Worker answers `/data/*` from the bucket and everything else from its static assets (ADR-0007). Code reaches the site only through `npx wrangler deploy`.
 
 ## Layers
 

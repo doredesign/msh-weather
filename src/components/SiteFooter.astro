@@ -1,0 +1,23 @@
+---
+// The credits footer: the data credit worded as docs/Data-sources.md requires,
+// then the copyright and "Website by NodeCreek" on one quiet line.
+import { COPYRIGHT_YEAR, FOOTER_CREDIT, NODECREEK_URL } from "../lib/settings";
+---
+
+<footer class="mt-6 border-t border-line py-8 text-sm text-mute">
+  <p class="max-w-3xl leading-relaxed">{FOOTER_CREDIT}</p>
+  <p class="mt-4">
+    © {COPYRIGHT_YEAR}
+    <span class="ml-4">
+      Website by{" "}
+      <a
+        class="underline underline-offset-3 hover:text-ink"
+        href={NODECREEK_URL}
+        target="_blank"
+        rel="noopener"
+      >
+        NodeCreek
+      </a>
+    </span>
+  </p>
+</footer>

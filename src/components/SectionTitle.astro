@@ -1,0 +1,11 @@
+---
+// A section's heading, in the look's display type.
+interface Props {
+  id: string;
+}
+const { id } = Astro.props;
+---
+
+<h2 id={id} class="font-display text-2xl font-bold tracking-tight sm:text-[1.9rem]">
+  <slot />
+</h2>

@@ -23,7 +23,13 @@ cd /Users/peter/personal/msh-weather && npm install
 cd /Users/peter/personal/msh-weather && npm run dev
 ```
 
-Then open the URL Astro prints. To look at the old page, serve its folder (its charts fetch their JSON, so `file://` won't do):
+The page fetches this run's JSON from `public/data/`. Until the refresh job exists, copy the old page's saved data there first (`climo.json` is already committed):
+
+```zsh
+cd /Users/peter/personal/msh-weather && node scripts/copy-reference-data.mjs
+```
+
+Then open the URL Astro prints. Add `?today=YYYY-MM-DD` to see the page as it would read on another date (the Climbers Bivouac callout shows for 14 days after the Forest Service's date), and `#climbing` for the climbing-season order. To look at the old page, serve its folder (its charts fetch their JSON, so `file://` won't do):
 
 ```zsh
 cd /Users/peter/personal/msh-weather/reference/artifact-2026-12-02 && python3 -m http.server 8731 --bind 127.0.0.1

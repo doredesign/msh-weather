@@ -1,0 +1,87 @@
+/* The page's one stylesheet: Tailwind, and the theme tokens of the chosen look
+   (mockups/look-3/1-two-numbers.html, ADR-0006) in one @theme block. Nothing
+   else is written by hand here. `static` emits every token as a CSS variable,
+   because the SVG charts name colors by variable (src/lib/chartColors.ts). */
+
+@import "tailwindcss";
+
+@theme static {
+  /* The page */
+  --color-snow: #f3f7fa;
+  --color-sheet: #ffffff;
+  --color-ice: #e4f1f6;
+  --color-line: #d3e0e8;
+  --color-ink: #0d1b2a;
+  --color-ink-soft: #33475a;
+  --color-mute: #4d5f70;
+  --color-cyan: #22d3ee;
+  --color-cyan-dim: #0e7490;
+  --color-rose: #ff3860;
+  --color-rose-dim: #8a001f;
+  --color-rose-wash: #ffe8ed;
+
+  /* The alpenglow header, from night indigo to peach */
+  --color-night: #1c1842;
+  --color-indigo: #2d2670;
+  --color-dusk: #5a3a8c;
+  --color-glow: #b4628e;
+  --color-peach: #f3b2a8;
+
+  /* Charts */
+  --color-grid: #e4ecf1;
+  --color-night-shade: #edf3f7;
+  --color-cyan-band: rgb(34 211 238 / 0.26);
+  --color-dusk-band: rgb(90 58 140 / 0.13);
+  --color-past-band: #dbe7ee;
+  --color-past-bar: rgb(14 116 144 / 0.5);
+  --color-median: #6b7c8c;
+  --color-today: #9aabb9;
+  --color-peak-top: #eef6f9;
+  --color-peak-foot: #d3e2ea;
+
+  /* The mountain chart's dark precipitation strip */
+  --color-precip-night: rgb(0 0 0 / 0.28);
+  --color-precip-grid: rgb(255 255 255 / 0.14);
+  --color-precip-text: #ecebf7;
+  --color-precip-selected: rgb(255 255 255 / 0.12);
+  --color-precip-snow: #ffffff;
+  --color-precip-mix: #c9a0dc;
+  --color-precip-rain: #5fa8dd;
+  --color-precip-rain-text: #9fcdef;
+
+  /* Weather icons and what-falls chips on the 7-day cards */
+  --color-sun: #e8a400;
+  --color-sun-ray: #a87400;
+  --color-rain: #2f78b0;
+  --color-mix-wash: #f1e7f7;
+  --color-mix-ink: #56307a;
+  --color-rain-wash: #e3eff9;
+  --color-rain-ink: #1d5b8a;
+
+  --font-display: "Raleway", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+
+  /* The mountain chart's lines draw in once and its bands fade in, as on the
+     old page. The lines carry pathLength="1", so one dash covers any length. */
+  --animate-draw: draw 1.1s ease-out both;
+  --animate-fade: fade 0.6s ease-out 0.25s both;
+
+  @keyframes draw {
+    from {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dasharray: 1;
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}

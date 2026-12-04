@@ -21,6 +21,10 @@ The project record lives in the repo, in `docs/hub/`. **`docs/hub/README.md` is 
 | Checking what the old page did                     | `reference/artifact-2026-12-02/` (read only, never edited)                     |
 | Writing or running a real browser test             | `e2e/README.md`                                                                |
 | Setting up, running locally, or preparing a deploy | `README.md`                                                                    |
+| Changing a number, chart or rule the page shows    | `src/lib/README.md` (pure logic; `settings.ts` holds every setting)            |
+| Changing what the browser does on the page         | `src/client/README.md`                                                         |
+| Changing a section's markup                        | `src/components/README.md`, then `src/layouts/` and `src/pages/`               |
+| Changing the theme tokens                          | `src/styles/README.md`                                                         |
 
 Each directory under `src/` and `pipeline/` has a README of its own. A plan that lands a directory adds it to this table in the same change.
 

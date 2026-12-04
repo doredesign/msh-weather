@@ -1,0 +1,28 @@
+---
+// One closed card in "More about this page": a title, a one-line peek, and
+// the detail inside.
+interface Props {
+  title: string;
+  peekId?: string;
+  peek?: string;
+}
+const { title, peekId, peek } = Astro.props;
+---
+
+<details class="group min-w-0 rounded-xl border border-line bg-sheet open:border-cyan-dim/40">
+  <summary class="flex cursor-pointer list-none items-center gap-4 px-5 py-4 [&::-webkit-details-marker]:hidden">
+    <span
+      class="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-cyan-dim text-lg leading-none text-cyan-dim transition-transform group-open:rotate-45"
+      aria-hidden="true"
+    >
+      +
+    </span>
+    <span class="min-w-0">
+      <span class="block font-display text-lg font-bold">{title}</span>
+      <span class="block text-sm text-mute" id={peekId}>
+        {peek}
+      </span>
+    </span>
+  </summary>
+  <slot />
+</details>

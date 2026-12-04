@@ -1,10 +1,12 @@
 ---
 id: Q-0001
 title: How does each twice-daily refresh's data reach the Cloudflare Worker?
-status: open
+status: answered
 ask: [peter]
 raised: 2026-12-03
 topics: [architecture, hosting, pipeline]
+answered: 2026-12-03
+answer: R2, option 1 (ADR-0007).
 ---
 
 The refresh has to run outside Cloudflare: it decodes GRIB2 weather model files with pygrib and numpy, which a Worker can't run. So GitHub Actions runs it (plan 01), and its output (a few JSON files, about 0.3 MB) has to reach the Worker twice a day with no one deploying by hand. This choice decides what the workflow is allowed to touch in Cloudflare, what a code deploy means, and whether a push deploys.

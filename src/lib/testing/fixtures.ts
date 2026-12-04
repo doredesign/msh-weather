@@ -1,0 +1,148 @@
+// Small, hand-built pieces of this run's JSON for the unit tests, in the
+// pipeline's shapes. Each builder takes only what a test cares about.
+
+import type {
+  BivouacAccess,
+  LevelPeriod,
+  ModelPeriod,
+  MountainLevel,
+  NwsDay,
+  ParkData,
+  Spread,
+} from "../dataShapes";
+import type { LevelId } from "../settings";
+
+export const spread = (mid: number, low = mid, high = mid, count = 5): Spread => ({
+  mid,
+  lo: low,
+  hi: high,
+  n: count,
+});
+
+export function nwsDay(overrides: Partial<NwsDay> = {}): NwsDay {
+  return {
+    date: "2026-12-02",
+    snow_in: 0,
+    precip_in: 0,
+    tmax_f: 39,
+    tmin_f: 32,
+    pop: 13,
+    snowlevel_min_ft: 2100,
+    snowlevel_max_ft: 3400,
+    ...overrides,
+  };
+}
+
+export function park(overrides: Partial<ParkData> = {}): ParkData {
+  return {
+    name: "Marble Mountain Sno-Park",
+    elev: 2700,
+    now: 1.5,
+    err: 8,
+    method: "June Lake + Pepper Creek",
+    verdict: "bare",
+    series: [
+      ["2026-11-30", 0],
+      ["2026-12-01", 1.5],
+      ["2026-12-02", 1.5],
+    ],
+    forecast: {
+      grid: "PQR/135,129",
+      grid_elev_ft: 2710,
+      updated: "2026-12-02T22:41:24+00:00",
+      days: [nwsDay(), nwsDay({ date: "2026-12-03", snow_in: 0.2, precip_in: 0.27 })],
+    },
+    projection: [
+      ["2026-12-02", 0.4],
+      ["2026-12-03", 0],
+    ],
+    projection_range: [
+      ["2026-12-02", 0.4, 0.4],
+      ["2026-12-03", 0, 0.6],
+    ],
+    ...overrides,
+  };
+}
+
+export function modelPeriod(overrides: Partial<ModelPeriod> = {}): ModelPeriod {
+  return {
+    tmax_f: 30,
+    tmin_f: 25,
+    snow_share: 1,
+    precip_in: 0.2,
+    snow_in: 2,
+    frz_ft: 4000,
+    wind_mph: 10,
+    wind_dir: "SW",
+    ...overrides,
+  };
+}
+
+export function levelPeriod(overrides: Partial<LevelPeriod> = {}): LevelPeriod {
+  return {
+    date: "2026-12-02",
+    period: "Day",
+    start: "2026-12-02T15:33:33+00:00",
+    end: "2026-12-03T00:25:53+00:00",
+    type: "snow",
+    precip: spread(0.2, 0.1, 0.3),
+    snow: spread(2, 1, 3),
+    frz: spread(4000, 3500, 4500),
+    wind_dir: "SW",
+    models: { gfs: modelPeriod(), ifs: modelPeriod({ snow_in: 1, snow_share: 0.5 }) },
+    ...overrides,
+  };
+}
+
+// A level with four 3-hourly steps from 2026-12-02 21:00 UTC.
+export function mountainLevel(id: LevelId, overrides: Partial<MountainLevel> = {}): MountainLevel {
+  return {
+    id,
+    name: "Summit",
+    place: "Crater rim",
+    elev_ft: 8363,
+    series: {
+      times: [
+        "2026-12-02T21:00:00+00:00",
+        "2026-12-03T00:00:00+00:00",
+        "2026-12-03T03:00:00+00:00",
+        "2026-12-03T06:00:00+00:00",
+      ],
+      t: { mid: [20, 18, 16, 15], lo: [18, 16, null, 12], hi: [22, 21, 19, 17] },
+      wind: { mid: [20, 25, 30, null], lo: [15, 20, 22, null], hi: [25, 31, 40, null] },
+      frz: {
+        mid: [5000, 5200, 5400, 5600],
+        lo: [4500, 4700, 4900, 5100],
+        hi: [5500, 5700, 5900, 6100],
+      },
+      dir: [225, 230, null, 240],
+      models: {
+        gfs: { t: [20, 18, 16, 15], wind: [20, 25, 30, null], frz: [5000, 5200, 5400, 5600] },
+        nws: { t: [null, null, null, null], wind: [null, null, null, null] },
+      },
+    },
+    periods: [
+      levelPeriod(),
+      levelPeriod({
+        period: "Night",
+        start: "2026-12-03T00:25:53+00:00",
+        end: "2026-12-03T15:34:00+00:00",
+        snow: spread(1, 0.5, 2),
+        frz: spread(3000),
+      }),
+    ],
+    ...overrides,
+  };
+}
+
+export function bivouacAccess(overrides: Partial<BivouacAccess> = {}): BivouacAccess {
+  return {
+    open: false,
+    badge: "Site Closed",
+    conditions: "12/01/2026: Forest Road 81-830 is closed and gated for the winter.",
+    closes: null,
+    url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/trailhead-climbers-bivouac-summer-climbing-route",
+    checked_utc: "2026-12-02T22:56:52+00:00",
+    ...overrides,
+  };
+}

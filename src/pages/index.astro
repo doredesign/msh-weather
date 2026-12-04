@@ -1,0 +1,40 @@
+---
+// The page. Its numbers arrive at load: the page script fetches this run's
+// JSON from data/ and fills every section (plan 01, pass 1).
+import BottomTabs from "../components/BottomTabs.astro";
+import ForecastersSection from "../components/ForecastersSection.astro";
+import MoreSection from "../components/MoreSection.astro";
+import MountainSection from "../components/MountainSection.astro";
+import ParksSection from "../components/ParksSection.astro";
+import ReportsSection from "../components/ReportsSection.astro";
+import SectionMenu from "../components/SectionMenu.astro";
+import SevenDaySection from "../components/SevenDaySection.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SnowDepthSection from "../components/SnowDepthSection.astro";
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout>
+  <SiteHeader />
+  <div class="mx-auto max-w-[78rem] px-5 sm:px-8">
+    <div class="lg:grid lg:grid-cols-[13rem_1fr] lg:gap-14">
+      <SectionMenu />
+      <div class="min-w-0">
+        <main id="flow">
+          <MountainSection />
+          <SevenDaySection />
+          <SnowDepthSection />
+          <ForecastersSection />
+          <ReportsSection />
+          <ParksSection />
+          <MoreSection />
+        </main>
+      </div>
+    </div>
+    <SiteFooter />
+  </div>
+  <BottomTabs />
+</BaseLayout>
+
+<script src="../client/page.ts"></script>

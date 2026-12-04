@@ -7,7 +7,7 @@ npx playwright test                  # every spec, at all three widths
 npx playwright test --project=phone  # one width
 ```
 
-There are no specs yet: the first comes with the first screen (plan 01, the port).
+`page.spec.ts` checks the page on fixed data: every request for `data/*.json` is answered from `reference/artifact-2026-12-02/` with `page.route`.
 
 ## What runs
 

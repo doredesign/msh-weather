@@ -1,0 +1,18 @@
+---
+// Latest reports: written conditions at each sno-park, summarized by AI and labeled.
+import SectionTitle from "./SectionTitle.astro";
+---
+
+<section
+  id="sec-reports"
+  data-sec="reports"
+  aria-labelledby="h-rep"
+  class="scroll-mt-16 border-t border-line py-12 lg:scroll-mt-6"
+>
+  <SectionTitle id="h-rep">Latest reports</SectionTitle>
+  <p class="mt-2 max-w-3xl leading-relaxed text-mute">
+    Grooming, road and sno-park conditions, read each time the data refreshes.
+  </p>
+  <div class="mt-6 grid gap-5 md:grid-cols-2" id="reports"></div>
+  <p class="mt-5 text-sm text-mute" id="reports-checked"></p>
+</section>

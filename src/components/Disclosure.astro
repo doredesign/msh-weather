@@ -1,0 +1,30 @@
+---
+// An open-and-close link with a plus that turns to a cross, as in the look.
+interface Props {
+  label: string;
+  group: "nws" | "models" | "discussion";
+}
+const { label, group } = Astro.props;
+const TURN = {
+  nws: "group-open/nws:rotate-45",
+  models: "group-open/models:rotate-45",
+  discussion: "group-open/discussion:rotate-45",
+} as const;
+const GROUP = { nws: "group/nws", models: "group/models", discussion: "group/discussion" } as const;
+---
+
+<details class:list={["mt-3", GROUP[group]]}>
+  <summary class="inline-flex cursor-pointer list-none items-center gap-2 font-medium text-cyan-dim [&::-webkit-details-marker]:hidden">
+    <span
+      class:list={[
+        "grid h-6 w-6 place-items-center rounded-full border border-cyan-dim text-base leading-none transition-transform",
+        TURN[group],
+      ]}
+      aria-hidden="true"
+    >
+      +
+    </span>
+    {label}
+  </summary>
+  <slot />
+</details>

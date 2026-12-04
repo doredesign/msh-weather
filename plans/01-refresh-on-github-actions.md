@@ -1,7 +1,7 @@
 # Mt. St. Helens page: move to GitHub Actions
 
 **Status:** Not started
-**Blocked by:** how fresh data reaches the Worker (Q-0001) blocks the refresh workflow and Worker entry only; the page port is not blocked
+**Blocked by:** nothing
 **Lands in:** pipeline/, state/, site source (src/), wrangler.jsonc, the refresh workflow
 **Last touched:** 2026-12-03, imported from the Claude Doc [Mt. St. Helens page: move to GitHub Actions](https://claude.ai/artifact/EJdTtMXy4mG7D74kPqHw49) (written 2026-12-03). This file is now the source; the doc is not kept in step.
 
@@ -9,7 +9,7 @@
 
 The body below is the doc as written. Where these lines disagree with it, these win:
 
-- **Hosting is a Cloudflare Worker, not GitHub Pages.** The site is served at `msh-weather.nodecreek.com` (a custom domain on the Worker, in the account that holds the nodecreek.com zone) and deployed with `npx wrangler deploy`. The `deploy` job, the Pages actions and `actions/deploy-pages` go; how each refresh's data reaches the Worker is an open question (see the Blocked by line).
+- **Hosting is a Cloudflare Worker, not GitHub Pages.** The site is served at `msh-weather.nodecreek.com` (a custom domain on the Worker, in the account that holds the nodecreek.com zone) and deployed with `npx wrangler deploy`. The `deploy` job, the Pages actions and `actions/deploy-pages` go; each refresh's data reaches the Worker through R2 (ADR-0007; tasks below).
 - **The repo is `msh-weather`, public,** in this folder. Not `msh-snow`.
 - **Every page is styled with Tailwind CSS.** The Astro port is not a copy of the old stylesheet: pass 1 keeps the content and charts but takes the look chosen from `mockups/look/`.
 - **Every data source must be one we may legally use and credit correctly.** `docs/Data-sources.md` holds the check (2026-12-03). It changes this plan: `notes.py` summarizes four sources, not five, because NWAC's terms forbid scraping (NWAC is linked only, unless it grants written permission); every summary is labeled as AI-written; the Mountain-Forecast link goes to its home page; the User-Agent names the site; grib filter requests are spaced 10 s apart; and the page carries ECMWF's required credit.
@@ -83,6 +83,16 @@ The page is already a static site: one `index.html` (about 900 lines of HTML, CS
 **Hosting.** GitHub Pages is free for a public repo, deploys from the same workflow, and serves a custom domain with automatic HTTPS (add a `CNAME` file and one DNS record). Cloudflare Pages works too, but deploying to it from Actions needs a second secret, a Cloudflare API token. Your own server adds upkeep with no gain for a static page.
 
 **Why Astro over plain HTML.** Keeping one hand-edited `index.html` would also work. Astro earns its place once you want the build-time numbers, more pages (per-station pages, a season archive), or a codebase that's easier to change than one 900-line file.
+
+## Data through R2 (ADR-0007, added 2026-12-03)
+
+Replaces the doc's `deploy` job and GitHub Pages. The `build` job keeps everything up to the site build, then uploads instead of deploying.
+
+- [ ] `src/worker.ts`: answers `GET /data/<name>` from the `DATA` R2 binding (404 for a missing key, `etag` and `If-None-Match` honored, `Cache-Control: public, max-age=300`), and hands every other request to the static assets. Tests run in the Workers runtime against a local bucket.
+- [ ] `wrangler.jsonc` (Peter applies it as a patch, gate rule): `main`, the `DATA` binding to `msh-weather-data`, `run_worker_first` limited to `/data/*`.
+- [ ] Local development serves the sample data from a local bucket filled by a script from `reference/`.
+- [ ] Workflow upload step: `aws s3 cp` of `data.json`, `forecast.json` (and later plan 02's image) to `s3://msh-weather-data/` at `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`, with the token's key pair from a GitHub environment secret used only by that step. `climo.json` stays a static asset.
+- [ ] Peter, once: `npx wrangler r2 bucket create msh-weather-data`, an R2 API token with Object Read & Write on that bucket only, and the two secrets in a GitHub environment (printed commands; the values go through 1Password).
 
 ## Keeping the Claude API key out of the repo
 
@@ -307,3 +317,5 @@ Prices used: Haiku 5.5 $0.10 in / $0.50 out per million tokens (prompts under 10
 - 2026-12-03: Peter reviewed round 1 of the look; direction recorded as ADR-0003. Round 2 (`mockups/look-2/`) builds it with four phone menu variants.
 - 2026-12-03: Peter reviewed round 2: bottom tabs for phones, snow depth above the forecasters, real mountain shapes from USGS data (ADR-0004). Round 3 (`mockups/look-3/`) tries three calmer headers.
 - 2026-12-03: Peter picked the look: `mockups/look-3/1-two-numbers.html` (ADR-0006). Pass 1 of the port starts.
+- 2026-12-03: Peter chose R2 for the data (ADR-0007); tasks added under "Data through R2". The Worker entry and wrangler change wait until the page port lands.
+- 2026-12-03: Pass 1 of the Astro port built in the chosen look (`mockups/look-3/1-two-numbers.html`): `src/lib` (pure logic, every setting in `settings.ts`, 79 unit tests), `src/client` (fetches `data/*.json` at load, builds the DOM with createElement and textContent only), `src/components` and `src/layouts`, `src/styles/global.css` (one `@theme` block), the USGS skyline as `src/lib/mshSkyline.json` (`scripts/msh-skyline.py --json`), `public/data/climo.json`, and `e2e/page.spec.ts` (12 passing at phone, iPad and desktop on the reference data). `npm run verify`, `npx playwright test` and `npm run deploy:check` pass. Not yet: the snow depth chart's SNOTEL station picker, its scrolling 6-week view and the hover readouts on the two snow charts; the calibration chart in "How the estimate works"; a dark theme. The port task stays unticked until those land and the comparison with the artifact is done.

@@ -1,0 +1,222 @@
+// The one home of the page's settings: where the data lives, the sno-parks and
+// stations, the thresholds the page shows, the Bivouac rule, the links and the
+// credits. Everything else imports from here (CLAUDE.md, Every setting has one
+// home). docs/Data-sources.md is the source of the credit wording.
+
+export const SITE_URL = "https://msh-weather.nodecreek.com";
+export const SITE_TITLE = "Mount St. Helens snow and weather";
+export const SITE_DESCRIPTION =
+  "Snow at the Marble Mountain and Lone Butte sno-parks and weather on Mount St. Helens, refreshed twice a day.";
+
+// ---------------------------------------------------------------------------
+// Data: this run's JSON, fetched by the page at load from beside the site.
+// ---------------------------------------------------------------------------
+export const DATA_DIRECTORY = "data/";
+export const DATA_FILE = {
+  DATA: "data.json",
+  FORECAST: "forecast.json",
+  CLIMO: "climo.json",
+} as const;
+export type DataFile = (typeof DATA_FILE)[keyof typeof DATA_FILE];
+
+// The data is a day old, and says so, after this many hours.
+export const STALE_AFTER_HOURS = 30;
+export const TIME_ZONE = "America/Los_Angeles";
+export const LOCALE = "en-US";
+
+// ---------------------------------------------------------------------------
+// The sno-parks and the SNOTEL stations.
+// ---------------------------------------------------------------------------
+export const PARK = { MARBLE: "marble", LONE_BUTTE: "lonebutte" } as const;
+export type ParkKey = (typeof PARK)[keyof typeof PARK];
+export const PARK_KEYS: readonly ParkKey[] = [PARK.MARBLE, PARK.LONE_BUTTE];
+// The old page's link fragment for Lone Butte, still honored.
+export const LONE_BUTTE_HASH = "lone-butte";
+export const SNO_PARK_SUFFIX = " Sno-Park";
+
+export const STATION = {
+  PEPPER_CREEK: "pc",
+  JUNE_LAKE: "jl",
+  SPENCER_MEADOW: "sm",
+  SHEEP_CANYON: "sc",
+  SURPRISE_LAKES: "sl",
+  SWIFT_CREEK: "sw",
+} as const;
+export type StationKey = (typeof STATION)[keyof typeof STATION];
+export const STATION_ORDER: readonly StationKey[] = [
+  STATION.PEPPER_CREEK,
+  STATION.JUNE_LAKE,
+  STATION.SPENCER_MEADOW,
+  STATION.SHEEP_CANYON,
+  STATION.SURPRISE_LAKES,
+  STATION.SWIFT_CREEK,
+];
+export const STATION_USE: Record<StationKey, string> = {
+  [STATION.JUNE_LAKE]: "Marble Mountain",
+  [STATION.PEPPER_CREEK]: "Both sno-parks",
+  [STATION.SPENCER_MEADOW]: "Lone Butte",
+  [STATION.SURPRISE_LAKES]: "Lone Butte",
+  [STATION.SWIFT_CREEK]: "Context",
+  [STATION.SHEEP_CANYON]: "Context, west side",
+};
+export const NRCS_REPORT_URL =
+  "https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/daily/";
+export const NRCS_REPORT_QUERY = "/-30,0/WTEQ::value,SNWD::value,TOBS::value";
+
+// ---------------------------------------------------------------------------
+// Verdicts and the depths the page draws lines at, in inches.
+// ---------------------------------------------------------------------------
+export const VERDICT_THRESHOLD_IN = { THIN: 4, FAIR: 12, GOOD: 24 } as const;
+// Past seasons count as skiable from this depth; the past-seasons chart draws it.
+export const SKIABLE_DEPTH_IN = 12;
+// A snow day in the climo window: readings within this many days of the date count.
+export const CLIMO_WINDOW_DAYS = 4;
+// The past-season record covers this many days from November 1.
+export const CLIMO_LAST_DAY_INDEX = 180;
+// Past seasons start their record on this day of the season (November 1).
+export const SEASON_RECORD_START = { MONTH_INDEX: 10, DAY: 1 } as const;
+// The water year turns over in October.
+export const SEASON_START_MONTH_INDEX = 9;
+export const PAST_SEASON_COUNT_TEXT = "18 past seasons";
+
+// ---------------------------------------------------------------------------
+// Weather on the mountain.
+// ---------------------------------------------------------------------------
+export const LEVEL = {
+  SUMMIT: "summit",
+  MID: "mid",
+  MARBLE: "marble",
+  BIVOUAC: "bivouac",
+} as const;
+export type LevelId = (typeof LEVEL)[keyof typeof LEVEL];
+export type BaseLevelId = typeof LEVEL.MARBLE | typeof LEVEL.BIVOUAC;
+// What the elevation picker selects: the base is whichever base level is in use.
+export const PICK = { SUMMIT: "summit", MID: "mid", BASE: "base" } as const;
+export type Pick = (typeof PICK)[keyof typeof PICK];
+// The official elevations the picker's labels show, in feet.
+export const LEVEL_FT: Record<LevelId, number> = {
+  [LEVEL.SUMMIT]: 8363,
+  [LEVEL.MID]: 6000,
+  [LEVEL.BIVOUAC]: 3700,
+  [LEVEL.MARBLE]: 2700,
+};
+// NWAC rates danger above, near and below treeline; each level keeps a slot for it.
+export const TREELINE_BAND: Record<Pick, string> = {
+  [PICK.SUMMIT]: "above",
+  [PICK.MID]: "near",
+  [PICK.BASE]: "below",
+};
+// When the Forest Service status can't be read, the Bivouac counts as closed
+// from this day (December 15) to this day (May 15), as on the old page.
+export const BIVOUAC_USUALLY_CLOSED = {
+  FROM: { MONTH: 12, DAY: 15 },
+  TO: { MONTH: 5, DAY: 15 },
+} as const;
+// The next 24 hours: this many 3-hourly steps and this many 12-hour periods.
+export const NEXT_DAY_STEPS = 9;
+export const NEXT_DAY_PERIODS = 2;
+// Below this elevation the wind is near-ground wind; above, free-air wind.
+export const NEAR_GROUND_WIND_BELOW_FT = 4500;
+// Where sunrise and sunset are worked out for the chart's nights: the summit.
+export const SUN_PLACE = { LAT: 46.1912, LON: -122.1944 } as const;
+
+export const MODEL = { NWS: "nws", IFS: "ifs", AIFS: "aifs", GFS: "gfs", HRRR: "hrrr" } as const;
+export type ModelKey = (typeof MODEL)[keyof typeof MODEL];
+export const MODEL_ORDER: readonly ModelKey[] = [
+  MODEL.NWS,
+  MODEL.IFS,
+  MODEL.AIFS,
+  MODEL.GFS,
+  MODEL.HRRR,
+];
+// The model runs named under the mountain chart.
+export const RUN_MODELS: readonly ModelKey[] = [MODEL.GFS, MODEL.IFS, MODEL.AIFS, MODEL.HRRR];
+
+// ---------------------------------------------------------------------------
+// Climbers Bivouac: its status is loud for this many days after the date the
+// Forest Service puts at the start of its conditions line, then one quiet line
+// (ADR-0003). `?today=YYYY-MM-DD` sets the date the page compares against.
+// ---------------------------------------------------------------------------
+export const BIVOUAC_NEWS_DAYS = 14;
+export const TODAY_PARAM = "today";
+
+// ---------------------------------------------------------------------------
+// Links. Mountain-Forecast is linked at its home page only (its terms).
+// ---------------------------------------------------------------------------
+export const NWAC_WEATHER_URL = "https://nwac.us/mountain-weather-forecast/";
+export const NWAC_HOST = "https://nwac.us/";
+export const MOUNTAIN_FORECAST_URL = "https://www.mountain-forecast.com/";
+export const ECMWF_URL = "https://www.ecmwf.int";
+export const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
+export const NODECREEK_URL = "https://nodecreek.com";
+
+export interface SourceLink {
+  url: string;
+  title: string;
+}
+export const OTHER_SOURCES: readonly SourceLink[] = [
+  {
+    url: "https://www.mshinstitute.org/current-conditions",
+    title: "Mount St. Helens Institute: current conditions",
+  },
+  {
+    url: "https://nwac.us/avalanche-forecast/#/west-slopes-south",
+    title: "NWAC avalanche forecast, West Slopes South",
+  },
+  { url: NWAC_WEATHER_URL, title: "NWAC mountain weather forecast" },
+  {
+    url: "https://forecast.weather.gov/MapClick.php?lat=46.1298&lon=-122.1712",
+    title: "NWS point forecast: Marble Mountain",
+  },
+  {
+    url: "https://forecast.weather.gov/MapClick.php?lat=46.0443&lon=-121.8590",
+    title: "NWS point forecast: Lone Butte",
+  },
+  {
+    url: "https://forecast.weather.gov/product.php?site=PQR&issuedby=PQR&product=AFD",
+    title: "NWS Portland forecast discussion",
+  },
+  {
+    url: "https://parks.wa.gov/find-sno-parks/marble-mountain-sno-park",
+    title: "WA State Parks: Marble Mountain Sno-Park",
+  },
+  {
+    url: "https://parks.wa.gov/find-sno-parks/lone-butte-sno-park",
+    title: "WA State Parks: Lone Butte grooming log",
+  },
+  {
+    url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain",
+    title: "Forest Service: Marble Mountain Sno-Park",
+  },
+  {
+    url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-lone-butte",
+    title: "Forest Service: Lone Butte Sno-Park",
+  },
+  {
+    url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/forest-road-30wind-river-highway",
+    title: "Forest Road 30 plowing to Lone Butte",
+  },
+  {
+    url: "https://www.nohrsc.noaa.gov/interactive/html/map.html",
+    title: "NOAA interactive snow map",
+  },
+  { url: MOUNTAIN_FORECAST_URL, title: "Mountain-Forecast" },
+  { url: "https://cliffmass.blogspot.com/", title: "Cliff Mass Weather Blog" },
+];
+
+// ---------------------------------------------------------------------------
+// Credits, worded as docs/Data-sources.md requires.
+// ---------------------------------------------------------------------------
+export const FOOTER_CREDIT =
+  "Data: NOAA and the National Weather Service (GFS, HRRR, api.weather.gov, NOHRSC), USDA NRCS SNOTEL, USDA Forest Service, ECMWF; mountain profile: U.S. Geological Survey 3DEP. Not affiliated with or endorsed by any of them. Not an official forecast.";
+export const AI_SUMMARY_LABEL = "Summary written by AI; check the source.";
+export const ECMWF_CREDIT = {
+  LEAD: "This service is based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). Source ",
+  SOURCE_TEXT: "www.ecmwf.int",
+  LICENSE_LEAD: ". Licence: ",
+  LICENSE_TEXT: "CC BY 4.0",
+  TAIL: ". ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use. Subset to the Mount St. Helens area and turned into charts.",
+} as const;
+export const CALIBRATION_CREDIT =
+  "Calibrated against Forest Service sno-park depths printed weekly in The Columbian, 2013 to 2017.";
+export const COPYRIGHT_YEAR = 2026;
