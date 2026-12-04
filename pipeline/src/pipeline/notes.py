@@ -36,6 +36,7 @@ from pipeline.settings import (
     API_KEY_ENV,
     CLAUDE_MODEL_ENV,
     DEFAULT_CLAUDE_MODEL,
+    LENGTH_RULE,
     NOTE_LISTS,
     NOTE_SOURCES,
     PACIFIC,
@@ -103,7 +104,9 @@ def summarize_source(
     """One Claude request for one source, checked; raises on any failure."""
     page = reading.text.replace(PAGE_CLOSE, "")
     user = f'Today is {today.isoformat()}.\n\n<page url="{reading.link}">\n{page}\n{PAGE_CLOSE}'
-    reply = check_reply(summarize(f"{SUMMARY_RULES}\n\n{spec.brief}", user), spec, today)
+    length = LENGTH_RULE.format(max_chars=spec.max_chars)
+    system = f"{SUMMARY_RULES}\n\n{spec.brief}\n\n{length}"
+    reply = check_reply(summarize(system, user), spec, today)
     if spec.kind is SourceKind.BLOG_FEED and reading.title is not None:
         end = "" if reading.title.endswith(SENTENCE_ENDS) else "."
         text = f"Latest post: \u201c{reading.title}{end}\u201d {reply.text}"

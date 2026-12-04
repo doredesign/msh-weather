@@ -197,6 +197,10 @@ SUMMARY_RULES = (
     "the note, and `date`, a date written YYYY-MM-DD."
 )
 
+# Added to every request with that source's max_chars, the limit the check
+# applies, so a note is never rejected for a length nobody asked for.
+LENGTH_RULE = "Keep `text` to at most {max_chars} characters, counting spaces; shorter is better."
+
 # --- Field names in the JSON the pipeline reads and writes ------------------
 
 

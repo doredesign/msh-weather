@@ -92,7 +92,7 @@ Replaces the doc's `deploy` job and GitHub Pages. The `build` job keeps everythi
 - [x] `wrangler.jsonc` (not a gate file, so edited directly): `main`, the `DATA` binding to `msh-weather-data`, `run_worker_first` limited to `/data/*`.
 - [x] Local development serves the sample data from a local bucket filled by a script from `reference/`. Proved by `scripts/fill-local-bucket.mjs` and README's Run it locally.
 - [x] Workflow upload step: `aws s3 cp` of `data.json`, `forecast.json` (and later plan 02's image) to `s3://msh-weather-data/` at `https://<ACCOUNT_ID>.r2.cloudflarestorage.com`, region `auto`, with the token's key pair from a GitHub environment secret used only by that step. `climo.json` stays a static asset.
-- [ ] Peter, once (`docs/One-time-setup.md`): `npx wrangler r2 bucket create msh-weather-data`, an R2 API token with Object Read & Write on that bucket only, and the two secrets in a GitHub environment (printed commands; the values go through 1Password).
+- [x] Peter, once (`docs/One-time-setup.md`): `npx wrangler r2 bucket create msh-weather-data`, an R2 API token with Object Read & Write on that bucket only, and the two secrets in a GitHub environment (printed commands; the values go through 1Password).
 
 ## Keeping the Claude API key out of the repo
 
@@ -261,8 +261,8 @@ The old page keeps running until the new one has matched it for a few days; noth
 
 **3. First runs (you)**
 
-- [ ] Actions → refresh → **Run workflow**. Check that all three jobs pass and the site loads.
-- [ ] Open the run log and confirm the key never appears (it should show as `***` at most).
+- [x] Actions → refresh → **Run workflow**. Check that all three jobs pass and the site loads. Run 47274643437 (2026-12-04): notes, data and publish passed; both files read back from the bucket. The site loads once deployed.
+- [x] Open the run log and confirm the key never appears (it should show as `***` at most). Checked: `***` only.
 - [ ] Let it run on schedule for 3–4 days next to the Claude task. Compare snow numbers, the model runs used, the Bivouac status and note quality.
 
 **4. Cut over**
@@ -323,3 +323,4 @@ Prices used: Haiku 5.5 $0.10 in / $0.50 out per million tokens (prompts under 10
 - 2026-12-03: Peter: "do the stuff that's left". Built: the snow chart's station picker, 6-week view and readouts, the calibration chart, a tap-readout fix (compared with the old page at phone and desktop, light and dark; differences in session 2026-12-03-03); the Worker serving `/data/*` from R2 (`src/worker.ts`, `src/lib/dataRoute.ts`) and `wrangler.jsonc`'s binding; `scripts/fill-local-bucket.mjs`; `pipeline/` (notes, check, the moved forecast and update scripts, ADR-0009), `state/`, `.github/workflows/refresh.yml` (notes, data, publish to R2); `docs/One-time-setup.md`. Checks: `npm run verify` (107 unit, 48 hook tests), the pipeline's checks (81 tests, 99% branch coverage), `npx playwright test` (32, 1 touch-only skip on desktop) and `npm run deploy:check` pass. Left: Peter's gate patch and one-time setup, the first run on GitHub, 3 to 4 days side by side with the Claude task, then cutover.
 - 2026-12-03: Peter created the `msh-weather-data` bucket. "How the estimate works" has the old page's full text again (Peter's call). The first commit attempt failed in the pre-commit hook (Ruff linted the moved-unchanged scripts when named); fixed by a `force-exclude` patch for Peter, held by `pipeline/tests/test_commit_hook_paths.py`.
 - 2026-12-03: Second commit failure traced (unstaged config, and Ruff's exclusions ignored from the repo root). `scripts/check-commit.mjs` added so a session sees the hook's result before printing a commit; `package.json` patch for Peter runs the hook's Ruff from `pipeline/`.
+- 2026-12-04: Peter finished the one-time setup. First run on GitHub passed (forecast with all five sources and no errors, Marble 1.5 in, Lone Butte 2.1 in, state committed back, both files in the bucket); Cliff Mass's note was rejected for length, fixed by naming each limit in the request. Next: Peter deploys, then side-by-side days.

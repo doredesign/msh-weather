@@ -225,3 +225,21 @@ def _fixture_for(url: str) -> bytes:
     if url == SPECS["mshi_conditions"].fetch_url:
         return (FIXTURES / "conditions_page.html").read_bytes()
     return (FIXTURES / "parks_page.html").read_bytes()
+
+
+# Holds a bug seen on 2026-12-04 in the first run on GitHub: Claude wrote a
+# 344 character blog note and the check rejected it (limit 320), because the
+# request never said how long a note may be. Each request must name its
+# source's limit, the same number the check applies.
+def test_each_request_tells_claude_its_length_limit() -> None:
+    claude = FakeClaude(
+        {"blog": answer(), "mshi": answer(), "grooming": answer(), "lone": answer()}
+    )
+    _ = refresh(state_with_hashes({}), readings(), claude, NOW)
+    named = sorted(
+        (spec.key, f"at most {spec.max_chars} characters" in system)
+        for spec in NOTE_SOURCES
+        for system, _ in claude.calls
+        if spec.brief in system
+    )
+    assert named == sorted((spec.key, True) for spec in NOTE_SOURCES)
