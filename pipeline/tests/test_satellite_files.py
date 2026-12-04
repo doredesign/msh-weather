@@ -12,7 +12,6 @@ from rasterio.transform import from_origin
 from pipeline.satellite_files import (
     RasterError,
     Sampling,
-    read_elevation,
     read_layer,
     to_grid,
     write_webp,
@@ -74,41 +73,6 @@ def test_a_layer_in_another_projection_fails_loudly(tmp_path: Path) -> None:
 def test_a_missing_layer_fails_naming_it(tmp_path: Path) -> None:
     with pytest.raises(RasterError, match=r"Reading .*missing\.tif"):
         _ = read_layer(str(tmp_path / "missing.tif"), FRAME, Sampling.NEAREST)
-
-
-def elevation_bytes(tmp_path: Path, size: int) -> bytes:
-    path = tmp_path / "dem.tif"
-    with rasterio.open(
-        path,
-        "w",
-        driver="GTiff",
-        width=size,
-        height=size,
-        count=1,
-        dtype="float32",
-        crs=GRID_CRS,
-        transform=from_origin(FRAME.west, FRAME.north, 80.0 / size, 80.0 / size),
-    ) as dataset:
-        dataset.write(np.full((size, size), 1500.0, dtype=np.float32), 1)
-    return path.read_bytes()
-
-
-def test_elevation_covering_the_grid_is_read(tmp_path: Path) -> None:
-    elevation = read_elevation(elevation_bytes(tmp_path, 8), FRAME)
-    assert elevation.dtype == np.float32
-    assert elevation.shape == (8, 8)
-    assert float(elevation.take(0)) == 1500.0
-
-
-def test_elevation_at_another_size_fails_loudly(tmp_path: Path) -> None:
-    with pytest.raises(RasterError, match=r"Elevation is \(16, 16\), expected \(8, 8\)"):
-        _ = read_elevation(elevation_bytes(tmp_path, 16), FRAME)
-
-
-def test_elevation_covering_other_ground_fails_loudly(tmp_path: Path) -> None:
-    shifted = GridFrame(west=FRAME.west + 50, north=FRAME.north, cell_m=10.0, size=8)
-    with pytest.raises(RasterError, match="Elevation covers"):
-        _ = read_elevation(elevation_bytes(tmp_path, 8), shifted)
 
 
 def test_the_summit_lands_where_utm_zone_10_puts_it() -> None:

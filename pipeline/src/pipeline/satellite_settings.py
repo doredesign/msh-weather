@@ -23,13 +23,22 @@ GDAL_OPTIONS = {"AWS_NO_SIGN_REQUEST": "YES"}
 LONLAT_CRS = "EPSG:4326"
 GRID_CRS = "EPSG:32610"  # UTM zone 10 north, the Sentinel-2 tiles' own grid
 
-# USGS 3DEP elevation, as a GeoTIFF in GRID_CRS covering the grid exactly.
-DEM_URL = (
-    "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/"
-    "exportImage?bbox={west},{south},{east},{north}&bboxSR=32610&imageSR=32610"
-    "&size={size},{size}&format=tiff&pixelType=F32"
-    "&interpolation=RSP_BilinearInterpolation&f=image"
-)
+# The mountain's ground: USGS 3DEP elevation over exactly the grid, at its 10 m
+# cells, fetched once by scripts/msh-terrain.py and kept in pipeline/terrain/.
+# The ground does not change between refreshes, so no refresh fetches it (a
+# busy service once cost a run its view: HTTP 504, run 47410262436).
+ELEVATION_FOLDER = "terrain"  # in pipeline/, beside src/
+ELEVATION_FILE = "elevation-10m.u16.gz"  # gzip of little-endian uint16 decimeters, row 0 north
+ELEVATION_INFO_FILE = "elevation-10m.json"
+
+
+class ElevationField(StrEnum):
+    """elevation-10m.json's fields, as scripts/msh-terrain.py writes them."""
+
+    WEST = "west"
+    NORTH = "north"
+    SIZE = "size"
+    CELL_M = "cell_m"
 
 
 class Asset(StrEnum):

@@ -16,12 +16,12 @@ Two halves that meet at a handful of JSON files. A Python pipeline, run twice a 
  │ data job    forecast.py, update.py,  │ R2   └──────────────┬──────────────┘
  │             check.py                 │ up/down             │ DATA binding
  │ satellite   Sentinel-2 passes over   │ ───────────► ┌──────┴──────────────────────┐
- │             3DEP terrain, one image  │              │ Worker msh-weather           │
+ │             kept 3DEP terrain, image │              │ Worker msh-weather           │
  │ publish     upload data, then state/ │              │  /data/*: from the bucket    │
  └──────────────────────────────────────┘              │  everything else: the site   │
    fetches: NOMADS, ECMWF open data, api.weather.gov,  │  cron 12:52, 22:52 UTC:      │
    NRCS AWDB, NOHRSC, Forest Service, Earth Search,    │  start the workflow ─────────┼──► GitHub API
-   the Sentinel-2 buckets, USGS 3DEP                   └──────────────┬───────────────┘
+   the Sentinel-2 buckets                              └──────────────┬───────────────┘
                                                                      browsers
 ```
 

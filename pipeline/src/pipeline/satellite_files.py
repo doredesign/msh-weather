@@ -14,7 +14,6 @@ import rasterio
 from numpy.typing import NDArray
 from rasterio.enums import Resampling
 from rasterio.errors import NotGeoreferencedWarning, RasterioIOError
-from rasterio.io import MemoryFile
 from rasterio.warp import transform
 from rasterio.windows import from_bounds
 
@@ -55,23 +54,6 @@ def read_layer(href: str, frame: GridFrame, sampling: Sampling) -> NDArray[np.in
     except RasterioIOError as error:
         raise RasterError(f"Reading {href}: {error}") from error
     return band.astype(np.int32)
-
-
-def read_elevation(tiff: bytes, frame: GridFrame) -> NDArray[np.float32]:
-    """Elevation from a GeoTIFF that must cover exactly the grid, at its size."""
-    with MemoryFile(tiff) as memory, memory.open() as dataset:
-        bounds = tuple(dataset.bounds)
-        # The elevation service widens the extent if pixels would not be
-        # square; fail loudly if it did.
-        if any(
-            abs(got - want) > frame.cell_m / 2
-            for got, want in zip(bounds, frame.bounds(), strict=True)
-        ):
-            raise RasterError(f"Elevation covers {bounds}, expected {frame.bounds()}")
-        elevation = dataset.read(1)
-    if elevation.shape != (frame.size, frame.size):
-        raise RasterError(f"Elevation is {elevation.shape}, expected {(frame.size, frame.size)}")
-    return elevation.astype(np.float32)
 
 
 def to_grid(lon: Floats, lat: Floats) -> tuple[Floats, Floats]:

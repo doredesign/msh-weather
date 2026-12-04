@@ -22,7 +22,12 @@ exactly under the satellite step's top-down photo. Then:
    height in decimeters, row 0 at the north edge, column 0 at the west edge. A
    JSON file beside it gives the size, the bounds, the cell size, the center (and
    the fit's own answer), and the landmarks, in UTM meters and degrees.
-3. With --map, marks the summit, the lava dome, the fitted center, each height's
+3. Writes the full 10 m grid for the refresh's still, which reads it instead
+   of fetching the elevation every run (the ground does not change): gzip of
+   little-endian unsigned 16 bit decimeters, row 0 north, into pipeline/terrain/,
+   with a JSON file giving its corner, size and cell (the pipeline's
+   ELEVATION_* settings).
+4. With --map, marks the summit, the lava dome, the fitted center, each height's
    fitted circle and the 9 km circle on a copy of the satellite step's top-down
    photo, and writes it beside that photo as center-map.png.
 
@@ -35,6 +40,7 @@ Usage: python3 -I scripts/msh-terrain.py public/terrain [--dem <cache.tif>] [--m
 --map is the satellite step's satellite-map-1920.webp, on the same grid.
 """
 
+import gzip
 import importlib.util
 import json
 import math
@@ -78,6 +84,7 @@ HEIGHTMAP_FACTOR = round(HEIGHTMAP_CELL_M / GRID_CELL_M)
 HEIGHTMAP_FILE = "heightmap.u16"
 TERRAIN_FILE = "terrain.json"
 CENTER_MAP_FILE = "center-map.png"
+ELEVATION_DIR = Path(__file__).resolve().parent.parent / "pipeline" / _settings.ELEVATION_FOLDER
 DECIMETERS_PER_METER = 10
 CIRCLE_RADIUS_M = _scene.radius_m  # the ground the view keeps
 # The fit must land this close to MOUNTAIN_CENTER. It moves a little with the
@@ -375,6 +382,25 @@ def write_heightmap(grid: Grid, out_dir: Path, info: dict) -> None:
     log(f"wrote {out_dir / HEIGHTMAP_FILE} ({decimeters.shape[1]} x {decimeters.shape[0]}) and {TERRAIN_FILE}")
 
 
+def write_elevation(grid: Grid, out_dir: Path) -> None:
+    """The 10 m grid for the refresh's still, in decimeters (the pipeline's satellite_terrain.py)."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    decimeters = np.clip(np.round(grid.heights * DECIMETERS_PER_METER), 0, np.iinfo(np.uint16).max).astype("<u2")
+    # mtime=0, so the same ground always gives the same bytes and git sees no change.
+    packed = gzip.compress(decimeters.tobytes(), compresslevel=9, mtime=0)
+    (out_dir / _settings.ELEVATION_FILE).write_bytes(packed)
+    field = _settings.ElevationField
+    info = {
+        field.WEST: grid.west,
+        field.NORTH: grid.north,
+        field.SIZE: int(decimeters.shape[0]),
+        field.CELL_M: grid.cell_m,
+        "source": "USGS 3DEP via The National Map elevation service (public domain); scripts/msh-terrain.py",
+    }
+    (out_dir / _settings.ELEVATION_INFO_FILE).write_text(json.dumps(info, indent=2) + "\n")
+    log(f"wrote {out_dir / _settings.ELEVATION_FILE} ({len(packed) / 1e6:.1f} MB) and {_settings.ELEVATION_INFO_FILE}")
+
+
 def mark_map(map_path: Path, out_path: Path, grid: Grid, fits: list[CircleFit], center, circle_m: float) -> None:
     image = Image.open(map_path).convert("RGB")  # clear ground outside the circle comes out black
     if image.size != (GRID_SIZE, GRID_SIZE):
@@ -484,6 +510,7 @@ def main(out_dir: Path, dem_cache: Path | None, map_png: Path | None) -> None:
         "viewpoint": {**place(*VIEWPOINT), "eye_m": VIEWPOINT_EYE_M},
     }
     write_heightmap(grid, out_dir, info)
+    write_elevation(grid, ELEVATION_DIR)
     if map_png is not None:
         mark_map(map_png, map_png.with_name(CENTER_MAP_FILE), grid, fits, center, circle_m)
 

@@ -5,7 +5,8 @@
 1. Finds every Sentinel-2 L2A pass over the mountain in the last DAYS_BACK days.
 2. Builds one image where every pixel is its most recent clear pass
    (satellite_composite.py).
-3. Lays it over USGS 3DEP elevation and renders it from the header skyline's
+3. Lays it over USGS 3DEP elevation, kept in pipeline/terrain/ rather than
+   fetched (satellite_terrain.py), and renders it from the header skyline's
    viewpoint (satellite_render.py).
 4. Writes the image and, for the page's age line, the share of the ground in
    view that each day's pass supplied.
@@ -44,7 +45,6 @@ from pipeline.satellite_composite import (
 from pipeline.satellite_files import (
     RasterError,
     Sampling,
-    read_elevation,
     read_layer,
     to_grid,
     write_webp,
@@ -62,7 +62,6 @@ from pipeline.satellite_render import (
 from pipeline.satellite_search import Pass, parse_passes, search_url
 from pipeline.satellite_settings import (
     DAYS_BACK,
-    DEM_URL,
     GRID_CELL_M,
     GRID_HALF_M,
     MIN_SEEN_CLEAR_SHARE,
@@ -76,6 +75,7 @@ from pipeline.satellite_settings import (
     MapImage,
     SatelliteField,
 )
+from pipeline.satellite_terrain import ElevationError, load_elevation
 from pipeline.web import SourceError, fetch_bytes
 
 log = logging.getLogger("satellite")
@@ -88,7 +88,7 @@ class Sources:
 
     fetch: Callable[[str], bytes]
     read_layer: Callable[[str, GridFrame, Sampling], NDArray[np.int32]]
-    read_elevation: Callable[[bytes, GridFrame], NDArray[np.float32]]
+    load_elevation: Callable[[GridFrame], NDArray[np.float32]]  # the kept ground, never fetched
     to_grid: Project
 
 
@@ -157,10 +157,7 @@ def pass_shares(seen_pass: NDArray[np.int32], passes: list[Pass]) -> list[JsonOb
 
 
 def render_terrain(frame: GridFrame, sources: Sources) -> ViewMap:
-    west, south, east, north = frame.bounds()
-    dem_url = DEM_URL.format(west=west, south=south, east=east, north=north, size=frame.size)
-    log.info("Fetching USGS 3DEP elevation")
-    elevation = sources.read_elevation(sources.fetch(dem_url), frame)
+    elevation = sources.load_elevation(frame)
     log.info("Rendering from the skyline viewpoint")
     terrain = Terrain(elevation=elevation, frame=frame, to_grid=sources.to_grid)
     return render_view(MSH_SCENE, terrain)
@@ -222,7 +219,7 @@ def run(out: Path, sources: Sources, now: dt.datetime) -> int:
     try:
         view = make_view(sources, now)
         publish(view, out)
-    except (SourceError, ShapeError, RasterError, TooCloudyError) as error:
+    except (SourceError, ShapeError, RasterError, ElevationError, TooCloudyError) as error:
         log.error("Satellite view not written: %s", error)  # noqa: TRY400 (the message is the whole story)
         return 1
     written = [
@@ -243,6 +240,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     out = Path(str(args.out))  # pyright: ignore[reportAny]
     sources = Sources(
-        fetch=fetch_bytes, read_layer=read_layer, read_elevation=read_elevation, to_grid=to_grid
+        fetch=fetch_bytes,
+        read_layer=read_layer,
+        load_elevation=load_elevation,
+        to_grid=to_grid,
     )
     return run(out, sources, dt.datetime.now(dt.UTC))

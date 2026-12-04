@@ -35,7 +35,6 @@ CLOUDY = "S2A_10TES_20261117_0_L2A"
 CLOUD_CLASS = 9
 SUMMIT_X, SUMMIT_Y = 562_164.0, 5_115_607.0
 COS_LAT = math.cos(math.radians(MSH_SCENE.summit.lat))
-DEM_TIFF = b"elevation"
 
 # Which pass and layer each address in the fixture is.
 LAYERS = {
@@ -55,13 +54,10 @@ def to_grid(lon: Floats, lat: Floats) -> tuple[Floats, Floats]:
 def fetch(url: str) -> bytes:
     if url.startswith(STAC_SEARCH_URL):
         return FIXTURE.read_bytes()
-    if "3DEPElevation" in url:
-        return DEM_TIFF
     raise AssertionError(f"unexpected fetch {url}")
 
 
-def cone(tiff: bytes, frame: GridFrame) -> NDArray[np.float32]:
-    assert tiff == DEM_TIFF
+def cone(frame: GridFrame) -> NDArray[np.float32]:
     centers = (np.arange(frame.size) + 0.5) * frame.cell_m - frame.size * frame.cell_m / 2
     x, y = np.meshgrid(centers, -centers)
     return (2550.0 - 0.25 * np.hypot(x, y)).astype(np.float32)
@@ -87,7 +83,7 @@ def read_layer(href: str, frame: GridFrame, sampling: Sampling) -> NDArray[np.in
 def sources(
     reader: Callable[[str, GridFrame, Sampling], NDArray[np.int32]] = read_layer,
 ) -> Sources:
-    return Sources(fetch=fetch, read_layer=reader, read_elevation=cone, to_grid=to_grid)
+    return Sources(fetch=fetch, read_layer=reader, load_elevation=cone, to_grid=to_grid)
 
 
 def test_the_view_and_its_age_shares_are_written(tmp_path: Path) -> None:
@@ -133,7 +129,7 @@ def test_a_failed_fetch_writes_nothing(tmp_path: Path) -> None:
     def offline(url: str) -> bytes:
         raise SourceError(f"Fetching {url}: offline")
 
-    failing = Sources(fetch=offline, read_layer=read_layer, read_elevation=cone, to_grid=to_grid)
+    failing = Sources(fetch=offline, read_layer=read_layer, load_elevation=cone, to_grid=to_grid)
     assert run(tmp_path, failing, NOW) == 1
     assert list(tmp_path.iterdir()) == []
 
@@ -161,7 +157,7 @@ def test_the_pass_search_is_centered_on_the_grid() -> None:
         asked.append(url)
         return fetch(url)
 
-    recorded = Sources(fetch=recording, read_layer=read_layer, read_elevation=cone, to_grid=to_grid)
+    recorded = Sources(fetch=recording, read_layer=read_layer, load_elevation=cone, to_grid=to_grid)
     _ = make_view(recorded, NOW)
     search = next(url for url in asked if url.startswith(STAC_SEARCH_URL))
     query = urllib.parse.parse_qs(urllib.parse.urlparse(search).query)
@@ -173,3 +169,18 @@ def test_the_pass_search_is_centered_on_the_grid() -> None:
 def test_main_needs_an_output_folder() -> None:
     with pytest.raises(SystemExit):
         _ = main([])
+
+
+def test_the_refresh_never_asks_usgs_for_the_elevation(tmp_path: Path) -> None:
+    # Peter, 2026-12-04: the mountain's ground does not change, so it is fetched
+    # once (scripts/msh-terrain.py) and kept, not fetched every refresh, where a
+    # busy USGS answer (504, run 47410262436) cost the whole satellite view.
+    asked: list[str] = []
+
+    def recording(url: str) -> bytes:
+        asked.append(url)
+        return fetch(url)
+
+    recorded = Sources(fetch=recording, read_layer=read_layer, load_elevation=cone, to_grid=to_grid)
+    assert run(tmp_path, recorded, NOW) == 0
+    assert [url for url in asked if "3DEPElevation" in url] == []
