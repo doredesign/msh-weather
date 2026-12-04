@@ -6,8 +6,10 @@ One file per piece of work, numbered. Plans are sequencing, not design: the reco
 | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------- |
 | [01](01-refresh-on-github-actions.md) | The page moves off the Claude artifact: the pipeline runs twice a day on GitHub Actions, the page is rebuilt in Astro and Tailwind and served by a Cloudflare Worker at msh-weather.nodecreek.com | not estimated | Not started |
 | [02](02-satellite-snow-view.md)       | The mountain as it looks lately: recent satellite images, cloud masked out, rendered over the real terrain from the header's viewpoint                                                            | not estimated | In progress |
+| [03](03-turn-the-mountain.md)         | The header's satellite view in 3D: turn it, zoom in, and switch on the climbing routes, the Loowit Trail, the roads and major trails, without trapping a phone's scroll                           | not estimated | Not started |
+| [04](04-lone-butte-side-page.md)      | Lone Butte moves to a page of its own, and the main page becomes Marble Mountain's                                                                                                                | not estimated | Not started |
 
-Order: 01 is the whole of the first release. Its first steps wait on two answers from Peter: the look (`mockups/look-3/`) and how each refresh's data reaches the Worker (`docs/hub/questions/`). 02 starts with a test on this Mac that needs nothing from 01; putting it on the page waits on 01's refresh job.
+Order: 01 is the whole of the first release. Its first steps wait on two answers from Peter: the look (`mockups/look-3/`) and how each refresh's data reaches the Worker (`docs/hub/questions/`). 02 starts with a test on this Mac that needs nothing from 01; putting it on the page waits on 01's refresh job. 03 builds on 02's still view in the header; its prototype (stage A) needs nothing else. 04 is independent of 02 and 03.
 
 Cut first if it has to shrink: Astro pass 2 (numbers baked in at build time) and self-hosted fonts, both already marked optional in 01.
 
