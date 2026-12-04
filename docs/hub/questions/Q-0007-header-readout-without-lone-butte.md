@@ -1,10 +1,12 @@
 ---
 id: Q-0007
 title: With Lone Butte on its own page, what is the header's second winter readout?
-status: open
+status: answered
 ask: [peter]
 raised: 2026-12-04
 topics: [ui]
+answered: 2026-12-04
+answer: Not one fixed readout. New snow coming suits early season only; the slot shows whichever condition matters most for the weather and time of year (rain, wind, fresh or coming snow, warm-up, sun, avalanche danger and others), for skiers, snowmobilers and climbers. Plan 05; new snow coming until it lands.
 ---
 
 Plan 04. Today the winter header shows two readouts, Marble Mountain's and Lone Butte's estimated depth with their verdicts. Lone Butte moving to `/lone-butte` leaves one sno-park for two slots. The climbing-season header already shows the Climbers Bivouac or the summit wind for the next 24 hours.

@@ -1,7 +1,7 @@
 # 04. Lone Butte on a page of its own
 
 **Status:** Not started
-**Blocked by:** Q-0007 (what takes Lone Butte's place in the header's winter readouts).
+**Blocked by:** Nothing.
 **Lands in:** `src/pages/` (a new page), `src/components/`, `src/client/`, `src/lib/` (settings, season view, page text), `e2e/`
 **Last touched:** 2026-12-04, written; own page approved, link moved to the first screen (session 2026-12-04-02). Nothing built.
 
@@ -23,7 +23,7 @@ Options weighed:
 
 1. **Its own page at `/lone-butte`.** The old `#lone-butte` link sends the reader there, so old bookmarks keep working.
 2. **The main page shows Marble Mountain only.** The sno-park switches go from the 7-day, snow depth and how-the-estimate-works sections. Lone Butte's reports (its WA State Parks grooming log, its Forest Service page, the Forest Road 30 plowing link) move to its page. The station table keeps every station, since Pepper Creek feeds both estimates, with its "used for" column as it is. The page's description (`SITE_DESCRIPTION` in `settings.ts`) drops Lone Butte.
-3. **The header's winter readouts.** With Lone Butte gone there is one sno-park left for two readout slots. Open as Q-0007; the proposal is there.
+3. **The header's winter readouts.** With Lone Butte gone there is one sno-park left for two readout slots. Peter (Q-0007): the second slot should change with the weather and the time of year, which is plan 05. Until plan 05 lands, it shows the new snow coming at Marble Mountain in the next 3 days (middle forecast), which suits early season.
 4. **Where the link sits.** Peter wants it reachable without much scrolling (2026-12-04). Proposed: a small "Lone Butte sno-park" link in the header's top line, beside the time of the last refresh, styled like that time, so it is on the first screen at every width; a second one in the snow depth section heading, where the sno-park switch was. The screenshots at phone, iPad and desktop widths check that the top line still fits. The Lone Butte page has a plain header (its name, its estimate, a link back) without the mountain view.
 5. **The page state keeps `park`,** set by the page rather than chosen by the reader, so each view keeps reading the same value and no view needs to know which page it is on.
 
@@ -37,9 +37,8 @@ Options weighed:
 
 **Must**
 
-- [ ] Q-0007 answered.
 - [ ] `src/pages/lone-butte.astro` from the existing sections, with the sno-park fixed and no switches; the page script takes the sno-park from the page rather than from a reader's pick.
-- [ ] The main page fixed to Marble Mountain: switches removed, Lone Butte's reports moved, the climbing-season sno-park line about Marble Mountain only, the header's winter readouts as Q-0007 decides.
+- [ ] The main page fixed to Marble Mountain: switches removed, Lone Butte's reports moved, the climbing-season sno-park line about Marble Mountain only, the header's second winter readout as new snow coming at Marble Mountain until plan 05 replaces it.
 - [ ] `#lone-butte` on the main page goes to `/lone-butte`.
 - [ ] The two links (header top line, snow depth heading).
 - [ ] Unit tests for the page text that changes (the sno-park line, the readouts). Browser tests: the main page names no Lone Butte number and has no sno-park switch; `/lone-butte` shows its estimate, 7-day, chart and reports; the old `#lone-butte` link lands on it.
@@ -61,3 +60,4 @@ Options weighed:
 
 - 2026-12-04: Written from Peter's ask. Nothing built.
 - 2026-12-04: Peter approved the own page, and wants the link reachable without much scrolling: moved from the footer to the header's top line.
+- 2026-12-04: Q-0007 answered: the second readout changes with conditions (plan 05); new snow coming fills it until then.

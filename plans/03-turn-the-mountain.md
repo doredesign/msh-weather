@@ -2,8 +2,8 @@
 
 **Status:** Not started
 **Blocked by:** Nothing for stage A. Stage C needs Peter to apply the three.js dependency patch (ADR-0012).
-**Lands in:** `mockups/turn-the-mountain/` (stage A), `pipeline/` (the satellite step writes one more file), `scripts/` (two one-off builds), `public/terrain/`, the Worker's data route, `src/client/`, `src/lib/`, `SiteHeader.astro`, `docs/Data-sources.md`
-**Last touched:** 2026-12-04, written, then revised with Peter's answers: circle the crater, three.js (session 2026-12-04-02). Nothing built.
+**Lands in:** `mockups/turn-the-mountain/` (stage A), `pipeline/` (the grid recentered on the mountain's center; the satellite step writes one more file), `scripts/` (two one-off builds), `public/terrain/`, the Worker's data route, `src/client/`, `src/lib/`, `SiteHeader.astro`, `docs/Data-sources.md`
+**Last touched:** 2026-12-04, written, then revised with Peter's answers: three.js, and recenter everything on the mountain's own center, found by fitting circles (session 2026-12-04-02). Nothing built.
 
 ## Problem and approach
 
@@ -11,14 +11,14 @@ Peter wants the header's mountain usable: drag to turn it and see it from any si
 
 What we have: the satellite composite covers a square 19.2 km across around the summit at 10 m a pixel (`GRID_HALF_M`), and the still render keeps only ground within 9 km of the summit (`MSH_SCENE.radius_m`). Peter does not want more ground than that. So the view is a round island of real ground, and the design has to keep the reader looking at the mountain and make the island's edge disappear.
 
-The approach in one line: the browser draws the elevation grid as a mesh with the top-down satellite photo laid on it, circling a fixed point over the crater, with tight limits on turning, tilting and zoom, the island's edge dissolving into the header's own sky colors, and gestures chosen so a vertical swipe always scrolls the page.
+The approach in one line: the browser draws the elevation grid as a mesh with the top-down satellite photo laid on it, circling the mountain's own center, with tight limits on turning, tilting and zoom, the island's edge dissolving into the header's own sky colors, and gestures chosen so a vertical swipe always scrolls the page.
 
 ### How each hard part is handled
 
-- **What the camera circles.** The lava dome in the crater, not the summit. The summit is the high point on the crater's south rim, and the photo and elevation grid are centered on it (`MSH_SCENE.summit`), so circling it would swing the mountain side to side as it turns. Circling the dome keeps the mountain's bulk in the middle from every side. The dome's position comes from a published source (USGS), checked in stage A, not guessed; how high above the dome the camera aims is set by eye so the mountain sits centered in the frame. The ground circle that fades out is centered on the same point; if the dome is far enough from the summit that a 9 km circle around it runs off the photo, the circle shrinks to fit rather than the photo growing.
+- **What the camera circles, and where the model is centered.** The mountain's own center, found from its shape rather than picked. Today the photo and elevation grid are centered on the summit (`MSH_SCENE.summit`), which is the high point on the crater's south rim, off to one side, so circling it would swing the mountain side to side as it turns. The cone is close to round, so its center is found by fitting circles: take the elevation contours at several heights on the cone, fit a circle to each by least squares, drop the points that sit far off each fit (the open north side of the crater and the lava flows that stick out), and take the middle of the fitted centers. A test on a made-up cone with a notch cut in one side checks it finds the true center. The center is worked out once by `scripts/msh-terrain.py`, which prints the heights it used and how far the center sits from the summit and the lava dome, and is stored as one named setting, `MOUNTAIN_CENTER` in `satellite_settings.py`. Then everything moves to it: the satellite grid (the same size, shifted, so no new ground), the 9 km circle the still keeps, the 3D view's faded circle and the point the camera circles. How high above the center the camera aims is set by eye in stage A, so the mountain sits centered in the frame. The still keeps its viewpoint and framing; only the ground it keeps shifts with the circle.
 - **The edge of the map.** Two ways to hide it, and stage A shows both side by side so Peter can pick by eye. A **blur** smears the ground near the edge so it goes soft, but the ground is still there right up to the edge, and past it there is nothing to smear, so the soft edge still ends against the sky. A **fade** makes the ground gradually see-through near the edge, so it thins out into the header's sky colors and has no edge at all, like a ridge disappearing into haze. The proposal is the fade, possibly with a light blur in the same outer band if it looks better: (1) the ground fades to transparent over the last 1.5 km or so of the 9 km circle, so the header's CSS gradient (the alpenglow sky) shows through where the ground ends, which reads as haze; (2) distant ground takes on a little of the sky's color (aerial perspective), so the fade is not a hard ring; (3) the near edge fades into the page's snow white, as the still's foot already does; (4) the tilt limit keeps the camera low enough that the circle's far rim sits near the horizon, where haze is expected. The numbers (fade width, tilt range) are settled in stage A by eye, then live in `settings.ts`.
 - **Swipe to read on a phone.** The canvas gets CSS `touch-action: pan-y`. The browser, not our code, then owns every vertical swipe and scrolls the page at once, with no delay or guessing; only sideways drags reach the script, and they turn the mountain. Pinch zooms the mountain. Tilt on a computer is a mouse drag up or down, within limits (from near level to looking down at about 35 degrees, settled in stage A). On a phone one finger can't tilt, because up and down belongs to the page; stage A tries a two finger up and down drag for tilt, as map apps use, and keeps it only if it never stops the page scrolling on Peter's phone. If it does, phones keep the opening tilt. The same trap on a desktop is the scroll wheel: the wheel always scrolls the page, and only Ctrl or ⌘ with the wheel, or a trackpad pinch (which browsers send as Ctrl and wheel), zooms. Mouse drag turns and tilts. Zoom in, zoom out and "back to the start" buttons cover anyone who doesn't find the gestures; arrow keys turn it when it has focus.
-- **Zoom limits.** Never farther than the opening view. The closest zoom is set from the photo's own detail (about one photo pixel per two screen pixels), so zooming never shows mush. Zoom moves the camera toward that point; there is no panning, so the crater stays the center of everything.
+- **Zoom limits.** Never farther than the opening view. The closest zoom is set from the photo's own detail (about one photo pixel per two screen pixels), so zooming never shows mush. Zoom moves the camera toward that point; there is no panning, so the mountain's center stays the center of everything.
 - **Lighting.** The photo is drawn as it is, with no added light: it already carries the real sun and shadow of the day it was taken. Seen from the north in December the mountain will look dark, because it is.
 - **Weight and fallback.** The still image stays: it is what shows first, and what stays when WebGL is missing, fails, or loses its context. The 3D loads after the page's data has drawn, and replaces the still with a short cross-fade from the same viewpoint. Phones load a smaller photo than wide screens.
 
@@ -33,7 +33,7 @@ The approach in one line: the browser draws the elevation grid as a mesh with th
 
 ## Read first
 
-- `src/components/SiteHeader.astro` and `src/client/satelliteView.ts` (the still view this builds on; ADR-0011)
+- `src/components/SiteHeader.astro` and `src/client/satelliteView.ts` (the still view this builds on: ADR-0011, and ADR-0013, under which the still is a plain image shown from the start, so it is already the first paint; the 3D photo loads the same way, with no cache-busting query)
 - `pipeline/src/pipeline/satellite_settings.py` (the grid and the circle) and `satellite_composite.py`
 - `scripts/msh-skyline.py` (how the 3DEP grid is fetched)
 - `docs/Data-sources.md` (rows before any new fetch)
@@ -43,14 +43,15 @@ The approach in one line: the browser draws the elevation grid as a mesh with th
 
 **A. A prototype to settle the feel (must)**
 
-- [ ] Find the lava dome's position from a USGS source and record it with its source.
-- [ ] Build `mockups/turn-the-mountain/` from stage A's `map.png` and a heightmap from `scripts/msh-terrain.py`: circling the dome, the edge fade and the blur side by side, the turn, tilt and zoom limits, and the gestures (two finger tilt on phones included), at phone, iPad and desktop widths.
+- [ ] Find the mountain's center by the circle fit, with its test, and show Peter a top-down map with the summit, the lava dome and the fitted center marked.
+- [ ] Build `mockups/turn-the-mountain/` from stage A's `map.png` and a heightmap from `scripts/msh-terrain.py`: circling the fitted center, the edge fade and the blur side by side, the turn, tilt and zoom limits, and the gestures (two finger tilt on phones included), at phone, iPad and desktop widths.
 - [ ] 3 to 5 layouts for where the zoom, reset and routes controls sit, linked from one `index.html` table.
 - [ ] Peter tries it on his phone (served on the local network), for two things: does a vertical swipe on the mountain scroll the page every time, and does two finger tilt work without getting in the way. Then he picks the framing, fade or blur, and a layout.
 
 **B. The files (must)**
 
-- [ ] `scripts/msh-terrain.py` and its committed heightmap; the 3DEP row in `docs/Data-sources.md` notes the new use.
+- [ ] `scripts/msh-terrain.py` and its committed heightmap, on the recentered grid; the 3DEP row in `docs/Data-sources.md` notes the new use.
+- [ ] Recenter the pipeline's satellite grid and the still's 9 km circle on `MOUNTAIN_CENTER`, test first, and show Peter the still before and after (it should barely change).
 - [ ] The satellite step writes the top-down photo in two widths, with tests on a small synthetic grid (the circle cut, the transparency outside it); the publish job uploads them; the Worker serves them (test first).
 - [ ] Add the new files to `scripts/fill-local-bucket.mjs` and `e2e/fixtures/`.
 
@@ -82,7 +83,7 @@ The approach in one line: the browser draws the elevation grid as a mesh with th
 
 ## Left out on purpose
 
-- More ground beyond the 9 km circle, and panning away from the crater. People who want the surroundings have Google Earth.
+- More ground beyond the 9 km circle, and panning away from the mountain's center. People who want the surroundings have Google Earth.
 - Tilt on touch screens, if two finger tilt gets in the way of scrolling in stage A.
 - Route names written along the lines (the legend and the tooltip name them).
 - Turning the still into a short animation or video.
@@ -92,3 +93,4 @@ The approach in one line: the browser draws the elevation grid as a mesh with th
 
 - 2026-12-04: Written from Peter's ask. Nothing built. An OpenStreetMap query for the trails' names timed out twice, so which source has the climbing routes is unchecked (stage D's first task).
 - 2026-12-04: Peter: circle the crater's center, not the summit; three.js (Q-0006 answered, ADR-0012); asked what fade versus blur means and whether there is tilt. Stage A now shows fade and blur side by side, and tries two finger tilt on phones.
+- 2026-12-04: Peter: recenter the model too, on the mountain's center found by treating it as a circle, rather than picking the dome. The grid, the still's circle and the 3D view all move to the fitted center.
