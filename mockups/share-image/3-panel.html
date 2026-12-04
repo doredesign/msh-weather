@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --font-display: "Raleway", ui-sans-serif, system-ui, sans-serif;
+        --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+        --color-snow: #f3f7fa;
+        --color-ink: #0d1b2a;
+        --color-mute: #4d5f70;
+        --color-night: #1c1842;
+        --color-indigo: #2d2670;
+        --color-dusk: #5a3a8c;
+        --color-glow: #b4628e;
+        --color-peach: #f3b2a8;
+      }
+    </style>
+    <title>Share image: 3. Night panel</title>
+  </head>
+  <body class="bg-white p-8 font-sans text-slate-900">
+    <p class="mb-1"><a class="text-sky-700 underline" href="index.html">All share image layouts</a></p>
+    <h1 class="text-2xl font-semibold">3. Night panel</h1>
+    <p class="mb-8 max-w-prose text-slate-600">The words on a solid night column at the left, where they stay sharp at a phone's size; the mountain in its sky on the right. Every line sits on plain color, none over the photo.</p>
+    <template id="card">
+      <div class="relative overflow-hidden bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_62%,var(--color-glow)_78%,var(--color-peach)_92%)] font-body text-white">
+        <img data-mountain class="absolute bottom-0 left-[150px] w-[1400px] max-w-none" />
+        <div class="absolute inset-x-0 bottom-0 h-[120px] bg-linear-to-b from-transparent to-night"></div>
+        <div class="absolute inset-y-0 left-0 w-[470px] bg-night"></div>
+        <div class="absolute inset-y-0 left-[470px] w-[90px] bg-linear-to-r from-night to-transparent"></div>
+        <div class="absolute inset-y-[48px] left-[52px] flex w-[380px] flex-col">
+          <p class="font-display text-[28px] leading-tight font-extrabold tracking-tight">Mount St. Helens <span class="block font-medium text-white/75">snow and weather</span></p>
+          <p class="mt-auto font-display text-[28px] leading-tight font-bold">Marble Mountain Sno-Park</p>
+          <p class="mt-1 flex items-baseline gap-2"><span class="font-display text-[150px] leading-[0.9] font-black tracking-tight tabular-nums">1.5</span><span class="font-display text-[44px] font-bold">in</span></p>
+          <p class="mt-3 text-[30px] font-medium text-peach">Not enough snow</p>
+          <p class="mt-auto text-[20px] text-white/75 tabular-nums">Dec 2, 2:56 PM</p>
+        </div>
+      </div>
+    </template>
+    <div id="angles"></div>
+    <script src="_shared/cards.js"></script>
+  </body>
+</html>

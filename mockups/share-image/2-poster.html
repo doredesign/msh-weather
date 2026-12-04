@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --font-display: "Raleway", ui-sans-serif, system-ui, sans-serif;
+        --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+        --color-snow: #f3f7fa;
+        --color-ink: #0d1b2a;
+        --color-mute: #4d5f70;
+        --color-night: #1c1842;
+        --color-indigo: #2d2670;
+        --color-dusk: #5a3a8c;
+        --color-glow: #b4628e;
+        --color-peach: #f3b2a8;
+      }
+    </style>
+    <title>Share image: 2. Centered poster</title>
+  </head>
+  <body class="bg-white p-8 font-sans text-slate-900">
+    <p class="mb-1"><a class="text-sky-700 underline" href="index.html">All share image layouts</a></p>
+    <h1 class="text-2xl font-semibold">2. Centered poster</h1>
+    <p class="mb-8 max-w-prose text-slate-600">Symmetric: the site's name large and centered over the summit, one line of the day under it, the mountain below. The date in the bottom corner.</p>
+    <template id="card">
+      <div class="relative overflow-hidden bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_62%,var(--color-glow)_78%,var(--color-peach)_92%)] font-body text-white">
+        <img data-mountain class="absolute bottom-0 left-1/2 w-[1400px] max-w-none -translate-x-1/2" />
+        <div class="absolute inset-x-0 bottom-0 h-[120px] bg-linear-to-b from-transparent to-night"></div>
+        <div class="absolute inset-x-0 top-[58px] text-center">
+          <p class="font-display text-[76px] leading-none font-black tracking-tight">Mount St. Helens</p>
+          <p class="mt-5 text-[34px] font-medium">Marble Mountain Sno-Park: <span class="font-bold">1.5 in</span>, <span class="text-peach">not enough snow</span></p>
+        </div>
+        <p class="absolute right-[48px] bottom-[20px] text-[20px] text-white/80 tabular-nums">Dec 2, 2:56 PM</p>
+      </div>
+    </template>
+    <div id="angles"></div>
+    <script src="_shared/cards.js"></script>
+  </body>
+</html>

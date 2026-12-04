@@ -8,6 +8,7 @@ import {
   handleRequest,
 } from "./dataRoute";
 import { DATA_FILE, SATELLITE_IMAGE_FILE, SATELLITE_MAP_FILE } from "./settings";
+import { SHARE_IMAGE } from "./shareImageSettings";
 
 const ORIGIN = "https://msh-weather.nodecreek.com";
 const ETAG = '"abc123"';
@@ -101,6 +102,15 @@ describe("the Worker", () => {
     const { response } = await send(`/data/${name}`, {}, bucket);
     expect(response.status).toBe(200);
     expect(bucket.asked).toEqual([name]);
+  });
+
+  // A link preview's picture (plan 07): og:image points at /data/share.jpg,
+  // so a 404 there leaves every shared link without one.
+  it("serves the share image from the bucket", async () => {
+    const bucket = fakeBucket({ [SHARE_IMAGE.FILE]: BODY });
+    const { response } = await send(`/data/${SHARE_IMAGE.FILE}`, {}, bucket);
+    expect(response.status).toBe(200);
+    expect(bucket.asked).toEqual([SHARE_IMAGE.FILE]);
   });
 
   it("answers 404 when a published file is not in the bucket yet", async () => {

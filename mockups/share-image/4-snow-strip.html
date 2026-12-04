@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --font-display: "Raleway", ui-sans-serif, system-ui, sans-serif;
+        --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+        --color-snow: #f3f7fa;
+        --color-ink: #0d1b2a;
+        --color-mute: #4d5f70;
+        --color-night: #1c1842;
+        --color-indigo: #2d2670;
+        --color-dusk: #5a3a8c;
+        --color-glow: #b4628e;
+        --color-peach: #f3b2a8;
+      }
+    </style>
+    <title>Share image: 4. Snow strip</title>
+  </head>
+  <body class="bg-white p-8 font-sans text-slate-900">
+    <p class="mb-1"><a class="text-sky-700 underline" href="index.html">All share image layouts</a></p>
+    <h1 class="text-2xl font-semibold">4. Snow strip</h1>
+    <p class="mb-8 max-w-prose text-slate-600">The mountain's foot fades into the page's snow white, as it does on the site, and a band of it carries the day's numbers in dark ink below. The title sits in the sky.</p>
+    <template id="card">
+      <div class="relative overflow-hidden bg-snow font-body text-ink">
+        <div class="absolute inset-x-0 top-0 h-[465px] bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_62%,var(--color-glow)_78%,var(--color-peach)_92%)]"></div>
+        <img data-mountain class="absolute top-[166px] left-1/2 w-[1400px] max-w-none -translate-x-1/2" />
+        <div class="absolute inset-x-0 top-[350px] h-[115px] bg-linear-to-b from-transparent to-snow"></div>
+        <p class="absolute top-[48px] left-[56px] font-display text-[44px] leading-none font-black tracking-tight text-white">Mount St. Helens <span class="font-medium text-white/80">snow and weather</span></p>
+        <div class="absolute inset-x-[56px] bottom-[34px] flex items-end justify-between">
+          <div>
+            <p class="font-display text-[28px] font-bold">Marble Mountain Sno-Park</p>
+            <p class="mt-1 text-[24px] text-mute tabular-nums">Dec 2, 2:56 PM</p>
+          </div>
+          <div class="text-right">
+            <p class="flex items-baseline justify-end gap-2"><span class="font-display text-[96px] leading-[0.85] font-black tracking-tight tabular-nums">1.5</span><span class="font-display text-[34px] font-bold">in</span></p>
+            <p class="mt-2 text-[26px] font-semibold text-dusk">Not enough snow</p>
+          </div>
+        </div>
+      </div>
+    </template>
+    <div id="angles"></div>
+    <script src="_shared/cards.js"></script>
+  </body>
+</html>

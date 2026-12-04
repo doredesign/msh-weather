@@ -6,6 +6,7 @@
 // which is static and ships with the site.
 
 import { DATA_DIRECTORY, DATA_FILE, SATELLITE_IMAGE_FILE, SATELLITE_MAP_FILE } from "./settings";
+import { SHARE_IMAGE } from "./shareImageSettings";
 
 // The files a refresh publishes. Any other name under /data/ is a 404, so the
 // bucket never serves something nobody meant to publish.
@@ -16,6 +17,7 @@ export const PUBLISHED_FILES: ReadonlySet<string> = new Set([
   SATELLITE_IMAGE_FILE,
   SATELLITE_MAP_FILE.LARGE,
   SATELLITE_MAP_FILE.SMALL,
+  SHARE_IMAGE.FILE,
 ]);
 export const DATA_PATH_PREFIX = `/${DATA_DIRECTORY}`;
 // Browsers and Cloudflare's edge may reuse a copy for five minutes; a refresh

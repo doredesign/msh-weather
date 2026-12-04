@@ -1,8 +1,10 @@
 ---
-// The page shell: <head>, fonts and the stylesheet. The body carries the
-// page's type, color and one focus ring for everything inside it.
+// The page shell: <head> (with the link preview tags, src/lib/linkPreview.ts),
+// fonts and the stylesheet. The body carries the page's type, color and one
+// focus ring for everything inside it.
 import "../styles/global.css";
 
+import { linkPreviewTags } from "../lib/linkPreview";
 import { SITE_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/settings";
 
 interface Props {
@@ -12,6 +14,7 @@ interface Props {
   path?: string;
 }
 const { title = SITE_TITLE, description = SITE_DESCRIPTION, path = "" } = Astro.props;
+const previewTags = linkPreviewTags({ title, description, path });
 
 const FONTS_URL =
   "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap";
@@ -26,6 +29,9 @@ const FONTS_URL =
     <meta name="color-scheme" content="light dark" />
     <meta name="description" content={description} />
     <link rel="canonical" href={`${SITE_URL}/${path}`} />
+    {previewTags.map((tag) => (
+      <meta {...{ [tag.attribute]: tag.key }} content={tag.content} />
+    ))}
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href={FONTS_URL} rel="stylesheet" />
