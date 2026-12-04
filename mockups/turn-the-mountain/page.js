@@ -3,7 +3,7 @@
 // strip (two finger tilt, the still laid over for comparison, and where the
 // camera is). Add ?routes to the address to open with every route layer on.
 
-import { EDGE, LAYER, SEASON, mountMountain } from "./mountain.js";
+import { EDGE, LAYER, mountMountain } from "./mountain.js";
 
 const PART = (name) => `[data-part="${name}"]`;
 const ACTION = {
@@ -58,8 +58,7 @@ function wireRoutesButton(root) {
 }
 
 // The layer checkboxes, the Forest Service credit (shown while any layer is
-// on), and the header's Winter and Climbing buttons, which swap the climbing
-// route between Swift Creek (winter) and Monitor Ridge (summer).
+// on), and the header's Winter and Climbing buttons, which only press here.
 function wireLayers(root, mountain) {
   const boxes = [...root.querySelectorAll("input[data-layer]")];
   const credit = root.querySelector(PART("routes-credit"));
@@ -83,11 +82,8 @@ function wireLayers(root, mountain) {
   for (const button of seasonButtons) {
     button.addEventListener("click", () => {
       for (const other of seasonButtons) other.setAttribute(PRESSED, String(other === button));
-      mountain.setSeason(button.dataset.season);
     });
   }
-  const pressed = seasonButtons.find((button) => button.getAttribute(PRESSED) === "true");
-  mountain.setSeason(pressed?.dataset.season ?? SEASON.WINTER);
 }
 
 function startViewOf(root) {

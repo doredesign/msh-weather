@@ -10,7 +10,7 @@ its height from the same heightmap the 3D view draws.
 Writes routes.json beside this script: the source and the date, and each line as
 [x, z, y] meters in the 3D view's model space (x east and z south of the fitted
 center, y up). Nothing from OpenStreetMap: the Worm Flows route above treeline
-waits on the license question (Q-0008).
+is left out (Q-0008, Peter: no) until Peter's own GPX line.
 
 Usage: python3 -I mockups/turn-the-mountain/routes.py
 """
@@ -41,6 +41,7 @@ class Layer:
     LOOWIT = "loowit"
     ROADS = "roads"
     TRAILS = "trails"
+    SNOW = "snow"
 
 
 class Field:
@@ -68,10 +69,36 @@ TRAILS = {
     "240": (Layer.TRAILS, "Sheep Canyon Trail 240"),
     "216D": (Layer.TRAILS, "Plains of Abraham Trail 216D"),
     "237": (Layer.TRAILS, "Blue Lake Trail 237"),
+    "231": (Layer.TRAILS, "Kalama Trail 231"),
+    "225": (Layer.TRAILS, "Smith Creek Trail 225"),
+    "207": (Layer.TRAILS, "Truman Trail 207"),
+    "221": (Layer.TRAILS, "Castle Lake Trail 221"),
+    "226": (Layer.TRAILS, "Old 8123 Road Trail 226"),
+    "216C": (Layer.TRAILS, "Pine Creek Trail 216C"),
+    "216G": (Layer.TRAILS, "Castle Ridge Trail 216G"),
+    "216E": (Layer.TRAILS, "Windy Trail 216E"),
+    "184": (Layer.TRAILS, "Lava Canyon Trail 184"),
+    "231D": (Layer.TRAILS, "Goat Marsh Trail 231D"),
+    # Winter: ski trails by Marble Mountain Sno-Park and the groomed snowmobile
+    # routes. Swift Creek's own ski line (SNO-244) is left out: it lies on the
+    # climbing route, Trail 244.
+    "SNO-244A": (Layer.SNOW, "Rock Pit ski trail"),
+    "SNO-244B": (Layer.SNOW, "Fir ski trail"),
+    "SNO-244C": (Layer.SNOW, "Silver ski trail"),
+    "SNO-244D": (Layer.SNOW, "Pika ski trail"),
+    "SNO-216B": (Layer.SNOW, "June Lake ski trail"),
+    "SNO-236": (Layer.SNOW, "Sasquatch ski loops"),
+    "SNO-236A": (Layer.SNOW, "Sasquatch middle leg"),
+    "SNO-236B": (Layer.SNOW, "Sasquatch connection"),
+    "SNO-R8300": (Layer.SNOW, "Road 83, groomed for snowmobiles"),
+    "SNO-R8100": (Layer.SNOW, "Road 81, groomed for snowmobiles"),
+    "SNO-243": (Layer.SNOW, "West Fork snowmobile route"),
+    "SNO-231": (Layer.SNOW, "Kalama winter route"),
 }
 ROADS = {
     "8300000": (Layer.ROADS, "Forest Road 83"),
     "8100830": (Layer.ROADS, "Forest Road 830 (to Climbers Bivouac)"),
+    "8123000": (Layer.ROADS, "Forest Road 8123"),
 }
 
 SIMPLIFY_M = 12.0  # Douglas-Peucker tolerance

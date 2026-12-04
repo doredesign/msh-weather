@@ -84,18 +84,19 @@ const ICON = {
 // The routes switch's layers (plan 03, decision 6), drawn from the Forest
 // Service lines in routes.json (routes.py). The keys match LAYER in mountain.js.
 const routes = JSON.parse(readFileSync(join(here, "routes.json"), "utf8"));
-const LAYER = { CLIMBING: "climbing", LOOWIT: "loowit", ROADS: "roads", TRAILS: "trails" };
+const LAYER = { CLIMBING: "climbing", LOOWIT: "loowit", ROADS: "roads", TRAILS: "trails", SNOW: "snow" };
 const SEASON = { WINTER: "winter", CLIMBING: "climbing" };
 const LAYERS = [
   [
     LAYER.CLIMBING,
-    "Climbing route",
-    "Winter: the lower Worm Flows (Swift Creek Trail); the route above treeline is not drawn yet. Climbing season: Monitor Ridge.",
+    "Climbing routes",
+    "Monitor Ridge, and the Worm Flows up Swift Creek Trail (above treeline not drawn yet)",
     "bg-rose",
   ],
   [LAYER.LOOWIT, "Loowit Trail", "Round the mountain", "bg-cyan"],
-  [LAYER.ROADS, "Roads", "Forest roads 83 and 830", "bg-sun"],
-  [LAYER.TRAILS, "Other trails", "June Lake, Ape Canyon, Butte Camp, Toutle, Sheep Canyon, Plains of Abraham, Blue Lake", "bg-precip-mix"],
+  [LAYER.SNOW, "Ski and snowmobile trails", "Marble Mountain's ski loops, Sasquatch, June Lake, and the groomed snowmobile routes", "bg-white"],
+  [LAYER.ROADS, "Roads", "Forest roads 83, 830 and 8123", "bg-sun"],
+  [LAYER.TRAILS, "Other trails", "Ape Canyon, Blue Lake, Butte Camp, Castle Lake, June Lake, Kalama, Plains of Abraham, Sheep Canyon, Smith Creek, Toutle, Truman and others", "bg-precip-mix"],
 ];
 const routesPanel = (place) => `<div data-part="routes" hidden class="absolute z-20 w-72 rounded-xl bg-sheet p-4 text-ink shadow-lg ring-1 ring-line ${place}">
             <p class="font-display text-sm font-bold">Show on the mountain</p>
@@ -108,7 +109,6 @@ const routesPanel = (place) => `<div data-part="routes" hidden class="absolute z
               </label></li>`,
               ).join("\n              ")}
             </ul>
-            <p class="mt-2 text-xs text-mute">The Winter and Climbing switch at the top swaps the climbing route.</p>
           </div>`;
 
 // Buttons on the page's snow (the mountain's faded foot): the page's sheet style.
@@ -446,7 +446,7 @@ const PAGES = [
   ["1-center.html", "The mountain's center", "The fitted center, the summit and the lava dome on the satellite map, with each height's circle", centerPage()],
   ["2-fade-and-blur.html", "Fade and blur", "The edge of the ground three ways side by side, turning together, opening seen from the north where the edge shows (blur is Peter's pick)", edgesPage()],
   ["3-corner-stack.html", "Corner stack", "Routes, zoom and reset stacked at the mountain's lower right, on the snow, as map apps do", layoutPage("Turn the mountain: corner stack", LAYOUTS.corner)],
-  ["4-sky-bar.html", "Sky bar", "Peter's pick: routes, zoom and reset in one pill at the top right. The routes list draws the Forest Service lines; Winter and Climbing at the top swap the climbing route", layoutPage("Turn the mountain: sky bar", LAYOUTS.sky)],
+  ["4-sky-bar.html", "Sky bar", "Peter's pick: routes, zoom and reset in one pill at the top right. The routes list draws the Forest Service lines, both climbing routes all year", layoutPage("Turn the mountain: sky bar", LAYOUTS.sky)],
   ["5-caption-row.html", "Caption row", "Nothing on the mountain: the controls sit on the line under it, beside the date and credit", layoutPage("Turn the mountain: caption row", LAYOUTS.caption)],
   ["6-split-corners.html", "Split corners", "Routes at the lower left, where its list opens over the ground; zoom and reset in a row at the lower right", layoutPage("Turn the mountain: split corners", LAYOUTS.split)],
   ["7-camera-distance.html", "Camera distance", "The opening view from 22, 14, 11 and 9 km out, each widened to keep the mountain's size, and whether ground outside the circle shows in front", distancePage()],

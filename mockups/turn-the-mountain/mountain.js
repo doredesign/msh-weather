@@ -91,14 +91,14 @@ export function compassWord(bearingDeg) {
 // The routes (routes.json, from the Forest Service): lines on the ground, the
 // same width on screen at any zoom, with a dark outline so they read on snow and
 // on forest, hidden where a ridge is in front of them.
-export const LAYER = { CLIMBING: "climbing", LOOWIT: "loowit", ROADS: "roads", TRAILS: "trails" };
-export const SEASON = { WINTER: "winter", CLIMBING: "climbing" };
+export const LAYER = { CLIMBING: "climbing", LOOWIT: "loowit", ROADS: "roads", TRAILS: "trails", SNOW: "snow" };
 const ROUTE_GROUP = {
   CLIMBING_WINTER: "climbing-winter",
   CLIMBING_SUMMER: "climbing-summer",
   LOOWIT: "loowit",
   ROADS: "roads",
   TRAILS: "trails",
+  SNOW: "snow",
 };
 const ROUTE_STYLE = {
   [ROUTE_GROUP.CLIMBING_WINTER]: { color: "#ff3860", widthPx: 3.5 },
@@ -106,15 +106,18 @@ const ROUTE_STYLE = {
   [ROUTE_GROUP.LOOWIT]: { color: "#22d3ee", widthPx: 3 },
   [ROUTE_GROUP.ROADS]: { color: "#e8a400", widthPx: 3 },
   [ROUTE_GROUP.TRAILS]: { color: "#c9a0dc", widthPx: 2.5 },
+  [ROUTE_GROUP.SNOW]: { color: "#ffffff", widthPx: 2.5 },
 };
 const ROUTE_OUTLINE = { color: "#0d1b2a", extraPx: 2.5, opacity: 0.85 };
 const ROUTE_LIFT_M = 10; // above the ground, so the line is not lost in it
 const OUTLINE_ORDER = 1;
 const LINE_ORDER = 2;
 
-function routeGroupShown(group, layers, season) {
-  if (group === ROUTE_GROUP.CLIMBING_WINTER) return layers.has(LAYER.CLIMBING) && season === SEASON.WINTER;
-  if (group === ROUTE_GROUP.CLIMBING_SUMMER) return layers.has(LAYER.CLIMBING) && season === SEASON.CLIMBING;
+// Both climbing routes show all year (Peter, 2026-12-04): there are few lines.
+function routeGroupShown(group, layers) {
+  if (group === ROUTE_GROUP.CLIMBING_WINTER || group === ROUTE_GROUP.CLIMBING_SUMMER) {
+    return layers.has(LAYER.CLIMBING);
+  }
   return layers.has(group);
 }
 
@@ -480,10 +483,9 @@ export async function mountMountain({
     scene.add(outline, line);
   }
   const shownLayers = new Set();
-  let season = SEASON.WINTER;
   function showRoutes() {
     for (const [group, meshes] of routeParts) {
-      for (const mesh of meshes) mesh.visible = routeGroupShown(group, shownLayers, season);
+      for (const mesh of meshes) mesh.visible = routeGroupShown(group, shownLayers);
     }
   }
   const camera = new THREE.PerspectiveCamera(10, 1, NEAR_M, FAR_M);
@@ -770,11 +772,6 @@ export async function mountMountain({
     setLayer(layer, on) {
       if (on) shownLayers.add(layer);
       else shownLayers.delete(layer);
-      showRoutes();
-      redraw();
-    },
-    setSeason(next) {
-      season = next;
       showRoutes();
       redraw();
     },
