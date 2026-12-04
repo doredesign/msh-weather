@@ -39,6 +39,8 @@ export default defineConfig({
         "src/**/testing/**",
         // Entry points: no logic of their own.
         "src/scripts/hub/hubCommand.ts",
+        // Browser wiring (DOM only; its logic lives in src/lib): covered by e2e/.
+        "src/client/**",
       ],
       thresholds: {
         lines: 80,

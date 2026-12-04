@@ -105,3 +105,25 @@ test("the header shows the whole mountain, summit included", async ({ page }) =>
   });
   expect(croppedOffTop).toBeLessThanOrEqual(0);
 });
+
+// Holds the dark theme: the page follows the phone's light or dark setting,
+// as the old page did (Peter, 2026-12-03). Dark means a dark page with light text.
+test.describe("with the phone set to dark", () => {
+  test.use({ colorScheme: "dark" });
+
+  test("the page turns dark with light text", async ({ page }) => {
+    const brightness = await page.evaluate(() => {
+      const channels = (color: string): number[] =>
+        (color.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+      const average = (color: string): number => {
+        const [red = 0, green = 0, blue = 0] = channels(color);
+        return (red + green + blue) / 3;
+      };
+      const html = getComputedStyle(document.documentElement);
+      const body = getComputedStyle(document.body);
+      return { page: average(html.backgroundColor), text: average(body.color) };
+    });
+    expect(brightness.page).toBeLessThan(60);
+    expect(brightness.text).toBeGreaterThan(200);
+  });
+});

@@ -1,24 +1,28 @@
 /* The page's one stylesheet: Tailwind, and the theme tokens of the chosen look
    (mockups/look-3/1-two-numbers.html, ADR-0006) in one @theme block. Nothing
    else is written by hand here. `static` emits every token as a CSS variable,
-   because the SVG charts name colors by variable (src/lib/chartColors.ts). */
+   because the SVG charts name colors by variable (src/lib/chartColors.ts).
+
+   The page follows the phone's light or dark setting: each color that changes
+   is written light-dark(light, dark), and <html> carries scheme-light-dark. The
+   alpenglow header and the dark precipitation strip look the same in both. */
 
 @import "tailwindcss";
 
 @theme static {
   /* The page */
-  --color-snow: #f3f7fa;
-  --color-sheet: #ffffff;
-  --color-ice: #e4f1f6;
-  --color-line: #d3e0e8;
-  --color-ink: #0d1b2a;
-  --color-ink-soft: #33475a;
-  --color-mute: #4d5f70;
+  --color-snow: light-dark(#f3f7fa, #0f1a27);
+  --color-sheet: light-dark(#ffffff, #16222f);
+  --color-ice: light-dark(#e4f1f6, #173544);
+  --color-line: light-dark(#d3e0e8, #2a3b4d);
+  --color-ink: light-dark(#0d1b2a, #e8eff5);
+  --color-ink-soft: light-dark(#33475a, #c3d0dc);
+  --color-mute: light-dark(#4d5f70, #97a8b8);
   --color-cyan: #22d3ee;
-  --color-cyan-dim: #0e7490;
-  --color-rose: #ff3860;
-  --color-rose-dim: #8a001f;
-  --color-rose-wash: #ffe8ed;
+  --color-cyan-dim: light-dark(#0e7490, #5fd3ea);
+  --color-rose: light-dark(#ff3860, #ff5c7a);
+  --color-rose-dim: light-dark(#8a001f, #ff93a7);
+  --color-rose-wash: light-dark(#ffe8ed, #3b1a25);
 
   /* The alpenglow header, from night indigo to peach */
   --color-night: #1c1842;
@@ -28,16 +32,17 @@
   --color-peach: #f3b2a8;
 
   /* Charts */
-  --color-grid: #e4ecf1;
-  --color-night-shade: #edf3f7;
-  --color-cyan-band: rgb(34 211 238 / 0.26);
-  --color-dusk-band: rgb(90 58 140 / 0.13);
-  --color-past-band: #dbe7ee;
-  --color-past-bar: rgb(14 116 144 / 0.5);
-  --color-median: #6b7c8c;
-  --color-today: #9aabb9;
-  --color-peak-top: #eef6f9;
-  --color-peak-foot: #d3e2ea;
+  --color-grid: light-dark(#e4ecf1, #223243);
+  --color-night-shade: light-dark(#edf3f7, #0f1924);
+  --color-cyan-band: light-dark(rgb(34 211 238 / 0.26), rgb(34 211 238 / 0.2));
+  --color-freezing: light-dark(#5a3a8c, #b9a2e6);
+  --color-freezing-band: light-dark(rgb(90 58 140 / 0.13), rgb(185 162 230 / 0.16));
+  --color-past-band: light-dark(#dbe7ee, #1d3041);
+  --color-past-bar: light-dark(rgb(14 116 144 / 0.5), rgb(95 211 234 / 0.45));
+  --color-median: light-dark(#6b7c8c, #8698a9);
+  --color-today: light-dark(#9aabb9, #5b6d7f);
+  --color-peak-top: light-dark(#eef6f9, #1e2e3e);
+  --color-peak-foot: light-dark(#d3e2ea, #2a3d50);
 
   /* The mountain chart's dark precipitation strip */
   --color-precip-night: rgb(0 0 0 / 0.28);
@@ -50,13 +55,13 @@
   --color-precip-rain-text: #9fcdef;
 
   /* Weather icons and what-falls chips on the 7-day cards */
-  --color-sun: #e8a400;
-  --color-sun-ray: #a87400;
-  --color-rain: #2f78b0;
-  --color-mix-wash: #f1e7f7;
-  --color-mix-ink: #56307a;
-  --color-rain-wash: #e3eff9;
-  --color-rain-ink: #1d5b8a;
+  --color-sun: light-dark(#e8a400, #f2b630);
+  --color-sun-ray: light-dark(#a87400, #d99c1c);
+  --color-rain: light-dark(#2f78b0, #6aa9dc);
+  --color-mix-wash: light-dark(#f1e7f7, #32264a);
+  --color-mix-ink: light-dark(#56307a, #d8bbef);
+  --color-rain-wash: light-dark(#e3eff9, #16304a);
+  --color-rain-ink: light-dark(#1d5b8a, #a3cff0);
 
   --font-display: "Raleway", ui-sans-serif, system-ui, sans-serif;
   --font-body: "DM Sans", ui-sans-serif, system-ui, sans-serif;

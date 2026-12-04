@@ -1,6 +1,7 @@
 // Full-page screenshots of a page at phone, iPad and desktop widths, headless.
-// Usage: node scripts/screenshot.mjs <url-or-file-path> <out-prefix>
-// Writes <out-prefix>-phone.png, -ipad.png, -desktop.png.
+// Usage: node scripts/screenshot.mjs <url-or-file-path> <out-prefix> [light|dark]
+// Writes <out-prefix>-phone.png, -ipad.png, -desktop.png. The third argument
+// sets the phone's color setting the page sees (light by default).
 // Playwright comes from the nodecreek.com project because its bundled
 // browsers fail to launch on this Mac; installed Chrome (channel: chrome) works.
 import { createRequire } from "node:module";
@@ -11,14 +12,15 @@ const { chromium } = createRequire("/Users/peter/work/projects/nodecreek.com/pac
   "playwright",
 );
 const VIEWPORTS = { phone: [390, 844], ipad: [820, 1180], desktop: [1280, 900] };
-const [target, prefix] = process.argv.slice(2);
-if (!target || !prefix)
-  throw new Error("usage: node scripts/screenshot.mjs <url-or-file> <out-prefix>");
+const COLOR_SCHEMES = ["light", "dark"];
+const [target, prefix, colorScheme = "light"] = process.argv.slice(2);
+if (!target || !prefix || !COLOR_SCHEMES.includes(colorScheme))
+  throw new Error("usage: node scripts/screenshot.mjs <url-or-file> <out-prefix> [light|dark]");
 const url = /^https?:/.test(target) ? target : pathToFileURL(resolve(target)).href;
 
 const browser = await chromium.launch({ channel: "chrome" });
 for (const [name, [width, height]] of Object.entries(VIEWPORTS)) {
-  const page = await browser.newPage({ viewport: { width, height } });
+  const page = await browser.newPage({ viewport: { width, height }, colorScheme });
   await page.goto(url, { waitUntil: "networkidle" });
   await page.evaluate(() =>
     document.querySelectorAll('img[loading="lazy"]').forEach((img) => {

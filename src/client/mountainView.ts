@@ -191,7 +191,7 @@ export function renderChartHead(level: MountainLevel): void {
     swatch("w-[18px] border-t-2 border-cyan-dim", "Middle forecast"),
     swatch("h-2.5 w-[18px] rounded-sm bg-cyan-band", "Range across models"),
     swatch(
-      "w-[18px] border-t-[1.5px] border-dusk",
+      "w-[18px] border-t-[1.5px] border-freezing",
       `Freezing level, right scale (▸ marks ${formatNumber(level.elev_ft)} ft)`,
     ),
     swatch("h-2.5 w-3.5 rounded-sm border border-line bg-night-shade", "Night (sunset to sunrise)"),

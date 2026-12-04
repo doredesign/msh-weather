@@ -21,7 +21,7 @@ import type { PageActions, PageState } from "./state";
 
 const PARK_ATTRIBUTE = "data-pk";
 const PILL =
-  "rounded-full px-3.5 py-1.5 whitespace-nowrap text-mute hover:text-ink aria-pressed:bg-ink aria-pressed:text-white";
+  "rounded-full px-3.5 py-1.5 whitespace-nowrap text-mute hover:text-ink aria-pressed:bg-ink aria-pressed:text-sheet";
 
 function noteCard(note: NoteCard): HTMLElement {
   return make("figure", "rounded-xl border border-line bg-sheet p-5", [
