@@ -1,0 +1,65 @@
+# This repo is public. Nothing here is client material, but secrets and
+# generated data never enter git.
+
+# Dependencies and build output
+node_modules/
+dist/
+.astro/
+.wrangler/
+coverage/
+playwright-report/
+test-results/
+worker-configuration.d.ts
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Pipeline scratch: model downloads and caches, rebuilt every run
+raw.pkl*
+*.grib2
+*.idx
+
+# Generated each refresh, never committed (state/ is, on purpose)
+public/data/data.json
+public/data/forecast.json
+
+# Secrets
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+!.dev.vars.example
+*client_secret*.json
+credentials.json
+token.json
+*.tfstate*
+
+# Local databases
+*.sqlite
+*.sqlite3
+*.db
+
+# Claude Code. The project settings file is committed on purpose, because the
+# hooks and permission rules in it bind every session in this repo. The local
+# file holds one machine's own permission grants and is not shared.
+.claude/settings.local.json
+.claude/state/
+
+# User managed, not version controlled by the assistant
+TODOs.md
+
+# macOS
+.DS_Store
+
+# Browser test output
+e2e/.results/
+
+# Satellite test output, rebuilt by scripts/satellite-test.py
+mockups/satellite-test/*.png
+mockups/satellite-test/summary.json

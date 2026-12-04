@@ -1,0 +1,42 @@
+# Architecture
+
+What the accepted decisions in `docs/hub/decisions/` add up to. Where this file and a decision disagree, the decision wins.
+
+## The shape
+
+Two halves that meet at a handful of JSON files. A Python pipeline, run twice a day by a scheduled GitHub Actions workflow, fetches public weather and snow data, computes the sno-park estimates and the multi-model forecast, asks Claude to summarize five written sources, and writes `data.json`, `forecast.json`, `forecasters.json` and `notes.json`. A static Astro site, styled with Tailwind, reads those files in the browser and draws the charts. One Cloudflare Worker serves the site at `msh-weather.nodecreek.com`.
+
+```
+ GitHub Actions (schedule, 2x a day)                    Cloudflare
+ ┌──────────────────────────────────────┐        ┌─────────────────────────────┐
+ │ notes job   fetch 5 written sources  │        │ Worker  msh-weather         │
+ │             Claude API (key here     │        │  static assets: the site    │
+ │             only), validate          │  ???   │  /data/*.json: this run's   │
+ │ build job   forecast.py, update.py,  │ ─────► │  numbers (how they arrive   │
+ │             check.py, commit state/  │        │  is Q-0001)                 │
+ └──────────────────────────────────────┘        └──────────────┬──────────────┘
+   fetches: NOMADS, ECMWF open data, api.weather.gov,           │
+   NRCS AWDB, NOHRSC, Forest Service                        browsers
+```
+
+How each run's JSON reaches the Worker is open (`docs/hub/questions/Q-0001-*`). Until it is answered, nothing below the dashed edge is settled.
+
+## Layers
+
+| Directory                                       | Holds                                                                                                                                                        | May import                                                            |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------- |
+| `pipeline/`                                     | The Python fetch and compute scripts and their tests                                                                                                         | Python standard library, the pinned requirements; nothing from `src/` |
+| `state/`                                        | Files the workflow commits back each run (forecast log, notes, source hashes)                                                                                | Data only                                                             |
+| `src/pages/`, `src/layouts/`, `src/components/` | The Astro page, its shell and its sections                                                                                                                   | `src/lib`, `src/client`                                               |
+| `src/client/`                                   | Browser scripts: fetch this run's JSON, mount the charts, the season control                                                                                 | `src/lib`; the DOM                                                    |
+| `src/lib/`                                      | Pure code: JSON shapes, chart geometry to SVG, and `settings.ts`, the one home of settings (site URL, data paths, verdict thresholds as the page shows them) | Nothing outside `src/lib`; no DOM (`tsconfig.json` has no DOM types)  |
+| `src/scripts/hub/`                              | The project record's lint and query command                                                                                                                  | `yaml`                                                                |
+| `e2e/`                                          | Real browser tests                                                                                                                                           | `@playwright/test`, `e2e/e2eSettings.ts`                              |
+| `reference/`                                    | The old page and its scripts, frozen as of 2026-12-02                                                                                                        | Never imported; read only                                             |
+| `mockups/`                                      | Plain HTML design rounds                                                                                                                                     | Never imported                                                        |
+
+These directories are planned by plan 01; each gets its README when it lands.
+
+## Data
+
+There is no database. The data model is the JSON the pipeline writes, in exactly the shapes the old page used (see `reference/artifact-2026-12-02/*.json`). `climo.json` (past seasons) is static and refreshed once a year by `climo_stations.py`.

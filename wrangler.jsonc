@@ -1,0 +1,32 @@
+// The Worker's deploy configuration. Not a gate file: nothing here constrains
+// code, and Peter runs every deploy. Changing it is a plan first change
+// (CLAUDE.md, Scope of change), because a mistake here shows only after a
+// deploy: the site at the wrong address, in the wrong account, or not at all.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "msh-weather",
+  // The account that holds the nodecreek.com zone, which the custom domain
+  // below needs. Pinned here so a deploy never lands in whichever account
+  // wrangler last remembered for this folder, or whatever
+  // CLOUDFLARE_ACCOUNT_ID happens to be in the shell that runs it; wrangler
+  // takes this first. Not a secret.
+  "account_id": "a28dd18645bab3aec6962d757b0fe84f",
+  "compatibility_date": "2026-12-01",
+  "observability": { "enabled": true },
+  // The site answers only on its own hostname. No workers.dev address and no
+  // preview URLs: one public address, so search engines and links agree.
+  "workers_dev": false,
+  "preview_urls": false,
+  // Its hostname, as a custom domain: Cloudflare creates the DNS record and
+  // the certificate on deploy. The hostname must carry no DNS record of its
+  // own before the first deploy.
+  "routes": [{ "pattern": "msh-weather.nodecreek.com", "custom_domain": true }],
+
+  // The built site. Static assets only for now: no `main` and no bindings.
+  // How each refresh's data reaches the Worker (with each deploy, or through
+  // a binding such as R2) is an open question for Peter, in docs/hub/questions/.
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page",
+  },
+}

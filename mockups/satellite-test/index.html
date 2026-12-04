@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Satellite test: Mount St. Helens as it looked lately</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body class="bg-[#fafbfe] font-sans text-slate-900">
+    <header class="relative bg-[linear-gradient(180deg,#1C1842_0%,#2D2670_40%,#5A3A8C_70%,#B4628E_88%,#F3B2A8_100%)] pt-24">
+      <img src="render.png" alt="Mount St. Helens from the south-southeast, from the latest clear satellite images" class="block h-auto w-full" />
+      <div class="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-b from-transparent to-[#fafbfe]"></div>
+    </header>
+    <main class="mx-auto max-w-3xl space-y-6 p-6">
+      <h1 class="text-2xl font-semibold">Satellite test (plan 02, stage A)</h1>
+      <p>
+        Every Sentinel-2 pass over the mountain from 2026-11-04 to 2026-12-02, cloud masked out pixel by pixel,
+        each pixel taken from its most recent clear pass, laid over USGS elevation data and seen from the same spot as the
+        header skyline (about 22 km south-southeast). Median age of a pixel: 1 day(s). No clear pass at all:
+        1.3% of the area. Older than 7 days: 9.6%; older than 14 days: 7.9%.
+      </p>
+      <p class="text-sm text-slate-600">Contains modified Copernicus Sentinel data 2026. Elevation: U.S. Geological Survey 3DEP.</p>
+      <h2 class="pt-2 text-lg font-semibold">How old each part is</h2>
+      <p>Green: 3 days or less. Yellow: up to 7. Orange: up to 14. Red: older. Gray: no clear pass in 30 days.</p>
+      <img src="render-age.png" alt="The same view colored by the age of each pixel" class="block h-auto w-full rounded bg-[#cfd8e6]" />
+      <h2 class="pt-2 text-lg font-semibold">The composite from above</h2>
+      <p>North is up; the crater opens to the north. 19.2 km across.</p>
+      <img src="map.png" alt="The composite seen from above" class="block h-auto w-full rounded" />
+      <h2 class="pt-2 text-lg font-semibold">Passes, newest first</h2>
+      <table class="w-full text-left text-sm">
+        <thead><tr class="border-b"><th class="py-1">Date</th><th class="py-1 text-right">Clear over the mountain</th><th class="py-1 text-right">Used in the image</th></tr></thead>
+        <tbody class="[&_td]:py-1 [&_tr]:border-b [&_tr]:border-slate-200">
+<tr><td>2026-12-02</td><td class="text-right">90.3%</td><td class="text-right">90.3%</td></tr>
+<tr><td>2026-11-30</td><td class="text-right">1.1%</td><td class="text-right">0.1%</td></tr>
+<tr><td>2026-11-27</td><td class="text-right">0.0%</td><td class="text-right">0.0%</td></tr>
+<tr><td>2026-11-25</td><td class="text-right">0.0%</td><td class="text-right">0.0%</td></tr>
+<tr><td>2026-11-24</td><td class="text-right">0.0%</td><td class="text-right">0.0%</td></tr>
+<tr><td>2026-11-22</td><td class="text-right">0.5%</td><td class="text-right">0.0%</td></tr>
+<tr><td>2026-11-20</td><td class="text-right">46.6%</td><td class="text-right">1.7%</td></tr>
+<tr><td>2026-11-17</td><td class="text-right">20.6%</td><td class="text-right">0.0%</td></tr>
+<tr><td>2026-11-17</td><td class="text-right">22.6%</td><td class="text-right">0.1%</td></tr>
+<tr><td>2026-11-15</td><td class="text-right">2.5%</td><td class="text-right">0.3%</td></tr>
+<tr><td>2026-11-12</td><td class="text-right">0.7%</td><td class="text-right">0.0%</td></tr>
+<tr><td>2026-11-10</td><td class="text-right">0.0%</td><td class="text-right">0.0%</td></tr>
+<tr><td>2026-11-07</td><td class="text-right">0.5%</td><td class="text-right">0.0%</td></tr>
+<tr><td>2026-11-05</td><td class="text-right">51.2%</td><td class="text-right">1.9%</td></tr>
+<tr><td>2026-11-04</td><td class="text-right">68.7%</td><td class="text-right">4.2%</td></tr>
+        </tbody>
+      </table>
+    </main>
+  </body>
+</html>

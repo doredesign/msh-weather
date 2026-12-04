@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mt. St. Helens weather: look, round 2</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body class="bg-white p-6 font-sans text-slate-900 sm:p-10">
+    <h1 class="mb-2 text-2xl font-semibold">Look, round 2</h1>
+    <p class="mb-6 max-w-prose text-slate-600">
+      One page built from your notes on round 1: 02's type and colors, 09's header, the old mountain chart with 05's
+      precipitation colors, the elevation selector, the old 7-day cards with 06's icons. The four differ only in the
+      section menu on a phone; open them at phone width (or in a narrow window). Add <code>?today=2026-12-20</code> to
+      see the quiet Bivouac line. <a class="text-sky-700 underline" href="../look/index.html">Round 1</a>.
+    </p>
+    <table class="w-full max-w-4xl border-collapse text-left">
+      <thead>
+        <tr class="border-b border-slate-300">
+          <th class="py-2 pr-4">#</th>
+          <th class="py-2 pr-4">Variant</th>
+          <th class="py-2">Phone menu</th>
+        </tr>
+      </thead>
+      <tbody
+        class="[&_a]:text-sky-700 [&_a]:underline [&_td]:py-2 [&_td]:pr-4 [&_tr]:border-b [&_tr]:border-slate-200"
+      >
+        <tr>
+          <td>A</td>
+          <td><a href="a-chip-bar.html">Chip bar</a></td>
+          <td>Sticky row of section chips that follows you down the page</td>
+        </tr>
+        <tr>
+          <td>B</td>
+          <td><a href="b-bottom-tabs.html">Bottom tabs</a></td>
+          <td>Tab bar at the bottom of the screen, with More for the rest</td>
+        </tr>
+        <tr>
+          <td>C</td>
+          <td><a href="c-section-title.html">Section title</a></td>
+          <td>Slim sticky bar naming the current section; tap for the full list</td>
+        </tr>
+        <tr>
+          <td>D</td>
+          <td><a href="d-jump-button.html">Jump button</a></td>
+          <td>Floating Sections button that opens a sheet, season switch inside</td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>

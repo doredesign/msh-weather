@@ -1,0 +1,16 @@
+// GATE FILE, by extension: it inherits every strictness flag from tsconfig.json
+// and is guarded by the same hook.
+//
+// The browser tests' TypeScript project, and the root config files written in
+// TypeScript, which belong to no other project. They run in Node, under
+// Playwright and Vitest, so they keep the root project's Node types.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    // The DOM, for the code a spec runs inside the page.
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["./**/*.ts", "../playwright.config.ts", "../vitest.config.ts"],
+  "exclude": ["../node_modules", "./.results"]
+}

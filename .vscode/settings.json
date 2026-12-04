@@ -1,0 +1,38 @@
+{
+  // ESLint owns correctness, Prettier owns formatting. Never both.
+  "eslint.useFlatConfig": true,
+  "eslint.validate": ["javascript", "typescript", "astro"],
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit",
+    "source.organizeImports": "never"
+  },
+  // Typed linting is slower; raise the 750ms default or fixes silently time out.
+  "editor.codeActionsOnSaveTimeout": 3000,
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "[astro]": { "editor.defaultFormatter": "esbenp.prettier-vscode" },
+  "eslint.format.enable": false,
+
+  // The workspace TypeScript, so the editor and the verify command agree about what compiles.
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  // Type errors in unopened files: the right default when an agent just
+  // touched twelve files.
+  "typescript.tsserver.experimental.enableProjectDiagnostics": true,
+  "typescript.preferences.importModuleSpecifier": "relative",
+  "typescript.preferences.preferTypeOnlyAutoImports": true,
+  "typescript.updateImportsOnFileMove.enabled": "always",
+  // Inlay hints show the inferred types generated code relied on without saying so.
+  "typescript.inlayHints.parameterNames.enabled": "literals",
+  "typescript.inlayHints.functionLikeReturnTypes.enabled": true,
+  "typescript.inlayHints.variableTypes.enabled": false,
+
+  // Tailwind class completion and linting inside class attributes.
+  "tailwindCSS.experimental.configFile": null,
+  "files.associations": { "wrangler.json": "jsonc", "*.css": "tailwindcss" },
+
+  "editor.rulers": [100],
+  "files.trimTrailingWhitespace": true,
+  "files.insertFinalNewline": true,
+  "cSpell.enabled": true
+}

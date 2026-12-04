@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mount St. Helens skyline preview</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="_shared/msh-skyline.js"></script>
+  </head>
+  <body class="bg-[#fafbfe] font-sans text-slate-900">
+    <header class="bg-[linear-gradient(180deg,#1C1842_0%,#2D2670_40%,#5A3A8C_70%,#B4628E_88%,#F3B2A8_100%)] pt-40">
+      <svg id="skyline" class="block h-auto w-full" aria-label="Mount St. Helens skyline">
+        <path id="skyline-path" fill="#fafbfe" />
+      </svg>
+    </header>
+    <main class="mx-auto max-w-3xl space-y-4 p-6">
+      <p>
+        The skyline a camera would see from about 22 km south-southeast of the summit, looking past Marble Mountain
+        Sno-Park, with ground more than 9 km from the summit left out (so no hills in front). Same scale across and up.
+      </p>
+      <h2 class="pt-4 text-lg font-semibold">The elevation picker's drawing</h2>
+      <p>
+        The same skyline, cropped around the cone, with each forecast level marked where its real spot on the ground
+        appears from that viewpoint. Winter uses Marble Mountain as the base; the climbing season uses Climbers Bivouac.
+      </p>
+      <svg id="picker" class="block h-auto w-full rounded-lg bg-[#2D2670]" aria-label="Forecast levels on the mountain"></svg>
+    </main>
+    <script>
+      const SKY = window.MSH_SKYLINE;
+      document.getElementById("skyline").setAttribute("viewBox", SKY.viewBox);
+      document.getElementById("skyline-path").setAttribute("d", SKY.d);
+
+      const LEVELS = [
+        { key: "summit", label: "Summit, 8,363 ft" },
+        { key: "mid", label: "Mid-mountain (Monitor Rock), 6,000 ft" },
+        { key: "bivouac", label: "Climbers Bivouac, 3,700 ft" },
+        { key: "marble", label: "Marble Mountain Sno-Park, 2,700 ft" },
+      ];
+      const [, , , viewHeight] = SKY.viewBox.split(" ").map(Number);
+      const crop = { x: 280, width: 440 };
+      const ns = "http://www.w3.org/2000/svg";
+      const picker = document.getElementById("picker");
+      picker.setAttribute("viewBox", `${crop.x} -10 ${crop.width} ${viewHeight + 18}`);
+      const shape = document.createElementNS(ns, "path");
+      shape.setAttribute("d", SKY.d.replace(/Z$/, "") + ` L1000,${viewHeight + 8} L0,${viewHeight + 8} Z`);
+      shape.setAttribute("fill", "#fafbfe");
+      picker.append(shape);
+      for (const level of LEVELS) {
+        const mark = SKY.landmarks[level.key];
+        const dot = document.createElementNS(ns, "circle");
+        dot.setAttribute("cx", mark.x);
+        dot.setAttribute("cy", mark.y);
+        dot.setAttribute("r", "3.5");
+        dot.setAttribute("fill", "#C2577A");
+        dot.setAttribute("stroke", "#fafbfe");
+        dot.setAttribute("stroke-width", "1");
+        const text = document.createElementNS(ns, "text");
+        text.setAttribute("x", mark.x + 7);
+        text.setAttribute("y", mark.y + 3.5);
+        text.setAttribute("font-size", "9");
+        text.setAttribute("fill", "#1E1A3C");
+        text.setAttribute("stroke", "#fafbfe");
+        text.setAttribute("stroke-width", "3");
+        text.setAttribute("paint-order", "stroke");
+        text.textContent = level.label;
+        picker.append(dot, text);
+      }
+    </script>
+  </body>
+</html>

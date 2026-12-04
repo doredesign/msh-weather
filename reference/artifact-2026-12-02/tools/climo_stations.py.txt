@@ -1,0 +1,46 @@
+#!/usr/bin/env python3
+"""Add past-season snow depth for each SNOTEL station to climo.json.
+
+Run once a year (after the season ends) to fold in the new season.
+Each season is stored like the sno-park estimates: [day index from Nov 1, depth in],
+every 3rd day, Nov 1 through end of April.
+
+Usage: python3 climo_stations.py climo.json
+"""
+import json, sys, datetime as dt, urllib.request
+
+STATIONS = {"jl": "553:WA:SNTL", "pc": "1104:WA:SNTL", "sw": "1012:WA:SNTL",
+            "sm": "776:WA:SNTL", "sl": "804:WA:SNTL", "sc": "748:WA:SNTL"}
+API = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data"
+
+
+def main(path):
+    climo = json.load(open(path))
+    today = dt.date.today()
+    last_season_start = today.year - 1 if today.month < 10 else today.year   # exclude the season in progress
+    url = (f"{API}?stationTriplets={','.join(STATIONS.values())}&elements=SNWD&duration=DAILY"
+           f"&beginDate=2008-10-01&endDate={last_season_start}-07-01")
+    data = json.loads(urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "snowpark"}), timeout=120).read())
+    by_trip = {s["stationTriplet"]: {v["date"]: v.get("value") for v in (s["data"][0]["values"] if s.get("data") else [])} for s in data}
+    out = {}
+    for key, trip in STATIONS.items():
+        vals = by_trip.get(trip, {})
+        seasons = {}
+        for y in range(2008, last_season_start):
+            nov1 = dt.date(y, 11, 1)
+            ser = []
+            for i in range(0, 181, 3):
+                d = (nov1 + dt.timedelta(days=i)).isoformat()
+                v = vals.get(d)
+                if v is not None and 0 <= v < 400:          # drop sensor glitches
+                    ser.append([i, float(v)])
+            if len(ser) >= 40:                               # skip seasons with big gaps
+                seasons[f"{y}-{str(y + 1)[2:]}"] = ser
+        out[key] = {"seasons": seasons}
+        print(key, len(seasons), "seasons")
+    climo["stations"] = out
+    json.dump(climo, open(path, "w"), separators=(",", ":"))
+
+
+if __name__ == "__main__":
+    main(sys.argv[1])

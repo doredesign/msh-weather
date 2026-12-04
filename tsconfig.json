@@ -1,0 +1,85 @@
+{
+  // GATE FILE. The strictness flags below are turned on at the start of the
+  // project, when the cost is zero, because retrofitting them onto existing
+  // code is painful enough that it does not happen. Each one closes a hole
+  // that generated code otherwise walks straight through.
+  //
+  // Loosening a compiler option to clear a type error is the specific failure
+  // this guards against. The error is the flag working, not the flag being
+  // wrong. Comments are legal here: tsc reads JSONC.
+  //
+  // This is the project for the pure logic and the Node scripts: src/lib (the
+  // estimate, the verdicts, the chart geometry, the formatting) and
+  // src/scripts (the hub tooling). It has no DOM lib on purpose, so that a
+  // function which computes cannot reach for a browser or a page. The site
+  // (Astro pages, components, layouts and the browser scripts under
+  // src/client) is checked by tsconfig.site.json, which extends this one and
+  // adds only what a browser needs.
+  //
+  // Nothing here emits. Astro (through Vite) bundles the site and tsx runs the
+  // scripts, so tsc is only ever a checker, and Bundler resolution matches
+  // what both of them do.
+  //
+  // Writes here are blocked by a PreToolUse hook in .claude/settings.json. Say
+  // what you were about to change and why, and let Peter decide.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2023"],
+    "noEmit": true,
+
+    // `strict` is the umbrella flag. Everything below it is NOT included in
+    // `strict`, and each one closes a real hole.
+    "strict": true,
+
+    // arr[0] is `T | undefined`, not `T`. Catches the most common runtime
+    // crash in generated code: indexing something that might be empty.
+    "noUncheckedIndexedAccess": true,
+
+    // `{ name?: string }` stops accepting `{ name: undefined }`. Forces the
+    // difference between "absent" and "explicitly nothing" to be modeled.
+    "exactOptionalPropertyTypes": true,
+
+    // Overriding a base method requires `override`, so renaming the base
+    // method breaks loudly instead of silently orphaning the child.
+    "noImplicitOverride": true,
+
+    // obj.foo on an index signature type must be obj["foo"]. Stops typos from
+    // silently resolving.
+    "noPropertyAccessFromIndexSignature": true,
+
+    // Unreachable and unused code becomes an error rather than dead weight.
+    "noFallthroughCasesInSwitch": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "allowUnreachableCode": false,
+    "allowUnusedLabels": false,
+
+    // Every code path in a non-void function must return something.
+    "noImplicitReturns": true,
+
+    // Correctness and interop
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+
+    // TypeScript 6 no longer includes every @types package automatically, so
+    // the Node globals have to be named. Only node is named here: the site
+    // project replaces it with the browser's and Astro's types.
+    "types": ["node"]
+  },
+  "include": ["src/**/*.ts"],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "coverage",
+    "src/client",
+    "src/pages",
+    "src/components",
+    "src/layouts"
+  ]
+}

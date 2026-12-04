@@ -1,0 +1,1762 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mount St. Helens snow and weather: ash and ember</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <style type="text/tailwindcss">
+      @theme {
+        --color-ash-50: #eeeeec;
+        --color-pumice: #dcdad6;
+        --color-ash-300: #b8b6b1;
+        --color-ash-600: #5c5a56;
+        --color-basalt: #1d1e20;
+        --color-basalt-800: #303235;
+        --color-ember: #dd4b0d;
+        --color-ember-ink: #a3390a;
+        --color-snow: #ffffff;
+        --font-sans: "Archivo", ui-sans-serif, system-ui, sans-serif;
+      }
+      @layer base {
+        :focus-visible {
+          outline: 3px solid var(--color-ember);
+          outline-offset: 2px;
+        }
+        summary::-webkit-details-marker {
+          display: none;
+        }
+      }
+    </style>
+  </head>
+  <body class="bg-ash-50 text-basalt font-sans antialiased">
+    <header class="bg-pumice">
+      <div
+        class="mx-auto max-w-6xl px-5 pt-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
+      >
+        <p class="text-lg font-bold [font-stretch:125%] leading-none">
+          Mount St. Helens snow
+        </p>
+        <div class="flex" role="group" aria-label="Season view">
+          <button
+            type="button"
+            data-season="winter"
+            class="h-9 px-3 text-sm font-semibold border border-basalt aria-pressed:bg-basalt aria-pressed:text-ash-50 hover:bg-ash-300/60 aria-pressed:hover:bg-basalt"
+          >
+            Winter
+          </button>
+          <button
+            type="button"
+            data-season="climb"
+            class="h-9 px-3 -ml-px text-sm font-semibold border border-basalt aria-pressed:bg-basalt aria-pressed:text-ash-50 hover:bg-ash-300/60 aria-pressed:hover:bg-basalt"
+          >
+            Climbing season
+          </button>
+        </div>
+      </div>
+      <div class="relative z-10 mx-auto max-w-6xl px-5 pt-8 pb-6 lg:pb-0 lg:pt-10">
+        <p class="text-sm text-ash-600" id="refreshed"></p>
+        <div
+          id="hero-winter"
+          class="mt-5 grid gap-x-8 gap-y-8 sm:grid-cols-2 lg:w-[48%]"
+        ></div>
+        <div id="hero-climb" class="mt-5 lg:w-[48%]" hidden></div>
+      </div>
+      <div
+        id="profile"
+        class="relative -mt-2 lg:-mt-40"
+        aria-hidden="true"
+      ></div>
+    </header>
+
+    <main id="flow" class="mx-auto max-w-6xl px-5 pb-16">
+      <section
+        id="s-forecast7"
+        class="border-t-2 border-basalt pt-8 pb-12 lg:grid lg:grid-cols-12 lg:gap-8 first:border-t-0"
+      >
+        <div class="lg:col-span-3">
+          <h2 class="text-2xl font-bold [font-stretch:125%] leading-tight">
+            7-day forecast at the sno-park
+          </h2>
+          <p class="mt-2 text-sm text-ash-600 max-w-prose">
+            The big number is the middle of five forecasts. Rain or snow,
+            temperatures and chance come from the National Weather Service.
+          </p>
+          <div
+            class="park-pick mt-4 flex"
+            role="group"
+            aria-label="Sno-park"
+          ></div>
+        </div>
+        <ol
+          id="forecast7"
+          class="mt-6 lg:mt-0 lg:col-span-9 grid grid-cols-1 md:grid-cols-7 border-y border-ash-300"
+        ></ol>
+      </section>
+
+      <section
+        id="s-depth"
+        class="border-t-2 border-basalt pt-8 pb-12 lg:grid lg:grid-cols-12 lg:gap-8 first:border-t-0"
+      >
+        <div class="lg:col-span-3">
+          <h2 class="text-2xl font-bold [font-stretch:125%] leading-tight">
+            Snow depth this season
+          </h2>
+          <p class="mt-2 text-sm text-ash-600 max-w-prose">
+            Estimated depth at the lot for the last six weeks, a rough
+            projection through the 7-day forecast, and the range seen on the
+            same dates in 18 past seasons.
+          </p>
+          <div
+            class="park-pick mt-4 flex"
+            role="group"
+            aria-label="Sno-park"
+          ></div>
+        </div>
+        <div class="mt-6 lg:mt-0 lg:col-span-9">
+          <ul class="flex flex-wrap gap-x-5 gap-y-1 text-sm text-ash-600 mb-3">
+            <li class="flex items-center gap-2">
+              <span class="inline-block w-5 h-[3px] bg-basalt"></span>Estimated
+              depth
+            </li>
+            <li class="flex items-center gap-2">
+              <span
+                class="inline-block w-5 border-t-2 border-dashed border-basalt"
+              ></span
+              >Projection
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="inline-block w-4 h-3 bg-ash-300"></span>Projection
+              range
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="inline-block w-4 h-3 bg-pumice"></span>Middle half of
+              past seasons
+            </li>
+            <li class="flex items-center gap-2">
+              <span
+                class="inline-block w-5 border-t-2 border-dotted border-ash-600"
+              ></span
+              >Past-season median
+            </li>
+          </ul>
+          <div id="depth"></div>
+        </div>
+      </section>
+
+      <section
+        id="s-reports"
+        class="border-t-2 border-basalt pt-8 pb-12 lg:grid lg:grid-cols-12 lg:gap-8 first:border-t-0"
+      >
+        <div class="lg:col-span-3">
+          <h2 class="text-2xl font-bold [font-stretch:125%] leading-tight">
+            Latest reports
+          </h2>
+          <p class="mt-2 text-sm text-ash-600" id="reports-checked"></p>
+        </div>
+        <div
+          id="reports"
+          class="mt-6 lg:mt-0 lg:col-span-9 grid gap-8 md:grid-cols-2"
+        ></div>
+      </section>
+
+      <section
+        id="s-mountain"
+        class="border-t-2 border-basalt pt-8 pb-12 lg:grid lg:grid-cols-12 lg:gap-8 first:border-t-0"
+      >
+        <div class="lg:col-span-3">
+          <h2 class="text-2xl font-bold [font-stretch:125%] leading-tight">
+            Weather on the mountain
+          </h2>
+          <p class="mt-2 text-sm text-ash-600 max-w-prose">
+            Five forecasts worked out for three elevations. The line is the
+            middle forecast; the shaded band runs from the lowest to the
+            highest, so a wide band means the models disagree.
+          </p>
+        </div>
+        <div class="mt-6 lg:mt-0 lg:col-span-9">
+          <div
+            id="levels"
+            class="grid border-t border-basalt"
+            role="group"
+            aria-label="Elevation"
+          ></div>
+          <p id="outlook" class="mt-5 text-lg leading-snug max-w-3xl"></p>
+          <ul class="mt-5 flex flex-wrap gap-x-5 gap-y-1 text-sm text-ash-600">
+            <li class="flex items-center gap-2">
+              <span class="inline-block w-5 h-[3px] bg-basalt"></span>Middle
+              forecast
+            </li>
+            <li class="flex items-center gap-2">
+              <span class="inline-block w-4 h-3 bg-[#C9C7C2]"></span>Range
+              across models
+            </li>
+            <li class="flex items-center gap-2">
+              <span
+                class="inline-block w-4 h-3 bg-[#E3E2DF] border border-ash-300"
+              ></span
+              >Night
+            </li>
+            <li class="flex items-center gap-2">
+              <span
+                class="inline-block w-3 h-3 bg-snow border border-basalt"
+              ></span
+              >Snow
+            </li>
+            <li class="flex items-center gap-2">
+              <span
+                class="inline-block w-3 h-3 bg-ash-300 border border-basalt"
+              ></span
+              >Rain and snow
+            </li>
+            <li class="flex items-center gap-2">
+              <span
+                class="inline-block w-3 h-3 bg-ash-600 border border-basalt"
+              ></span
+              >Rain
+            </li>
+          </ul>
+          <div id="meteo" class="mt-3 overflow-x-auto"></div>
+          <p class="mt-3 text-xs text-ash-600 max-w-3xl" id="ecmwf"></p>
+          <details class="group mt-6 border-t border-ash-300">
+            <summary
+              class="flex items-center justify-between gap-4 py-3 cursor-pointer list-none font-semibold"
+            >
+              <span id="models-title">Each forecast</span
+              ><span
+                class="text-xl leading-none group-open:rotate-45 transition-transform"
+                aria-hidden="true"
+                >+</span
+              >
+            </summary>
+            <div class="overflow-x-auto pb-2">
+              <table
+                id="models"
+                class="w-full min-w-[560px] text-sm tabular-nums"
+              ></table>
+            </div>
+          </details>
+          <p id="bivouac-note" class="mt-4 text-sm text-ash-600 max-w-3xl"></p>
+        </div>
+      </section>
+
+      <section
+        id="s-forecasters"
+        class="border-t-2 border-basalt pt-8 pb-12 lg:grid lg:grid-cols-12 lg:gap-8 first:border-t-0"
+      >
+        <div class="lg:col-span-3">
+          <h2 class="text-2xl font-bold [font-stretch:125%] leading-tight">
+            What forecasters are saying
+          </h2>
+          <p class="mt-2 text-sm text-ash-600 max-w-prose">
+            Written by meteorologists, not computer models. They often say how
+            much to trust the numbers.
+          </p>
+        </div>
+        <div
+          class="mt-6 lg:mt-0 lg:col-span-9 grid gap-8 md:grid-cols-[3fr_2fr]"
+        >
+          <div id="afd"></div>
+          <div id="fnotes" class="grid gap-6 content-start"></div>
+        </div>
+      </section>
+
+      <section
+        id="s-parks-line"
+        class="border-t-2 border-basalt first:border-t-0 py-6 flex flex-wrap items-center justify-between gap-4"
+        hidden
+      >
+        <p class="text-lg">
+          <span class="font-bold [font-stretch:125%]">Sno-parks.</span>
+          <span id="parks-line"></span>
+        </p>
+        <button
+          type="button"
+          data-goto="winter"
+          class="h-9 px-3 text-sm font-semibold border border-basalt hover:bg-pumice"
+        >
+          Show the winter view
+        </button>
+      </section>
+
+      <section
+        id="s-more"
+        class="border-t-2 border-basalt first:border-t-0 pt-8 pb-4 lg:grid lg:grid-cols-12 lg:gap-8"
+      >
+        <div class="lg:col-span-3">
+          <h2 class="text-2xl font-bold [font-stretch:125%] leading-tight">
+            More about this page
+          </h2>
+          <p class="mt-2 text-sm text-ash-600 max-w-prose">
+            Past seasons, the stations behind the estimate, and how it is worked
+            out. Open any one.
+          </p>
+        </div>
+        <div class="mt-6 lg:mt-0 lg:col-span-9 border-b border-ash-300">
+          <details class="group border-t border-ash-300" open>
+            <summary
+              class="flex items-center justify-between gap-4 py-4 cursor-pointer list-none"
+            >
+              <span class="text-lg font-bold [font-stretch:112%]"
+                >This date in past seasons</span
+              ><span
+                class="text-2xl leading-none group-open:rotate-45 transition-transform"
+                aria-hidden="true"
+                >+</span
+              >
+            </summary>
+            <div class="pb-6">
+              <p class="text-sm text-ash-600 max-w-prose" id="past-sub"></p>
+              <div id="past" class="mt-4 max-w-2xl"></div>
+            </div>
+          </details>
+          <details class="group border-t border-ash-300">
+            <summary
+              class="flex items-center justify-between gap-4 py-4 cursor-pointer list-none"
+            >
+              <span class="text-lg font-bold [font-stretch:112%]"
+                >SNOTEL stations behind the estimate</span
+              ><span
+                class="text-2xl leading-none group-open:rotate-45 transition-transform"
+                aria-hidden="true"
+                >+</span
+              >
+            </summary>
+            <div class="pb-6 overflow-x-auto">
+              <p class="text-sm text-ash-600 max-w-prose">
+                Snow depth from NRCS SNOTEL sites, latest hourly reading.
+              </p>
+              <table
+                id="stations"
+                class="mt-3 w-full min-w-[520px] text-sm tabular-nums"
+              ></table>
+            </div>
+          </details>
+          <details class="group border-t border-ash-300">
+            <summary
+              class="flex items-center justify-between gap-4 py-4 cursor-pointer list-none"
+            >
+              <span class="text-lg font-bold [font-stretch:112%]"
+                >How the estimate works</span
+              ><span
+                class="text-2xl leading-none group-open:rotate-45 transition-transform"
+                aria-hidden="true"
+                >+</span
+              >
+            </summary>
+            <div
+              id="method"
+              class="pb-6 space-y-3 max-w-prose text-[15px] leading-relaxed"
+            ></div>
+          </details>
+          <details class="group border-t border-ash-300">
+            <summary
+              class="flex items-center justify-between gap-4 py-4 cursor-pointer list-none"
+            >
+              <span class="text-lg font-bold [font-stretch:112%]"
+                >Other sources worth checking</span
+              ><span
+                class="text-2xl leading-none group-open:rotate-45 transition-transform"
+                aria-hidden="true"
+                >+</span
+              >
+            </summary>
+            <ul
+              id="sources"
+              class="pb-6 grid gap-x-8 gap-y-2 sm:grid-cols-2 text-[15px]"
+            ></ul>
+          </details>
+        </div>
+      </section>
+    </main>
+
+    <footer class="bg-basalt text-ash-300">
+      <div class="mx-auto max-w-6xl px-5 py-10 text-sm">
+        <p id="credit" class="max-w-3xl leading-relaxed"></p>
+        <p class="mt-6 text-xs text-[#9C9A95]">
+          © 2026
+          <span class="ml-3"
+            >Website by
+            <a
+              class="underline underline-offset-2 hover:text-ash-50"
+              href="https://nodecreek.com"
+              target="_blank"
+              rel="noopener"
+              >NodeCreek</a
+            ></span
+          >
+        </p>
+      </div>
+    </footer>
+
+    <script src="_shared/data.js"></script>
+    <script>
+      // ---- Shared data helpers and SVG chart builders (inlined into each variant) ----
+const M = window.MSH,
+  D = M.data,
+  F = M.forecast,
+  C = M.climo;
+const $ = (id) => document.getElementById(id);
+const TZ = "America/Los_Angeles";
+const PARK_KEYS = ["marble", "lonebutte"];
+const VERDICT = {
+  good: "Good",
+  fair: "Fair",
+  thin: "Thin",
+  bare: "Not enough snow",
+  unknown: "No data",
+};
+const VERDICT_ORDER = ["bare", "thin", "fair", "good"];
+const VERDICT_SHORT = {
+  bare: "Not enough",
+  thin: "Thin",
+  fair: "Fair",
+  good: "Good",
+};
+const VERDICT_RANGE = {
+  bare: "Under 4 in",
+  thin: "4 to 12 in",
+  fair: "12 to 24 in",
+  good: "24 in or more",
+};
+const VERDICT_DESC = {
+  good: "Solid coverage for skiing and snowshoeing.",
+  fair: "Snowshoeing works; skiing may be thin in spots.",
+  thin: "Patchy. Expect brush, rocks and bare spots.",
+  bare: "Little or no snow at the lot.",
+  unknown: "Station data unavailable.",
+};
+const KIND = {
+  DRY: "dry",
+  RAIN: "rain",
+  SNOW: "snow",
+  MIX: "mix",
+  NONE: "none",
+};
+const KIND_LABEL = {
+  dry: "Mostly dry",
+  rain: "Rain",
+  snow: "Snow",
+  mix: "Rain and snow",
+  none: "Dry",
+};
+const LEVEL = {
+  SUMMIT: "summit",
+  MID: "mid",
+  MARBLE: "marble",
+  BIVOUAC: "bivouac",
+};
+
+const fmtIn = (v) =>
+  v == null ? "–" : v > 0 && v < 1 ? "<1" : String(Math.round(v));
+const fmtSnow = (v) =>
+  v == null
+    ? "–"
+    : v < 0.05
+      ? "0"
+      : v < 1
+        ? v.toFixed(1)
+        : String(Math.round(v));
+const ft = (v) => Math.round(v).toLocaleString("en-US") + " ft";
+const dParse = (s) => {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+const dFmt = (s, o = { month: "short", day: "numeric" }) =>
+  dParse(s).toLocaleDateString("en-US", o);
+const tFmt = (iso, o) =>
+  new Date(iso).toLocaleString("en-US", { timeZone: TZ, ...o });
+const REFRESHED = tFmt(D.generated_utc, {
+  weekday: "short",
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const NRCS = (t) =>
+  `https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/daily/${t}/-30,0/WTEQ::value,SNWD::value,TOBS::value`;
+
+function seasonIndex(s) {
+  const d = dParse(s);
+  const y = d.getMonth() >= 9 ? d.getFullYear() : d.getFullYear() - 1;
+  return Math.round((d - new Date(y, 10, 1)) / 864e5);
+}
+function climoFor(obj, idx) {
+  if (!obj) return [];
+  const out = [];
+  for (const [s, ser] of Object.entries(obj.seasons)) {
+    const near = ser.filter(([i]) => Math.abs(i - idx) <= 4).map(([, v]) => v);
+    if (near.length)
+      out.push({ season: s, v: near.reduce((a, b) => a + b, 0) / near.length });
+  }
+  return out;
+}
+function pct(arr, p) {
+  if (!arr.length) return null;
+  const a = [...arr].sort((x, y) => x - y);
+  const i = (a.length - 1) * p;
+  const lo = Math.floor(i),
+    hi = Math.ceil(i);
+  return a[lo] + (a[hi] - a[lo]) * (i - lo);
+}
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs = {}, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function txt(parent, x, y, s, attrs = {}) {
+  const t = el("text", { x, y, ...attrs }, parent);
+  t.textContent = s;
+  return t;
+}
+
+// One sno-park's headline numbers.
+function park(pk) {
+  const p = D.parks[pk];
+  const days = p.forecast.days || [];
+  const pe = p.projection.at(-1);
+  return {
+    key: pk,
+    name: p.name,
+    short: p.name.replace(" Sno-Park", ""),
+    elev: p.elev,
+    now: p.now,
+    err: p.err,
+    verdict: p.verdict,
+    label: VERDICT[p.verdict] || VERDICT.unknown,
+    desc: VERDICT_DESC[p.verdict] || "",
+    week: days.reduce((a, d) => a + (d.snow_in || 0), 0),
+    projEnd: pe ? pe[1] : null,
+    projDay: pe ? dFmt(pe[0], { weekday: "long" }) : null,
+    method: p.method,
+  };
+}
+
+// Lowest SNOTEL elevation above which every station reports at least 3 in.
+function snowLine() {
+  const st = Object.values(D.stations)
+    .map((s) => ({ e: s.elev, d: s.latest?.depth ?? 0 }))
+    .sort((a, b) => a.e - b.e);
+  for (let i = 0; i < st.length; i++)
+    if (st.slice(i).every((s) => s.d >= 3))
+      return Math.round(st[i].e / 100) * 100;
+  return null;
+}
+
+// Seven days at a sno-park: the models' snow range plus the NWS numbers.
+function forecastDays(pk) {
+  const p = D.parks[pk],
+    fm = F.parks?.[pk]?.days || [],
+    proj = Object.fromEntries(p.projection);
+  return (p.forecast.days || []).map((d) => {
+    const m = fm.find((x) => x.date === d.date);
+    const snow = m
+      ? m.snow
+      : { mid: d.snow_in, lo: d.snow_in, hi: d.snow_in, n: 1 };
+    let kind = KIND.DRY;
+    if (d.precip_in >= 0.01 || d.pop >= 30) {
+      if (d.snowlevel_min_ft > p.elev + 300) kind = KIND.RAIN;
+      else if (d.snowlevel_max_ft <= p.elev) kind = KIND.SNOW;
+      else kind = KIND.MIX;
+    }
+    const agree =
+      snow.lo === snow.hi
+        ? snow.n === 1
+          ? "Only one forecast reaches this far"
+          : `All ${snow.n} forecasts agree`
+        : `${fmtSnow(snow.lo)} to ${fmtSnow(snow.hi)} in, ${snow.n} forecasts`;
+    return {
+      date: d.date,
+      dow: dFmt(d.date, { weekday: "short" }),
+      md: dFmt(d.date),
+      snow,
+      agree,
+      precip: d.precip_in,
+      hi: d.tmax_f,
+      lo: d.tmin_f,
+      pop: d.pop,
+      slMin: d.snowlevel_min_ft,
+      slMax: d.snowlevel_max_ft,
+      kind,
+      kindLabel: KIND_LABEL[kind],
+      level: `${d.snowlevel_min_ft.toLocaleString("en-US")} to ${ft(d.snowlevel_max_ft)}`,
+      ground: proj[d.date],
+    };
+  });
+}
+
+const level = (id) => F.mountain.levels.find((l) => l.id === id);
+const baseId = () => (F.access?.bivouac?.open ? LEVEL.BIVOUAC : LEVEL.MARBLE);
+const mountainLevels = () => [
+  level(LEVEL.SUMMIT),
+  level(LEVEL.MID),
+  level(baseId()),
+];
+
+// Next 24 hours at one elevation.
+function outlook(L) {
+  const S = L.series,
+    k = Math.min(S.times.length, 9);
+  const v = (a) => a.slice(0, k).filter((x) => x != null);
+  const P = L.periods.slice(0, 2);
+  const sum = (key) => P.reduce((a, p) => a + (p.snow?.[key] || 0), 0);
+  const rain = P.reduce(
+    (a, p) =>
+      a +
+      (p.type === KIND.RAIN || p.type === KIND.MIX ? p.precip?.mid || 0 : 0),
+    0,
+  );
+  const frz = P.map((p) => p.frz?.mid).filter((x) => x != null);
+  return {
+    lo: Math.round(Math.min(...v(S.t.lo))),
+    hi: Math.round(Math.max(...v(S.t.hi))),
+    wind: Math.round(Math.max(...v(S.wind.mid))),
+    windHi: Math.round(Math.max(...v(S.wind.hi))),
+    snow: { mid: sum("mid"), lo: sum("lo"), hi: sum("hi") },
+    rain,
+    frz: frz.length
+      ? Math.round(frz.reduce((a, b) => a + b, 0) / frz.length / 100) * 100
+      : null,
+    dir: P[1]?.wind_dir || P[0]?.wind_dir,
+  };
+}
+const snowRange = (s) =>
+  s.hi < 0.05
+    ? "0 in"
+    : s.lo === s.hi
+      ? `${fmtSnow(s.mid)} in`
+      : `${fmtSnow(s.mid)} in (${fmtSnow(s.lo)} to ${fmtSnow(s.hi)})`;
+
+function stationRows() {
+  const use = {
+    jl: "Marble Mountain",
+    pc: "Both sno-parks",
+    sm: "Lone Butte",
+    sl: "Lone Butte",
+    sw: "Context",
+    sc: "Context, west side",
+  };
+  return ["pc", "jl", "sm", "sc", "sl", "sw"].map((k) => {
+    const s = D.stations[k];
+    const ser = s.series;
+    const last = s.latest?.depth ?? ser.at(-1)?.[1];
+    const wk = ser.length > 7 ? ser[ser.length - 8][1] : null;
+    const ch = last != null && wk != null ? last - wk : null;
+    return {
+      key: k,
+      name: s.name,
+      elev: ft(s.elev),
+      depth: last != null ? Math.round(last) + " in" : "–",
+      change: ch == null ? "–" : (ch > 0 ? "+" : "") + Math.round(ch) + " in",
+      use: use[k],
+      url: NRCS(s.triplet),
+    };
+  });
+}
+
+function pastRows(pk) {
+  const p = D.parks[pk];
+  const today = p.series.at(-1)[0];
+  const idx = Math.max(0, seasonIndex(today));
+  const vals = climoFor(C.parks[pk], idx);
+  return {
+    today: dFmt(today),
+    n: vals.length,
+    sk: vals.filter((v) => v.v >= 12).length,
+    good: vals.filter((v) => v.v >= 24).length,
+    rows: [
+      ...vals.map((v) => ({ label: v.season, v: v.v, cur: false })),
+      { label: "Now", v: p.now ?? 0, cur: true },
+    ],
+  };
+}
+
+const AFD = F.afd;
+const AFD_ISSUED = tFmt(AFD.issued, {
+  weekday: "short",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const NWAC_HOST = "nwac.us";
+// NWAC is linked only (its terms forbid scraping), so its summary text is never shown.
+const NOTES = (F.forecasters?.items || []).filter(
+  (n) => !n.url.includes(NWAC_HOST),
+);
+const NWAC_LINK = {
+  title: "Northwest Avalanche Center mountain weather forecast",
+  url: "https://nwac.us/mountain-weather-forecast/",
+  blurb:
+    "NWAC's meteorologists write a daily mountain weather forecast for the Cascades, with a line for Mount St. Helens. Read it on their site.",
+};
+const AI_LABEL = "Summary written by AI; check the source.";
+const ECMWF_CREDIT =
+  "This service is based on data and products of the European Centre for Medium-Range Weather Forecasts (ECMWF). Source www.ecmwf.int.";
+const ECMWF_TAIL =
+  "ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use. Subset to the Mount St. Helens area and turned into charts.";
+const CC_BY = "https://creativecommons.org/licenses/by/4.0/";
+const REPORTS = PARK_KEYS.flatMap((pk) =>
+  (D.notes[pk] || []).map((n) => ({ ...n, park: D.parks[pk].name })),
+);
+const REPORTS_CHECKED = tFmt(D.notes.checked_utc, {
+  month: "short",
+  day: "numeric",
+  hour: "numeric",
+  minute: "2-digit",
+});
+const BIVOUAC = F.access?.bivouac;
+const SOURCES = [
+  [
+    "Mount St. Helens Institute: current conditions",
+    "https://www.mshinstitute.org/current-conditions",
+  ],
+  [
+    "NWAC avalanche forecast, West Slopes South",
+    "https://nwac.us/avalanche-forecast/#/west-slopes-south",
+  ],
+  [
+    "NWS point forecast: Marble Mountain",
+    "https://forecast.weather.gov/MapClick.php?lat=46.1298&lon=-122.1712",
+  ],
+  [
+    "NWS point forecast: Lone Butte",
+    "https://forecast.weather.gov/MapClick.php?lat=46.0443&lon=-121.8590",
+  ],
+  [
+    "WA State Parks: Marble Mountain Sno-Park",
+    "https://parks.wa.gov/find-sno-parks/marble-mountain-sno-park",
+  ],
+  [
+    "WA State Parks: Lone Butte Sno-Park (grooming log)",
+    "https://parks.wa.gov/find-sno-parks/lone-butte-sno-park",
+  ],
+  [
+    "Forest Service: Marble Mountain Sno-Park",
+    "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain",
+  ],
+  [
+    "Forest Service: Lone Butte Sno-Park",
+    "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-lone-butte",
+  ],
+  [
+    "Forest Road 30, Wind River Hwy (plowing to Lone Butte)",
+    "https://www.fs.usda.gov/r06/giffordpinchot/recreation/forest-road-30wind-river-highway",
+  ],
+  [
+    "NOAA NOHRSC interactive snow map",
+    "https://www.nohrsc.noaa.gov/interactive/html/map.html",
+  ],
+  [
+    "NWAC mountain weather forecast",
+    "https://nwac.us/mountain-weather-forecast/",
+  ],
+  [
+    "NWS Portland forecast discussion",
+    "https://forecast.weather.gov/product.php?site=PQR&issuedby=PQR&product=AFD",
+  ],
+  ["Mountain-Forecast", "https://www.mountain-forecast.com/"],
+  ["Cliff Mass Weather Blog", "https://cliffmass.blogspot.com/"],
+];
+const CREDIT =
+  "Data: NOAA and the National Weather Service (GFS, HRRR, api.weather.gov, NOHRSC), USDA NRCS SNOTEL, ECMWF open data (CC BY 4.0), USDA Forest Service, Northwest Avalanche Center, WA State Parks and the Mount St. Helens Institute. Not affiliated with or endorsed by any of them. Not an official forecast.";
+
+// ---- Season views: which sections show, in what order ----
+const SEASON = { WINTER: "winter", CLIMB: "climb" };
+const ORDER = {
+  winter: [
+    "s-forecast7",
+    "s-depth",
+    "s-reports",
+    "s-mountain",
+    "s-forecasters",
+    "s-more",
+  ],
+  climb: ["s-mountain", "s-forecasters", "s-reports", "s-parks-line", "s-more"],
+};
+const ALL_SECTIONS = [
+  "s-forecast7",
+  "s-depth",
+  "s-reports",
+  "s-mountain",
+  "s-forecasters",
+  "s-parks-line",
+  "s-more",
+];
+// Moves the section elements inside #flow into the season's order and hides the rest.
+function applySeason(season, onChange) {
+  const flow = $("flow");
+  ALL_SECTIONS.forEach((id) => {
+    const n = $(id);
+    if (n) n.hidden = !ORDER[season].includes(id);
+  });
+  // Visible sections first, in order; hidden ones after, so :first-child is the top visible section.
+  [...ORDER[season], ...ALL_SECTIONS.filter((id) => !ORDER[season].includes(id))].forEach((id) => {
+    const n = $(id);
+    if (n) flow.appendChild(n);
+  });
+  const w = $("hero-winter"),
+    c = $("hero-climb");
+  if (w) w.hidden = season !== SEASON.WINTER;
+  if (c) c.hidden = season !== SEASON.CLIMB;
+  document
+    .querySelectorAll("[data-season]")
+    .forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.season === season)),
+    );
+  document.documentElement.dataset.season = season;
+  if (onChange) onChange(season);
+}
+function initialSeason() {
+  return location.hash === "#climbing" ? SEASON.CLIMB : SEASON.WINTER;
+}
+
+// One line for the sno-parks in the climbing view.
+function parksLine() {
+  const ENOUGH_IN = 4;
+  const last = PARK_KEYS.map(
+    (pk) => D.parks[pk].series.filter(([, v]) => v >= ENOUGH_IN).at(-1)?.[0],
+  )
+    .filter(Boolean)
+    .sort()
+    .at(-1);
+  const first = D.parks.marble.series[0][0];
+  const since = last
+    ? dFmt(last, { month: "long", day: "numeric" })
+    : dFmt(first, { month: "long", day: "numeric" });
+  const now = PARK_KEYS.map(
+    (pk) => `${park(pk).short} ${fmtIn(D.parks[pk].now)} in`,
+  ).join(", ");
+  return `No skiable snow at the sno-parks since ${since} (${now}).`;
+}
+
+// Each model's forecast for one period at one elevation.
+const MODEL_ORDER = ["nws", "ifs", "aifs", "gfs", "hrrr"];
+const mType = (v) =>
+  v.precip_in < 0.01
+    ? KIND.DRY
+    : (v.snow_share ?? 0) >= 0.75
+      ? KIND.SNOW
+      : (v.snow_share ?? 0) <= 0.25
+        ? KIND.RAIN
+        : KIND.MIX;
+function modelRows(L) {
+  const per = L.periods.find((p) => p.type !== KIND.NONE) || L.periods[0];
+  const when = `${tFmt(per.start, { weekday: "long" })} ${per.period === "Night" ? "night" : "day"}`;
+  const rows = MODEL_ORDER.filter((k) => per.models?.[k]).map((k) => {
+    const v = per.models[k];
+    return {
+      name: F.labels[k],
+      temp: `${v.tmax_f}° / ${v.tmin_f}°`,
+      wind: `${v.wind_mph} mph ${v.wind_dir}`,
+      falls: KIND_LABEL[mType(v)],
+      snow: `${fmtSnow(v.snow_in)} in`,
+      water: `${v.precip_in.toFixed(2)} in`,
+      frz: ft(v.frz_ft),
+    };
+  });
+  return { when, rows };
+}
+
+// Redraw a chart whenever its box changes width.
+function watch(host, draw) {
+  let w = 0;
+  new ResizeObserver(() => {
+    if (host.clientWidth && host.clientWidth !== w) {
+      w = host.clientWidth;
+      draw();
+    }
+  }).observe(host);
+}
+
+// Snow depth: last six weeks, projection with its range, and the middle half of past seasons.
+function drawDepth(host, pk, T, o = {}) {
+  host.innerHTML = "";
+  const p = D.parks[pk],
+    today = p.series.at(-1)[0];
+  const startMs = dParse(today) - 42 * 864e5;
+  const ser = p.series
+    .filter(([d]) => dParse(d) >= startMs)
+    .map(([d, v]) => ({ d, v }));
+  const proj = [
+    { d: today, v: p.now },
+    ...p.projection.slice(1).map(([d, v]) => ({ d, v })),
+  ];
+  const rng = [
+    { d: today, lo: p.now, hi: p.now },
+    ...p.projection_range.slice(1).map(([d, lo, hi]) => ({ d, lo, hi })),
+  ];
+  const dates = [...ser.map((s) => s.d), ...proj.slice(1).map((s) => s.d)];
+  const cl = dates.map((d) => {
+    const i = seasonIndex(d);
+    if (i < 0 || i > 180) return { d, lo: null };
+    const v = climoFor(C.parks[pk], i).map((x) => x.v);
+    return { d, lo: pct(v, 0.25), mid: pct(v, 0.5), hi: pct(v, 0.75) };
+  });
+  const W = Math.max(280, host.clientWidth),
+    H = o.height || (W < 560 ? 230 : 290),
+    m = { l: 34, r: 14, t: 18, b: 28 };
+  const t0 = dParse(dates[0]).getTime(),
+    t1 = dParse(dates.at(-1)).getTime();
+  const x = (d) => m.l + ((dParse(d) - t0) / (t1 - t0)) * (W - m.l - m.r);
+  const ymax =
+    Math.ceil(
+      Math.max(
+        12,
+        ...ser.map((s) => s.v),
+        ...rng.map((r) => r.hi),
+        ...cl.map((c) => c.hi || 0),
+      ) / 6,
+    ) * 6;
+  const y = (v) => H - m.b - (v / ymax) * (H - m.t - m.b);
+  const svg = el(
+    "svg",
+    {
+      viewBox: `0 0 ${W} ${H}`,
+      width: W,
+      height: H,
+      role: "img",
+      "aria-label": `${p.name}: estimated snow depth for the last six weeks with a projection to ${dFmt(dates.at(-1))}, against the middle half of past seasons`,
+      style: `display:block;font-family:${T.font}`,
+    },
+    host,
+  );
+  const step = ymax > 36 ? 12 : 6;
+  for (let v = 0; v <= ymax; v += step) {
+    el(
+      "line",
+      { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), stroke: T.grid },
+      svg,
+    );
+    txt(svg, m.l - 6, y(v) + 4, v + " in".replace(" in", '"'), {
+      "text-anchor": "end",
+      "font-size": 11,
+      fill: T.muted,
+    });
+  }
+  dates.forEach((d) => {
+    const dd = dParse(d).getDate();
+    if (dd === 1 || dd === 15)
+      txt(svg, x(d), H - 9, dFmt(d), {
+        "text-anchor": "middle",
+        "font-size": 11,
+        fill: T.muted,
+      });
+  });
+  const band = (pts, hi, lo) =>
+    "M" +
+    pts.map((c) => `${x(c.d)},${y(c[hi])}`).join("L") +
+    "L" +
+    [...pts]
+      .reverse()
+      .map((c) => `${x(c.d)},${y(c[lo])}`)
+      .join("L") +
+    "Z";
+  const line = (pts, k) =>
+    "M" + pts.map((c) => `${x(c.d)},${y(c[k])}`).join("L");
+  const cb = cl.filter((c) => c.lo != null);
+  if (cb.length > 1) {
+    el("path", { d: band(cb, "hi", "lo"), fill: T.climoBand }, svg);
+    el(
+      "path",
+      {
+        d: line(cb, "mid"),
+        fill: "none",
+        stroke: T.median,
+        "stroke-width": 1.5,
+        "stroke-dasharray": "4 4",
+      },
+      svg,
+    );
+  }
+  el("path", { d: band(rng, "hi", "lo"), fill: T.projBand }, svg);
+  el(
+    "line",
+    {
+      x1: x(today),
+      x2: x(today),
+      y1: m.t - 6,
+      y2: H - m.b,
+      stroke: T.today,
+      "stroke-width": 1,
+    },
+    svg,
+  );
+  txt(svg, x(today) - 5, m.t, "Today", {
+    "text-anchor": "end",
+    "font-size": 11,
+    fill: T.muted,
+  });
+  el(
+    "path",
+    {
+      d: line(ser, "v"),
+      fill: "none",
+      stroke: T.line,
+      "stroke-width": 2.5,
+      "stroke-linejoin": "round",
+    },
+    svg,
+  );
+  el(
+    "path",
+    {
+      d: line(proj, "v"),
+      fill: "none",
+      stroke: T.proj,
+      "stroke-width": 2,
+      "stroke-dasharray": "5 4",
+    },
+    svg,
+  );
+  el(
+    "circle",
+    {
+      cx: x(today),
+      cy: y(p.now),
+      r: 4.5,
+      fill: T.line,
+      stroke: T.bg,
+      "stroke-width": 2,
+    },
+    svg,
+  );
+}
+
+// This date in past seasons: one bar per season, now highlighted.
+function drawPast(host, pk, T) {
+  host.innerHTML = "";
+  const rows = pastRows(pk).rows;
+  const W = Math.max(260, host.clientWidth),
+    rowH = T.rowH || 20,
+    m = { l: 58, r: 34, t: 4, b: 24 },
+    H = m.t + m.b + rows.length * rowH;
+  const vmax = Math.max(24, ...rows.map((r) => r.v)),
+    stp = vmax > 60 ? 24 : 12,
+    xmax = Math.ceil(vmax / stp) * stp;
+  const x = (v) => m.l + (v / xmax) * (W - m.l - m.r);
+  const svg = el(
+    "svg",
+    {
+      viewBox: `0 0 ${W} ${H}`,
+      width: W,
+      height: H,
+      role: "img",
+      "aria-label": "Estimated depth on this date in each past season",
+      style: `display:block;font-family:${T.font}`,
+    },
+    host,
+  );
+  for (let v = 0; v <= xmax; v += stp) {
+    el(
+      "line",
+      { x1: x(v), x2: x(v), y1: m.t, y2: H - m.b, stroke: T.grid },
+      svg,
+    );
+    txt(svg, x(v), H - 7, v + '"', {
+      "text-anchor": "middle",
+      "font-size": 11,
+      fill: T.muted,
+    });
+  }
+  rows.forEach((r, i) => {
+    const yy = m.t + i * rowH;
+    txt(svg, m.l - 8, yy + rowH / 2 + 4, r.label, {
+      "text-anchor": "end",
+      "font-size": 12,
+      fill: r.cur ? T.ink : T.muted,
+      "font-weight": r.cur ? 700 : 400,
+    });
+    el(
+      "rect",
+      {
+        x: x(0),
+        y: yy + 4,
+        width: Math.max(x(r.v) - x(0), 2),
+        height: rowH - 8,
+        rx: T.radius ?? 2,
+        fill: r.cur ? T.now : T.bar,
+      },
+      svg,
+    );
+    txt(svg, x(r.v) + 5, yy + rowH / 2 + 4, fmtIn(r.v) + '"', {
+      "font-size": 11,
+      fill: r.cur ? T.ink : T.muted,
+      "font-weight": r.cur ? 700 : 400,
+    });
+  });
+}
+
+// Weather on the mountain: temperature, wind and new snow for one elevation.
+function drawMeteo(host, L, T) {
+  host.innerHTML = "";
+  const S = L.series,
+    n = S.times.length;
+  const W = Math.max(T.minW || 640, host.clientWidth);
+  const ml = 40,
+    mr = 14,
+    top = 44,
+    hT = 140,
+    hW = 74,
+    hS = 92,
+    gap = 34;
+  const tm = S.times.map((t) => Date.parse(t)),
+    t0 = tm[0],
+    t1 = tm[n - 1];
+  const x = (ms) =>
+    ml + ((Math.min(t1, Math.max(t0, ms)) - t0) / (t1 - t0)) * (W - ml - mr);
+  const yT0 = top,
+    yW0 = yT0 + hT + gap,
+    yS0 = yW0 + hW + gap,
+    H = yS0 + hS + 22;
+  const svg = el(
+    "svg",
+    {
+      viewBox: `0 0 ${W} ${H}`,
+      width: W,
+      height: H,
+      role: "img",
+      "aria-label": `${L.name} ${ft(L.elev_ft)}: temperature, wind and new snow for the next six days`,
+      style: `display:block;font-family:${T.font}`,
+    },
+    host,
+  );
+  // nights and day labels
+  L.periods.forEach((p) => {
+    const a = Date.parse(p.start),
+      b = Date.parse(p.end);
+    if (b <= t0 || a >= t1) return;
+    if (p.period === "Night")
+      el(
+        "rect",
+        {
+          x: x(a),
+          y: top,
+          width: x(b) - x(a),
+          height: H - top - 22,
+          fill: T.night,
+        },
+        svg,
+      );
+    else if (x(b) - x(a) > 30)
+      txt(
+        svg,
+        (x(a) + x(b)) / 2,
+        14,
+        tFmt(p.start, { weekday: "short", day: "numeric" }),
+        {
+          "text-anchor": "middle",
+          "font-size": 12,
+          fill: T.ink,
+          "font-weight": 600,
+        },
+      );
+  });
+  const panel = (y0, h, lo, hi, stp, unit, title) => {
+    const y = (v) => y0 + h - ((v - lo) / (hi - lo)) * h;
+    for (let v = lo; v <= hi + 1e-9; v += stp) {
+      el(
+        "line",
+        { x1: ml, x2: W - mr, y1: y(v), y2: y(v), stroke: T.grid },
+        svg,
+      );
+      txt(svg, ml - 6, y(v) + 4, Math.round(v) + unit, {
+        "text-anchor": "end",
+        "font-size": 11,
+        fill: T.muted,
+      });
+    }
+    txt(svg, ml, y0 - 8, title, {
+      "font-size": 12,
+      fill: T.ink,
+      "font-weight": 600,
+    });
+    return y;
+  };
+  const series = (y, s) => {
+    const pts = s.mid
+      .map((v, i) => [tm[i], v, s.lo[i], s.hi[i]])
+      .filter((r) => r[1] != null);
+    el(
+      "path",
+      {
+        d:
+          "M" +
+          pts.map((r) => `${x(r[0])},${y(r[3])}`).join("L") +
+          "L" +
+          [...pts]
+            .reverse()
+            .map((r) => `${x(r[0])},${y(r[2])}`)
+            .join("L") +
+          "Z",
+        fill: T.band,
+      },
+      svg,
+    );
+    el(
+      "path",
+      {
+        d: "M" + pts.map((r) => `${x(r[0])},${y(r[1])}`).join("L"),
+        fill: "none",
+        stroke: T.line,
+        "stroke-width": 2.25,
+        "stroke-linejoin": "round",
+      },
+      svg,
+    );
+  };
+  const tAll = [...S.t.lo, ...S.t.hi].filter((v) => v != null);
+  const tLo = Math.floor(Math.min(...tAll, 30) / 5) * 5,
+    tHi = Math.ceil(Math.max(...tAll, 34) / 5) * 5;
+  const yT = panel(
+    yT0,
+    hT,
+    tLo,
+    tHi,
+    tHi - tLo > 30 ? 10 : 5,
+    "°",
+    "Temperature, °F",
+  );
+  el(
+    "line",
+    {
+      x1: ml,
+      x2: W - mr,
+      y1: yT(32),
+      y2: yT(32),
+      stroke: T.freeze,
+      "stroke-width": 1.25,
+      "stroke-dasharray": "6 4",
+    },
+    svg,
+  );
+  series(yT, S.t);
+  txt(svg, W - mr - 4, yT(32) - 5, "Freezing", {
+    "text-anchor": "end",
+    "font-size": 11,
+    "font-weight": 600,
+    fill: T.freezeText || T.freeze,
+    stroke: T.bg,
+    "stroke-width": 3,
+    "paint-order": "stroke",
+  });
+  const wHi =
+    Math.ceil(Math.max(10, ...S.wind.hi.filter((v) => v != null)) / 10) * 10;
+  const yW = panel(yW0, hW, 0, wHi, wHi > 30 ? 20 : 10, "", "Wind, mph");
+  series(yW, S.wind);
+  const per = L.periods.filter(
+    (p) => Date.parse(p.end) > t0 && Date.parse(p.start) < t1,
+  );
+  const sHi = Math.max(
+    2,
+    Math.ceil(Math.max(...per.map((p) => p.snow?.hi || 0))),
+  );
+  const yS = panel(
+    yS0,
+    hS,
+    0,
+    sHi,
+    sHi > 4 ? 2 : 1,
+    '"',
+    "New snow by day and night, inches",
+  );
+  const color = { snow: T.snow, mix: T.mix, rain: T.rain };
+  per.forEach((p) => {
+    const a = x(Date.parse(p.start)),
+      b = x(Date.parse(p.end)),
+      w = Math.max(6, Math.min(26, (b - a) * 0.45)),
+      cx = (a + b) / 2;
+    if (!p.snow || p.snow.hi < 0.05) return;
+    const c = color[p.type] || T.snow;
+    el(
+      "line",
+      {
+        x1: cx,
+        x2: cx,
+        y1: yS(p.snow.lo),
+        y2: yS(p.snow.hi),
+        stroke: T.ink,
+        "stroke-width": 1.25,
+      },
+      svg,
+    );
+    el(
+      "line",
+      {
+        x1: cx - 4,
+        x2: cx + 4,
+        y1: yS(p.snow.hi),
+        y2: yS(p.snow.hi),
+        stroke: T.ink,
+        "stroke-width": 1.25,
+      },
+      svg,
+    );
+    el(
+      "rect",
+      {
+        x: cx - w / 2,
+        y: yS(p.snow.mid),
+        width: w,
+        height: Math.max(2, yS(0) - yS(p.snow.mid)),
+        fill: c,
+        stroke: T.barStroke || "none",
+      },
+      svg,
+    );
+    if (p.snow.mid >= 0.05)
+      txt(svg, cx, yS(p.snow.hi) - 5, fmtSnow(p.snow.mid), {
+        "text-anchor": "middle",
+        "font-size": 11,
+        fill: T.ink,
+      });
+  });
+  el(
+    "line",
+    {
+      x1: ml,
+      x2: W - mr,
+      y1: yS(0),
+      y2: yS(0),
+      stroke: T.ink,
+      "stroke-width": 1,
+    },
+    svg,
+  );
+}
+
+
+      // ---- 07 Ash and ember ----
+      const T = {
+        font: "Archivo, sans-serif",
+        ink: "#1D1E20",
+        muted: "#5C5A56",
+        grid: "#D3D1CC",
+        line: "#1D1E20",
+        proj: "#1D1E20",
+        projBand: "#B8B6B1",
+        climoBand: "#DCDAD6",
+        median: "#5C5A56",
+        today: "#8C8A85",
+        bg: "#EEEEEC",
+        bar: "#A3A19C",
+        now: "#1D1E20",
+        night: "#E3E2DF",
+        band: "#C9C7C2",
+        freeze: "#5C5A56",
+        snow: "#FFFFFF",
+        mix: "#B8B6B1",
+        rain: "#5C5A56",
+        barStroke: "#1D1E20",
+        rowH: 20,
+      };
+      let sel = "marble",
+        lvl = baseId(),
+        season = initialSeason();
+      const LINK =
+        "underline underline-offset-2 decoration-ash-300 hover:decoration-basalt";
+      const WARN = `<svg viewBox="0 0 16 14" class="inline-block w-4 h-3.5 -mt-0.5 mr-1.5 fill-ember" aria-hidden="true"><path d="M8 0 16 14H0z"/></svg>`;
+
+      $("refreshed").textContent = `Updated ${REFRESHED}`;
+
+      function heroWinter() {
+        $("hero-winter").innerHTML = PARK_KEYS.map((pk) => {
+          const p = park(pk),
+            warn = p.verdict === "bare";
+          return `<div>
+      <h1 class="text-[15px] font-semibold [font-stretch:87%]">${p.name}<span class="text-ash-600 font-normal">, ${ft(p.elev)}</span></h1>
+      <p class="mt-1 flex items-baseline gap-2"><span class="text-[112px] sm:text-[128px] leading-[0.82] font-extrabold [font-stretch:62%] tabular-nums">${fmtIn(p.now)}</span><span class="text-2xl font-semibold [font-stretch:75%]">in on the ground</span></p>
+      <p class="mt-3 font-bold ${warn ? "text-ember-ink" : ""}">${warn ? WARN : ""}${p.label}</p>
+      <p class="mt-1 text-sm leading-snug max-w-[34ch]">Next 7 days: ${fmtSnow(p.week)} in of new snow, about ${fmtIn(p.projEnd)} in on the ground by ${p.projDay}.</p>
+      <p class="mt-1 text-xs text-ash-600">Estimate, give or take ${p.err} in</p>
+    </div>`;
+        }).join("");
+      }
+      function heroClimb() {
+        const b = BIVOUAC,
+          closed = b && !b.open;
+        $("hero-climb").innerHTML = `
+    <h1 class="text-[15px] font-semibold [font-stretch:87%]">Climbers Bivouac, 3,700 ft</h1>
+    <p class="mt-1 text-[88px] sm:text-[104px] leading-[0.85] font-extrabold [font-stretch:62%] ${closed ? "" : ""}">${closed ? "Closed" : "Open"}</p>
+    <p class="mt-3 font-bold ${closed ? "text-ember-ink" : ""}">${closed ? WARN : ""}${closed ? "Road gated for the winter" : "Road open"}</p>
+    <p class="mt-1 text-sm leading-snug max-w-[46ch]">Forest Service: “${b.conditions}” <a class="${LINK}" href="${b.url}" target="_blank" rel="noopener">Bivouac page</a></p>
+    <h2 class="mt-6 text-[15px] font-semibold [font-stretch:87%]">Next 24 hours</h2>
+    <dl class="mt-2 divide-y divide-ash-300 border-y border-ash-300 text-sm">${mountainLevels()
+      .map((L) => {
+        const o = outlook(L);
+        return `<div class="grid grid-cols-[1fr_auto_auto_auto] gap-x-3 sm:gap-x-5 py-2 items-baseline">
+        <dt class="font-semibold">${L.id === LEVEL.MARBLE ? "Base" : L.name} <span class="font-normal text-ash-600 whitespace-nowrap">${ft(L.elev_ft)}</span></dt>
+        <dd class="tabular-nums whitespace-nowrap">${o.lo}° to ${o.hi}°</dd>
+        <dd class="tabular-nums whitespace-nowrap">${o.wind} mph</dd>
+        <dd class="tabular-nums whitespace-nowrap">${fmtSnow(o.snow.mid)} in snow</dd></div>`;
+      })
+      .join("")}</dl>`;
+      }
+
+      // Mountain profile with today's snow line.
+      const PROFILE = [
+        [0, 2050],
+        [0.1, 2250],
+        [0.2, 2600],
+        [0.283, 3050],
+        [0.35, 3600],
+        [0.408, 4300],
+        [0.454, 5100],
+        [0.492, 6000],
+        [0.521, 6900],
+        [0.546, 7700],
+        [0.567, 8150],
+        [0.583, 8363],
+        [0.602, 8250],
+        [0.621, 8320],
+        [0.642, 8180],
+        [0.658, 8240],
+        [0.679, 7900],
+        [0.704, 7200],
+        [0.733, 6300],
+        [0.771, 5300],
+        [0.817, 4400],
+        [0.875, 3600],
+        [0.933, 3000],
+        [1, 2500],
+      ];
+      const PEAK = PROFILE.findIndex(([, e]) => e === 8363);
+      function flank(e, side) {
+        const pts =
+          side === "L"
+            ? PROFILE.slice(0, PEAK + 1)
+            : PROFILE.slice(PEAK).reverse();
+        for (let i = 1; i < pts.length; i++) {
+          const [f0, e0] = pts[i - 1],
+            [f1, e1] = pts[i];
+          if (e >= e0 && e <= e1)
+            return f0 + ((e - e0) / (e1 - e0)) * (f1 - f0);
+        }
+        return side === "L" ? 0 : 1;
+      }
+      function drawProfile() {
+        const host = $("profile");
+        host.innerHTML = "";
+        const W = host.clientWidth,
+          H = W < 640 ? 250 : W < 1024 ? 330 : 420,
+          E0 = 1800,
+          E1 = 8800,
+          top = 8;
+        const X = (f) => f * W,
+          Y = (e) => H - ((e - E0) / (E1 - E0)) * (H - top);
+        const d =
+          `M0,${H} L` +
+          PROFILE.map(([f, e]) => `${X(f)},${Y(e)}`).join(" L") +
+          ` L${W},${H} Z`;
+        const svg = el(
+          "svg",
+          {
+            viewBox: `0 0 ${W} ${H}`,
+            width: W,
+            height: H,
+            style: "display:block;font-family:Archivo,sans-serif",
+          },
+          host,
+        );
+        const cp = el("clipPath", { id: "mtn" }, el("defs", {}, svg));
+        el("path", { d }, cp);
+        el("path", { d, fill: "#1D1E20" }, svg);
+        const SL = snowLine() || 5000;
+        el(
+          "rect",
+          {
+            x: 0,
+            y: 0,
+            width: W,
+            height: Y(SL),
+            fill: "#FFFFFF",
+            "clip-path": "url(#mtn)",
+          },
+          svg,
+        );
+        // ash gullies on the snow
+        [0.5, 0.53, 0.56, 0.63, 0.66, 0.7].forEach((f, i) =>
+          el(
+            "path",
+            {
+              d: `M${X(f)},${Y(8100 - i * 40)} L${X(f + (f < 0.6 ? -0.035 : 0.04))},${Y(SL + 200)}`,
+              stroke: "#C9C7C2",
+              "stroke-width": 1.25,
+              "clip-path": "url(#mtn)",
+            },
+            svg,
+          ),
+        );
+        const yl = Y(SL),
+          xl = X(flank(SL, "L")),
+          xr = X(flank(SL, "R"));
+        el(
+          "line",
+          {
+            x1: 0,
+            x2: xl - 4,
+            y1: yl,
+            y2: yl,
+            stroke: "#1D1E20",
+            "stroke-width": 1.5,
+            "stroke-dasharray": "6 5",
+          },
+          svg,
+        );
+        el(
+          "line",
+          {
+            x1: xr + 4,
+            x2: W,
+            y1: yl,
+            y2: yl,
+            stroke: "#1D1E20",
+            "stroke-width": 1.5,
+            "stroke-dasharray": "6 5",
+          },
+          svg,
+        );
+        txt(svg, 10, yl - 8, `Snow line near ${ft(SL)}`, {
+          "font-size": 13,
+          "font-weight": 700,
+          fill: "#1D1E20",
+        });
+        const px = X(PROFILE[PEAK][0]),
+          py = Y(8363);
+        el(
+          "circle",
+          {
+            cx: px,
+            cy: py,
+            r: 4,
+            fill: "#1D1E20",
+            stroke: "#FFFFFF",
+            "stroke-width": 2,
+          },
+          svg,
+        );
+        txt(svg, px + 10, py - 8, "Summit 8,363 ft", {
+          "font-size": 12,
+          "font-weight": 600,
+          fill: "#1D1E20",
+        });
+        const marks =
+          season === SEASON.WINTER
+            ? [
+                ["Marble Mountain", 2700, "L"],
+                ["Lone Butte", 3160, "R"],
+              ]
+            : [
+                ["Monitor Ridge", 6000, "L"],
+                ["Marble Mountain", 2700, "L"],
+              ];
+        marks.forEach(([name, e, side]) => {
+          const mx = X(flank(e, side)),
+            my = Y(e),
+            onSnow = e >= SL;
+          el(
+            "circle",
+            {
+              cx: mx,
+              cy: my,
+              r: 5,
+              fill: onSnow ? "#1D1E20" : "#FFFFFF",
+              stroke: onSnow ? "#FFFFFF" : "#1D1E20",
+              "stroke-width": 2,
+            },
+            svg,
+          );
+          txt(
+            svg,
+            side === "L" ? mx + 14 : mx - 14,
+            my + 4,
+            `${name} ${ft(e)}`,
+            {
+              "font-size": 12,
+              "font-weight": 600,
+              "text-anchor": side === "L" ? "start" : "end",
+              fill: onSnow ? "#1D1E20" : "#FFFFFF",
+            },
+          );
+        });
+      }
+
+      function parkPickers() {
+        document.querySelectorAll(".park-pick").forEach((g) => {
+          g.innerHTML = PARK_KEYS.map(
+            (pk, i) =>
+              `<button type="button" data-pk="${pk}" aria-pressed="${pk === sel}" class="h-9 px-3 ${i ? "-ml-px" : ""} text-sm font-semibold border border-basalt aria-pressed:bg-basalt aria-pressed:text-ash-50 hover:bg-pumice aria-pressed:hover:bg-basalt">${park(pk).short}</button>`,
+          ).join("");
+        });
+        document.querySelectorAll(".park-pick button").forEach((b) =>
+          b.addEventListener("click", () => {
+            sel = b.dataset.pk;
+            parkPickers();
+            renderForecast7();
+            drawDepth($("depth"), sel, T);
+            drawPast($("past"), sel, T);
+            renderPastSub();
+          }),
+        );
+      }
+
+      function renderForecast7() {
+        $("forecast7").innerHTML = forecastDays(sel)
+          .map(
+            (d) => `
+    <li class="grid grid-cols-[4.5rem_1fr] gap-x-3 py-3 border-b border-ash-300 last:border-b-0 md:block md:border-b-0 md:border-l md:first:border-l-0 md:px-2.5 md:py-3">
+      <p class="leading-tight"><span class="font-bold">${d.dow}</span><span class="text-ash-600 block"> ${d.md}</span></p>
+      <div class="md:mt-2">
+        <p class="flex items-baseline gap-1"><span class="text-4xl font-extrabold [font-stretch:62%] tabular-nums">${fmtSnow(d.snow.mid)}</span><span class="text-sm">in snow</span></p>
+        <p class="text-xs text-ash-600 leading-snug">${d.agree}</p>
+        <p class="mt-2 text-sm font-semibold leading-tight">${d.kindLabel}</p>
+        ${d.kind !== KIND.DRY ? `<p class="text-xs text-ash-600 leading-snug">Snow level ${d.level}</p>` : ""}
+        <dl class="mt-2 grid grid-cols-3 md:grid-cols-1 gap-x-3 text-xs leading-snug tabular-nums">
+          <div class="whitespace-nowrap"><dt class="sr-only">High and low</dt><dd>${d.hi}° / ${d.lo}°</dd></div>
+          <div class="whitespace-nowrap"><dt class="inline">Chance </dt><dd class="inline">${d.pop}%</dd></div>
+          <div class="whitespace-nowrap"><dt class="inline">On ground </dt><dd class="inline">${fmtIn(d.ground)} in</dd></div>
+        </dl>
+      </div>
+    </li>`,
+          )
+          .join("");
+      }
+
+      function renderMountain() {
+        $("levels").innerHTML = mountainLevels()
+          .map((L) => {
+            const o = outlook(L),
+              on = L.id === lvl;
+            return `<button type="button" data-lvl="${L.id}" aria-pressed="${on}" class="grid grid-cols-[1fr_auto] sm:grid-cols-[1.4fr_1fr_1fr_1fr] gap-x-4 items-baseline text-left px-3 py-3 border-b border-basalt aria-pressed:bg-basalt aria-pressed:text-ash-50 hover:bg-pumice aria-pressed:hover:bg-basalt">
+      <span><span class="font-bold [font-stretch:112%]">${L.id === LEVEL.MARBLE || L.id === LEVEL.BIVOUAC ? "Base" : L.name}</span> <span class="text-sm opacity-80 whitespace-nowrap">${ft(L.elev_ft)}, ${L.place}</span></span>
+      <span class="tabular-nums text-right sm:text-left whitespace-nowrap">${o.lo}° to ${o.hi}°F</span>
+      <span class="hidden sm:inline tabular-nums">Wind to ${o.wind} mph</span>
+      <span class="hidden sm:inline tabular-nums">${fmtSnow(o.snow.mid)} in snow</span>
+    </button>`;
+          })
+          .join("");
+        $("levels")
+          .querySelectorAll("button")
+          .forEach((b) =>
+            b.addEventListener("click", () => {
+              lvl = b.dataset.lvl;
+              renderMountain();
+            }),
+          );
+        const L = level(lvl),
+          o = outlook(L);
+        const where =
+          L.id === LEVEL.SUMMIT
+            ? "the summit"
+            : L.id === LEVEL.MID
+              ? "mid-mountain"
+              : "the base";
+        $("outlook").innerHTML =
+          `Next 24 hours at ${where}: <b>${o.lo}° to ${o.hi}°F</b>, wind up to <b>${o.wind} mph</b> from the ${o.dir} (${o.windHi} mph in the windiest model), <b>${snowRange(o.snow)}</b> of new snow${o.rain >= 0.05 ? ` plus about ${o.rain.toFixed(2)} in of rain` : ""}, freezing level near <b>${ft(o.frz)}</b>.`;
+        drawMeteo($("meteo"), L, T);
+        const mr = modelRows(L);
+        $("models-title").textContent = `Each forecast at ${where}, ${mr.when}`;
+        $("models").innerHTML =
+          `<thead><tr class="text-left border-b border-basalt">${["Forecast", "High / low", "Wind", "Falls as", "New snow", "Water", "Freezing level"].map((h, i) => `<th class="py-2 pr-3 font-semibold ${i ? "text-right" : ""}">${h}</th>`).join("")}</tr></thead><tbody>${mr.rows.map((r) => `<tr class="border-b border-ash-300"><td class="py-2 pr-3">${r.name}</td><td class="text-right pr-3">${r.temp}</td><td class="text-right pr-3">${r.wind}</td><td class="text-right pr-3">${r.falls}</td><td class="text-right pr-3">${r.snow}</td><td class="text-right pr-3">${r.water}</td><td class="text-right">${r.frz}</td></tr>`).join("")}</tbody>`;
+      }
+
+      function renderStatic() {
+        $("ecmwf").innerHTML =
+          `${ECMWF_CREDIT} Licence: <a class="${LINK}" href="${CC_BY}" target="_blank" rel="noopener">CC BY 4.0</a>. ${ECMWF_TAIL}`;
+        $("bivouac-note").innerHTML =
+          `Base is Marble Mountain Sno-Park while the Forest Service lists Climbers Bivouac as closed. Compare with <a class="${LINK}" href="https://www.mountain-forecast.com/" target="_blank" rel="noopener">Mountain-Forecast</a>.`;
+        $("afd").innerHTML = `
+    <p class="text-sm"><span class="font-semibold">National Weather Service, Portland</span>, <a class="${LINK}" href="${AFD.url}" target="_blank" rel="noopener">forecast discussion</a>, ${AFD_ISSUED}</p>
+    <p class="mt-3 text-[17px] leading-relaxed border-l-4 border-basalt pl-4">${AFD.synopsis}</p>
+    <details class="group mt-4">
+      <summary class="inline-flex items-center gap-2 cursor-pointer list-none font-semibold text-sm py-1"><span class="text-lg leading-none group-open:rotate-45 transition-transform" aria-hidden="true">+</span>Read the paragraphs about the Cascades</summary>
+      <div class="mt-3 space-y-3 text-[15px] leading-relaxed text-basalt-800 border-l-4 border-ash-300 pl-4">${AFD.cascades.map((t) => `<p>${t}</p>`).join("")}</div>
+    </details>`;
+        $("fnotes").innerHTML =
+          `
+    <div class="border-t border-basalt pt-3">
+      <p class="font-semibold"><a class="${LINK}" href="${NWAC_LINK.url}" target="_blank" rel="noopener">${NWAC_LINK.title}</a></p>
+      <p class="mt-1 text-sm text-ash-600">${NWAC_LINK.blurb}</p>
+    </div>` +
+          NOTES.map(
+            (n) => `
+    <div class="border-t border-basalt pt-3">
+      <p class="font-semibold"><a class="${LINK}" href="${n.url}" target="_blank" rel="noopener">${n.source}</a></p>
+      <p class="mt-1 text-[15px] leading-relaxed">${n.text}</p>
+      <p class="mt-2 text-xs text-ash-600">${AI_LABEL} ${n.who}, ${dFmt(n.date)}.</p>
+    </div>`,
+          ).join("");
+        $("reports-checked").textContent =
+          `Written reports, checked ${REPORTS_CHECKED}.`;
+        $("reports").innerHTML = REPORTS.map(
+          (r) => `
+    <article>
+      <h3 class="font-bold [font-stretch:112%]">${r.park}</h3>
+      <p class="mt-2 text-[15px] leading-relaxed">${r.text}</p>
+      <p class="mt-2 text-xs text-ash-600">${AI_LABEL} <a class="${LINK}" href="${r.url}" target="_blank" rel="noopener">${r.source}</a>, ${dFmt(r.date, { month: "short", day: "numeric", year: "numeric" })}.</p>
+    </article>`,
+        ).join("");
+        $("parks-line").textContent = parksLine();
+        $("stations").innerHTML =
+          `<thead><tr class="text-left border-b border-basalt">${["Station", "Elevation", "Depth now", "7-day change", "Used for"].map((h, i) => `<th class="py-2 pr-3 font-semibold ${i && i < 4 ? "text-right" : ""}">${h}</th>`).join("")}</tr></thead><tbody>${stationRows()
+            .map(
+              (s) =>
+                `<tr class="border-b border-ash-300"><td class="py-2 pr-3"><a class="${LINK}" href="${s.url}" target="_blank" rel="noopener">${s.name}</a></td><td class="text-right pr-3">${s.elev}</td><td class="text-right pr-3">${s.depth}</td><td class="text-right pr-3">${s.change}</td><td>${s.use}</td></tr>`,
+            )
+            .join("")}</tbody>`;
+        $("method").innerHTML = `
+    <p>There's no snow gauge at either sno-park, so the estimate is built from nearby SNOTEL stations. Marble Mountain uses June Lake (3,440 ft) and Pepper Creek (2,140 ft); Lone Butte averages estimates from Spencer Meadow, Surprise Lakes and Pepper Creek.</p>
+    <p>Calibrated against Forest Service sno-park depths printed weekly in The Columbian, 2013 to 2017. Typical error is about 7 to 8 in.</p>
+    <p>The projection is rough: new snow counted at 60% as it settles, melt of about ¼ in per degree above freezing per day, and an inch of pack lost per inch of rain.</p>
+    <p>Verdicts are a rule of thumb: good is 24 in or more, fair 12 to 24 in, thin 4 to 12 in, and under 4 in is not enough.</p>`;
+        $("sources").innerHTML = SOURCES.map(
+          ([t, u]) =>
+            `<li><a class="${LINK}" href="${u}" target="_blank" rel="noopener">${t}</a></li>`,
+        ).join("");
+        $("credit").textContent = CREDIT;
+      }
+      function renderPastSub() {
+        const P = pastRows(sel);
+        $("past-sub").textContent =
+          `Estimated depth at ${park(sel).short} around ${P.today} in each past season. At least 12 in: ${P.sk} of ${P.n} seasons. At least 24 in: ${P.good} of ${P.n}.`;
+      }
+
+      function setSeason(s) {
+        season = s;
+        lvl = s === SEASON.CLIMB ? LEVEL.SUMMIT : baseId();
+        applySeason(s);
+        if ($("profile").clientWidth) drawProfile();
+        renderMountain();
+      }
+
+      heroWinter();
+      heroClimb();
+      parkPickers();
+      renderForecast7();
+      renderStatic();
+      renderPastSub();
+      document
+        .querySelectorAll("[data-season]")
+        .forEach((b) =>
+          b.addEventListener("click", () => setSeason(b.dataset.season)),
+        );
+      document.querySelectorAll("[data-goto]").forEach((b) =>
+        b.addEventListener("click", () => {
+          setSeason(b.dataset.goto);
+          window.scrollTo({ top: 0 });
+        }),
+      );
+      setSeason(season);
+      watch($("profile"), drawProfile);
+      watch($("depth"), () => drawDepth($("depth"), sel, T));
+      watch($("past"), () => drawPast($("past"), sel, T));
+      watch($("meteo"), () => drawMeteo($("meteo"), level(lvl), T));
+    </script>
+  </body>
+</html>

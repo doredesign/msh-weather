@@ -1,0 +1,24 @@
+# GATE FILE. What Prettier is not allowed to rewrite. An entry added here
+# exempts a directory from formatting silently, and the format hook runs on
+# every write, so an exemption spreads without anyone choosing it again.
+#
+# Writes here are blocked by a PreToolUse hook in .claude/settings.json. Say
+# what you were about to change and why, and let Peter decide.
+
+# Generated
+dist/
+coverage/
+.astro/
+.wrangler/
+worker-configuration.d.ts
+node_modules/
+package-lock.json
+e2e/.results/
+
+# Kept byte for byte: the old page as exported from its Claude artifact, and
+# the design mockups, which are throwaway HTML for choosing a look.
+reference/
+mockups/
+
+# User managed
+TODOs.md

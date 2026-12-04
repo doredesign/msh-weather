@@ -1,0 +1,27 @@
+// GATE FILE, by extension: it inherits every strictness flag from tsconfig.json
+// and is guarded by the same hook, because a flag turned off here is turned off
+// for everything a visitor's browser runs.
+//
+// The site's TypeScript project, checked by `astro check --tsconfig
+// tsconfig.site.json` (npm run typecheck): the Astro pages, layouts and
+// components, the browser scripts under src/client, and the pure src/lib they
+// use. It adds the DOM and Astro's own types and nothing else. The site cannot
+// see src/scripts: it is not in this project, and the lint config refuses the
+// import. `.astro/types.d.ts` is written by `astro sync`, which typecheck runs
+// first; it is generated and gitignored.
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["astro/client"]
+  },
+  "include": [
+    ".astro/types.d.ts",
+    "src/pages/**/*",
+    "src/components/**/*",
+    "src/layouts/**/*",
+    "src/client/**/*",
+    "src/lib/**/*"
+  ],
+  "exclude": ["node_modules", "dist", "coverage"]
+}

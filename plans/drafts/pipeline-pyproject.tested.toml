@@ -1,0 +1,91 @@
+[project]
+name = "pipeline"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = ["numpy>=2.5.5", "pygrib>=2.1.8"]
+
+[project.scripts]
+fetch-forecast = "pipeline.fetch_forecast:main"
+
+[dependency-groups]
+dev = ["basedpyright==1.40.2", "coverage==7.18.0", "pytest==9.2.0", "ruff==0.17.6"]
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.13.1"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["ALL"]
+preview = true
+explicit-preview-rules = true
+extend-select = ["PLR0914", "PLR0916", "PLR1702"]
+ignore = ["CPY", "D", "TD", "COM812", "SIM105", "TRY003", "EM101", "EM102"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 4
+max-positional-args = 4
+max-branches = 10
+max-statements = 40
+max-returns = 6
+max-nested-blocks = 3
+max-locals = 15
+max-bool-expr = 4
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"contextlib.suppress".msg = "Swallows the exception. Catch the specific error and handle it, or let it raise."
+"pytest.mark.skip".msg = "A skipped test hides a failing one. Fix the test or delete it and say why."
+"pytest.mark.skipif".msg = "A skipped test hides a failing one."
+"pytest.mark.xfail".msg = "An expected failure is a failing test that reports green."
+"pytest.skip".msg = "A skipped test hides a failing one."
+"pytest.xfail".msg = "An expected failure is a failing test that reports green."
+"pytest.importorskip".msg = "A missing dependency must fail the run, not skip it."
+"unittest.skip".msg = "A skipped test hides a failing one."
+"unittest.skipIf".msg = "A skipped test hides a failing one."
+"unittest.skipUnless".msg = "A skipped test hides a failing one."
+"unittest.expectedFailure".msg = "An expected failure is a failing test that reports green."
+"pygrib".msg = "GRIB files are read only in src/pipeline/grib.py, the one module with a typed stub behind it."
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "INP001"]
+"scripts/**" = ["INP001"]
+"src/pipeline/grib.py" = ["TID251"]
+
+[tool.ruff.format]
+docstring-code-format = true
+
+[tool.basedpyright]
+typeCheckingMode = "all"
+pythonVersion = "3.12"
+include = ["src", "tests", "scripts"]
+
+[tool.pytest]
+minversion = "9.2"
+strict = true
+testpaths = ["tests"]
+addopts = ["-ra", "--import-mode=importlib"]
+filterwarnings = ["error"]
+empty_parameter_set_mark = "fail_at_collect"
+
+[tool.coverage.run]
+branch = true
+source = ["src"]
+
+[tool.coverage.report]
+fail_under = 90
+show_missing = true
+skip_covered = true
+exclude_lines = ['if __name__ == "__main__":']

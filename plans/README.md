@@ -1,0 +1,22 @@
+# Plans
+
+One file per piece of work, numbered. Plans are sequencing, not design: the record in `docs/hub/` is authoritative, and a plan's result is written back to it.
+
+| Plan                                  | What it delivers                                                                                                                                                                                  | Hours         | Status      |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------- | ----------- |
+| [01](01-refresh-on-github-actions.md) | The page moves off the Claude artifact: the pipeline runs twice a day on GitHub Actions, the page is rebuilt in Astro and Tailwind and served by a Cloudflare Worker at msh-weather.nodecreek.com | not estimated | Not started |
+| [02](02-satellite-snow-view.md)       | The mountain as it looks lately: recent satellite images, cloud masked out, rendered over the real terrain from the header's viewpoint                                                            | not estimated | In progress |
+
+Order: 01 is the whole of the first release. Its first steps wait on two answers from Peter: the look (`mockups/look-3/`) and how each refresh's data reaches the Worker (`docs/hub/questions/`). 02 starts with a test on this Mac that needs nothing from 01; putting it on the page waits on 01's refresh job.
+
+Cut first if it has to shrink: Astro pass 2 (numbers baked in at build time) and self-hosted fonts, both already marked optional in 01.
+
+`drafts/` holds working drafts that are not plans (for example a proposed playbook section). They are never ticked or estimated.
+
+## Rules
+
+- **Tick a box only after `npm run verify` passes** with the change in the tree. A tick carries its evidence: `- [x] Task. Proved by src/....test.ts.`
+- **Never weaken a task so it can be ticked.** If a task is wrong, strike it through and say why underneath.
+- **Status is derived:** Not started until the first tick, In progress after, Blocked with the Blocked by line saying what, Done only when every Done when box is ticked.
+- **Append to a plan's Log,** never rewrite earlier lines. Don't tick a box in a plan you did not work on.
+- Deploys and git are Peter's; a session prepares the change and prints the command.
