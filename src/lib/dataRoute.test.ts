@@ -113,6 +113,13 @@ describe("the Worker", () => {
     expect(bucket.asked).toEqual([]);
   });
 
+  it("never serves the pipeline's state, which shares the bucket (plan 06)", async () => {
+    const bucket = fakeBucket({ "state/notes.json": BODY });
+    const { response } = await send("/data/state/notes.json", {}, bucket);
+    expect(response.status).toBe(404);
+    expect(bucket.asked).toEqual([]);
+  });
+
   it("refuses to change data, and names the methods it allows", async () => {
     const { response, bucket } = await send(`/data/${DATA_FILE.DATA}`, {
       method: "PUT",

@@ -31,6 +31,13 @@
   // local copy instead, filled by scripts/fill-local-bucket.mjs.
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "msh-weather-data" }],
 
+  // When the refresh starts (plan 06, ADR-0016): the Worker's scheduled
+  // handler asks GitHub to run .github/workflows/refresh.yml. UTC, so 4:52 AM
+  // and 2:52 PM Pacific standard time, an hour later in summer. Every deploy
+  // replaces the crons with exactly this list. The GitHub token is the secret
+  // GITHUB_DISPATCH_TOKEN (docs/One-time-setup.md), never in this file.
+  "triggers": { "crons": ["52 12,22 * * *"] },
+
   // The built site. Static files are served without running the Worker,
   // except /data/*, which the Worker answers first so a stale copy in the
   // build can never shadow the bucket. climo.json is the one static data

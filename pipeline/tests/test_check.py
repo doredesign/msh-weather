@@ -6,7 +6,7 @@ from typing import cast
 
 import pytest
 
-from pipeline.check import check_folder, find_problems, main
+from pipeline.check import check_folder, check_log_kept, find_problems, main
 from pipeline.json_shape import read_json
 
 REFERENCE = Path(__file__).parents[2] / "reference" / "artifact-2026-12-02"
@@ -95,8 +95,58 @@ def test_a_missing_output_file_fails(tmp_path: Path) -> None:
     assert problems[0].startswith(f"Reading the refresh output in {tmp_path}")
 
 
+def forecast_log(*issued: str) -> Json:
+    """A forecast log holding one entry for each issue date."""
+    return {"about": "test", "forecasts": {day: {} for day in issued}, "obs": {}}
+
+
+def write_log(path: Path, log: Json) -> Path:
+    _ = path.write_text(json.dumps(log), encoding="utf-8")
+    return path
+
+
+def test_a_log_that_gained_an_entry_passes() -> None:
+    before = forecast_log("2026-12-01", "2026-12-02")
+    after = forecast_log("2026-12-01", "2026-12-02", "2026-12-03")
+    assert check_log_kept(before, after) == []
+
+
+def test_a_log_reset_to_empty_fails() -> None:
+    # What update_log in forecast.py does when it cannot read the log: start
+    # over. Uploading that would erase the calibration history in R2.
+    before = forecast_log("2026-12-01", "2026-12-02")
+    problems = check_log_kept(before, forecast_log())
+    assert problems == [
+        "forecast_log.json: 0 issued forecasts, fewer than the 2 downloaded at the start"
+    ]
+
+
+def test_a_log_of_the_wrong_shape_names_what_is_missing() -> None:
+    problems = check_log_kept(forecast_log("2026-12-01"), {"about": "test"})
+    assert problems == ["forecast_log.json: missing forecasts"]
+
+
+def test_main_fails_when_the_downloaded_log_is_missing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    log = write_log(tmp_path / "forecast_log.json", forecast_log("2026-12-03"))
+    missing = tmp_path / "previous.json"
+    assert main([str(tmp_path), "--log", str(log), "--previous-log", str(missing)]) == 1
+    assert f"Reading the forecast logs {missing}" in caplog.text
+
+
+def test_main_refuses_a_shrunken_log(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    previous = write_log(tmp_path / "previous.json", forecast_log("2026-12-01", "2026-12-02"))
+    log = write_log(tmp_path / "forecast_log.json", forecast_log("2026-12-03"))
+    assert main([str(tmp_path), "--log", str(log), "--previous-log", str(previous)]) == 1
+    assert "fewer than the 2 downloaded" in caplog.text
+
+
 def test_main_exits_nonzero_and_zero(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    assert main([str(tmp_path)]) == 1
+    previous = write_log(tmp_path / "previous.json", forecast_log("2026-12-01"))
+    log = write_log(tmp_path / "forecast_log.json", forecast_log("2026-12-01", "2026-12-02"))
+    logs = ["--log", str(log), "--previous-log", str(previous)]
+    assert main([str(tmp_path), *logs]) == 1
     assert "Check failed" in caplog.text
     fresh = reference("data.json")
     today = dt.datetime.now(dt.UTC).date().isoformat()
@@ -105,4 +155,4 @@ def test_main_exits_nonzero_and_zero(tmp_path: Path, caplog: pytest.LogCaptureFi
         series.append([today, 1.0])
     _ = (tmp_path / "data.json").write_text(json.dumps(fresh), encoding="utf-8")
     _ = shutil.copy(REFERENCE / "forecast.json", tmp_path / "forecast.json")
-    assert main([str(tmp_path)]) == 0
+    assert main([str(tmp_path), *logs]) == 0

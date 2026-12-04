@@ -29,9 +29,12 @@ raw.pkl*
 # The refresh workflow's output folder (uploaded to R2, never committed)
 /out/
 
-# Generated each refresh, never committed (state/ is, on purpose)
+# Generated each refresh, never committed
 public/data/data.json
 public/data/forecast.json
+# The pipeline's state lives in the R2 bucket under state/ (ADR-0016); a local
+# copy is only ever a scratch download
+/state/
 
 # Secrets
 .env

@@ -8,7 +8,6 @@ Snow at the Marble Mountain and Lone Butte sno-parks and weather on Mount St. He
 | ------------------------ | ---------------------------------------------------------------------------------------- |
 | `src/`                   | The Astro site (Tailwind), the Worker (`src/worker.ts`) and the project record's command |
 | `pipeline/`              | The Python refresh scripts and their checks (`pipeline/README.md`)                       |
-| `state/`                 | Files the refresh commits back each run                                                  |
 | `docs/`                  | `Architecture.md`, `Data-sources.md`, and the project record in `docs/hub/`              |
 | `plans/`                 | Numbered plans and their table                                                           |
 | `mockups/`               | Plain HTML design rounds; `mockups/look/index.html` lists the look variants              |

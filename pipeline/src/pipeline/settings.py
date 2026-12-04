@@ -30,6 +30,7 @@ FORECAST_FILE = "forecast.json"
 NOTES_FILE = "notes.json"
 FORECASTERS_FILE = "forecasters.json"
 SOURCE_HASHES_FILE = "source_hashes.json"
+FORECAST_LOG_FILE = "forecast_log.json"
 
 # --- Claude API (summaries only; never a number) ----------------------------
 
@@ -248,6 +249,8 @@ class DataField(StrEnum):
     PARKS = "parks"
     DAYS = "days"
     STATIONS = "stations"
+    # forecast_log.json: one entry per issue date, written by forecast.py.
+    FORECASTS = "forecasts"
 
 
 STATION_KEYS = ("jl", "pc", "sw", "sm", "sl", "sc")

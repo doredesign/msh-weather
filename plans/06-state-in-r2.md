@@ -1,9 +1,9 @@
 # 06. The pipeline's state moves from git to the R2 bucket, and Cloudflare starts each refresh
 
-**Status:** Not started
-**Blocked by:** Peter's go ahead on this plan
+**Status:** In progress
+**Blocked by:** Peter's setup steps (`docs/One-time-setup.md` section 6), then one cron run
 **Lands in:** `.github/workflows/refresh.yml`, `src/worker.ts` and `src/lib/` (a cron handler), `wrangler.jsonc`, `pipeline/` (one sanity check), `docs/One-time-setup.md`, `state/` (removed)
-**Last touched:** 2026-12-04, written (session 2026-12-04-03)
+**Last touched:** 2026-12-04, built (session 2026-12-04-04)
 
 ## Problem and approach
 
@@ -30,22 +30,23 @@ Each refresh commits `state/` back to `main`. These four files are the pipeline'
 
 **Must**
 
-- [ ] Write ADR-0016 (or the next free id) recording the three decisions.
-- [ ] Seed the bucket: print the four `npx wrangler r2 object put msh-weather-data/state/<file> --remote` commands for Peter to run, from the files as they are on `main`.
-- [ ] Add a `state` job (environment `r2`, no repository permissions): download `state/*.json` from R2, fail the run if any is missing, and upload them as the `state` artifact.
-- [ ] `notes` and `data` take the `state` artifact instead of the checked-out folder. `data` drops `Commit state` and `contents: write` and keeps `contents: read`. `notes` still uploads its three files for `data`.
-- [ ] `publish` uploads the four state files back to `state/` after `data.json` and `forecast.json`, never with a public cache header.
-- [ ] Sanity check: `msh-check` refuses a forecast log with fewer issued forecasts than the downloaded one. The test comes first and fails on today's code.
-- [ ] Worker test: `/data/state/notes.json` answers 404 without reading the bucket.
-- [ ] The cron handler: a pure function in `src/lib/` builds the dispatch request (`ref: main`, a generic `User-Agent`, `Accept: application/vnd.github+json`), with tests. `src/worker.ts` exports `scheduled`, sends it with the secret, and throws on any answer other than 204, so Workers Logs record the failure. The times go in `wrangler.jsonc` (`"triggers": {"crons": ["52 12,22 * * *"]}`; Cloudflare runs crons in UTC).
-- [ ] Remove `schedule:` from `refresh.yml`.
-- [ ] `docs/One-time-setup.md`: creating the token (this repository only, Actions: write) and `npx wrangler secret put GITHUB_DISPATCH_TOKEN`, both for Peter.
-- [ ] Remove `state/` from the repo (`git rm -r state` in Peter's commit), ignore it locally, and update `pipeline/README.md`: local runs start from a scratch folder, as they already do.
-- [ ] Update `docs/Architecture.md` and the workflow's header comment.
+- [x] Write ADR-0016 (or the next free id) recording the three decisions. Proved by `docs/hub/decisions/ADR-0016-state-in-r2-cloudflare-starts-the-refresh.md` (hub lint passes).
+- [x] Seed the bucket: print the four `npx wrangler r2 object put msh-weather-data/state/<file> --remote` commands for Peter to run, from the files as they are on `main`. In `docs/One-time-setup.md` section 6, as one loop with a check that all four landed.
+- [x] Add a `state` job (environment `r2`, no repository permissions): download `state/*.json` from R2, fail the run if any is missing, and upload them as the `state` artifact. In `refresh.yml`; runs for real only on GitHub (Done when).
+- [x] `notes` and `data` take the `state` artifact instead of the checked-out folder. `data` drops `Commit state` and `contents: write` and keeps `contents: read`. `notes` still uploads its three files for `data`. In `refresh.yml`; `data` hands its state on as `new-state`, and runs only when `state` succeeded.
+- [x] `publish` uploads the four state files back to `state/` after `data.json` and `forecast.json`, never with a public cache header. In `refresh.yml`, with `Cache-Control: private, no-store`.
+- [x] Sanity check: `msh-check` refuses a forecast log with fewer issued forecasts than the downloaded one. The test comes first and fails on today's code. Proved by `pipeline/tests/test_check.py` (failed on import before the change); `--log` and `--previous-log` are required.
+- [x] Worker test: `/data/state/notes.json` answers 404 without reading the bucket. Proved by `src/lib/dataRoute.test.ts`.
+- [x] The cron handler: a pure function in `src/lib/` builds the dispatch request (`ref: main`, a generic `User-Agent`, `Accept: application/vnd.github+json`), with tests. `src/worker.ts` exports `scheduled`, sends it with the secret, and throws on any answer other than ~~204~~ 200, so Workers Logs record the failure. The times go in `wrangler.jsonc` (`"triggers": {"crons": ["52 12,22 * * *"]}`; Cloudflare runs crons in UTC). Proved by `src/lib/refreshDispatch.test.ts`, and by `wrangler dev --test-scheduled`, where the cron threw "the secret GITHUB_DISPATCH_TOKEN is not set" before sending anything.
+  - 204 was wrong: since REST API version 2026-03-10 the endpoint answers 200 with the run it started (GitHub's breaking changes page). The request pins `X-GitHub-Api-Version: 2026-03-10`, and a 204 now throws.
+- [x] Remove `schedule:` from `refresh.yml`.
+- [x] `docs/One-time-setup.md`: creating the token (this repository only, Actions: write) and `npx wrangler secret put GITHUB_DISPATCH_TOKEN`, both for Peter. Section 6, in the order the steps must run.
+- [x] Remove `state/` from the repo (`git rm -r state` in Peter's commit), ignore it locally, and update `pipeline/README.md`: local runs start from a scratch folder, as they already do. `.gitignore` has `/state/`; the `git rm` is in the commit command, after the seed.
+- [x] Update `docs/Architecture.md` and the workflow's header comment. Also the root `README.md` and the `CLAUDE.md` routing table.
 
 **Should**
 
-- [ ] `npm run deploy:check` passes with the cron in `wrangler.jsonc` (a cron change replaces the old crons on every deploy).
+- [x] `npm run deploy:check` passes with the cron in `wrangler.jsonc` (a cron change replaces the old crons on every deploy). Passed 2026-12-04.
 
 ## Done when
 
@@ -61,3 +62,4 @@ Each refresh commits `state/` back to `main`. These four files are the pipeline'
 ## Log
 
 - 2026-12-04: Written after Peter's push was rejected by the refresh's state commit and he asked for the state in a data store. Facts checked at the source: Workers Free allows 5 Cron Triggers per account, 10 ms of CPU each (waiting on fetch does not count), times in UTC; the dispatch endpoint needs Actions: write on a fine-grained token, which can be limited to one repository.
+- 2026-12-04: Built (session 2026-12-04-04), on Peter's "build plan 6". Every Must task done; what is left is Peter's setup (token, secret, seed, commit, deploy) and the Done when run. Found while building: the dispatch endpoint now answers 200, not 204 (struck through above). The dispatch settings sit at the top of `src/lib/refreshDispatch.ts` for now, because `src/lib/settings.ts` and `src/lib/README.md` carry another session's uncommitted work; they move into `settings.ts`, and the README gets its row, once that commit lands. `npm run verify` and `npm run deploy:check` pass.

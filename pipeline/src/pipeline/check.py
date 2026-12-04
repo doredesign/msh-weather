@@ -1,12 +1,17 @@
 """Sanity checks on a refresh's output before it is published (plan 01, step 5).
 
-    msh-check OUT_DIR    reads OUT_DIR/data.json and OUT_DIR/forecast.json
+    msh-check OUT_DIR --log LOG --previous-log PREVIOUS
+        reads OUT_DIR/data.json and OUT_DIR/forecast.json, and compares the
+        forecast log this run wrote (LOG) with the one it downloaded (PREVIOUS)
 
 Fails (exit 1) naming every check that did not pass:
   - every mountain level has at least two models in its chart series
   - forecast.json has the Marble Mountain daily forecast (parks.marble.days)
   - both sno-parks' estimated depth series reach today (Pacific time)
   - data.json has all six SNOTEL stations
+  - the forecast log holds no fewer issued forecasts than the one downloaded
+    from R2 at the start of the run (plan 06). forecast.py starts an empty log
+    when it cannot read one, and uploading that would erase the history.
 """
 
 import argparse
@@ -19,6 +24,7 @@ from pipeline.json_shape import ShapeError, as_list, as_object, as_str, field, r
 from pipeline.settings import (
     DATA_FILE,
     FORECAST_FILE,
+    FORECAST_LOG_FILE,
     MIN_MODELS_PER_LEVEL,
     PACIFIC,
     PARK_KEYS,
@@ -85,6 +91,19 @@ def check_stations(data: object) -> list[str]:
     return [f"{where}: stations are {sorted(stations)}, expected {sorted(STATION_KEYS)}"]
 
 
+def check_log_kept(previous_log: object, log: object) -> list[str]:
+    where = FORECAST_LOG_FILE
+    try:
+        before = as_object(field(as_object(previous_log, where), DataField.FORECASTS, where), where)
+        after = as_object(field(as_object(log, where), DataField.FORECASTS, where), where)
+    except ShapeError as error:
+        return [str(error)]
+    if len(after) >= len(before):
+        return []
+    shrunk = f"{len(after)} issued forecasts, fewer than the {len(before)} downloaded"
+    return [f"{where}: {shrunk} at the start"]
+
+
 def find_problems(data: object, forecast: object, today: dt.date) -> list[str]:
     checks: list[Callable[[], list[str]]] = [
         lambda: check_mountain_levels(forecast),
@@ -110,13 +129,31 @@ def check_folder(folder: Path, today: dt.date) -> list[str]:
     return find_problems(data, forecast, today)
 
 
+def check_log_files(previous_path: Path, path: Path) -> list[str]:
+    try:
+        previous_log = read_json(previous_path)
+        log = read_json(path)
+    except (OSError, ShapeError) as error:
+        return [f"Reading the forecast logs {previous_path} and {path}: {error}"]
+    return check_log_kept(previous_log, log)
+
+
 def main(argv: list[str] | None = None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     parser = argparse.ArgumentParser(prog="msh-check", description=__doc__)
     _ = parser.add_argument("folder", type=Path, help="holds data.json and forecast.json")
+    _ = parser.add_argument(
+        "--log", type=Path, required=True, help="the forecast log this run wrote"
+    )
+    _ = parser.add_argument(
+        "--previous-log", type=Path, required=True, help="the forecast log as downloaded"
+    )
     args = parser.parse_args(argv)
     folder = Path(str(args.folder))  # pyright: ignore[reportAny]
+    log_path = Path(str(args.log))  # pyright: ignore[reportAny]
+    previous_path = Path(str(args.previous_log))  # pyright: ignore[reportAny]
     problems = check_folder(folder, dt.datetime.now(PACIFIC).date())
+    problems.extend(check_log_files(previous_path, log_path))
     for problem in problems:
         log.error("Check failed: %s", problem)
     if problems:
