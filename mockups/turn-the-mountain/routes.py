@@ -9,13 +9,14 @@ its height from the same heightmap the 3D view draws.
 
 Writes routes.json beside this script: the source and the date, and each line as
 [x, z, y] meters in the 3D view's model space (x east and z south of the fitted
-center, y up). Nothing from OpenStreetMap: the Worm Flows route above treeline
-is left out (Q-0008, Peter: no) until Peter's own GPX line.
+center, y up). Nothing from OpenStreetMap (Q-0008): where the Forest Service has
+no line, Peter's own lines (peter-routes.geojson) fill in.
 
 Usage: python3 -I mockups/turn-the-mountain/routes.py
 """
 
 import datetime as dt
+import importlib.util
 import json
 import math
 import sys
@@ -41,7 +42,6 @@ class Layer:
     LOOWIT = "loowit"
     ROADS = "roads"
     TRAILS = "trails"
-    SNOW = "snow"
 
 
 class Field:
@@ -54,9 +54,12 @@ class Field:
     GEOMETRY = "geometry"
     PATHS = "paths"
     ERROR = "error"
+    COORDINATES = "coordinates"
+    PROPERTIES = "properties"
+    TITLE = "title"
 
 
-# number on the map -> (layer, the name a reader knows)
+# number on the map -> (layer, the name a reader knows). Peter's list, 2026-12-04.
 TRAILS = {
     "244": (Layer.CLIMBING_WINTER, "Swift Creek Trail 244 (lower Worm Flows)"),
     "216A": (Layer.CLIMBING_SUMMER, "Ptarmigan Trail 216A (Monitor Ridge)"),
@@ -65,45 +68,35 @@ TRAILS = {
     "234": (Layer.TRAILS, "Ape Canyon Trail 234"),
     "216B": (Layer.TRAILS, "June Lake Trail 216B"),
     "238A": (Layer.TRAILS, "Butte Camp Trail 238A"),
-    "238": (Layer.TRAILS, "Toutle Trail 238"),
+    "238": (Layer.TRAILS, "Toutle Trail 238, Red Rock Pass to Butte Camp"),
     "240": (Layer.TRAILS, "Sheep Canyon Trail 240"),
-    "216D": (Layer.TRAILS, "Plains of Abraham Trail 216D"),
     "237": (Layer.TRAILS, "Blue Lake Trail 237"),
-    "231": (Layer.TRAILS, "Kalama Trail 231"),
-    "225": (Layer.TRAILS, "Smith Creek Trail 225"),
-    "207": (Layer.TRAILS, "Truman Trail 207"),
-    "221": (Layer.TRAILS, "Castle Lake Trail 221"),
-    "226": (Layer.TRAILS, "Old 8123 Road Trail 226"),
-    "216C": (Layer.TRAILS, "Pine Creek Trail 216C"),
-    "216G": (Layer.TRAILS, "Castle Ridge Trail 216G"),
-    "216E": (Layer.TRAILS, "Windy Trail 216E"),
-    "184": (Layer.TRAILS, "Lava Canyon Trail 184"),
-    "231D": (Layer.TRAILS, "Goat Marsh Trail 231D"),
-    # Winter: ski trails by Marble Mountain Sno-Park and the groomed snowmobile
-    # routes. Swift Creek's own ski line (SNO-244) is left out: it lies on the
-    # climbing route, Trail 244.
-    "SNO-244A": (Layer.SNOW, "Rock Pit ski trail"),
-    "SNO-244B": (Layer.SNOW, "Fir ski trail"),
-    "SNO-244C": (Layer.SNOW, "Silver ski trail"),
-    "SNO-244D": (Layer.SNOW, "Pika ski trail"),
-    "SNO-216B": (Layer.SNOW, "June Lake ski trail"),
-    "SNO-236": (Layer.SNOW, "Sasquatch ski loops"),
-    "SNO-236A": (Layer.SNOW, "Sasquatch middle leg"),
-    "SNO-236B": (Layer.SNOW, "Sasquatch connection"),
-    "SNO-R8300": (Layer.SNOW, "Road 83, groomed for snowmobiles"),
-    "SNO-R8100": (Layer.SNOW, "Road 81, groomed for snowmobiles"),
-    "SNO-243": (Layer.SNOW, "West Fork snowmobile route"),
-    "SNO-231": (Layer.SNOW, "Kalama winter route"),
 }
 ROADS = {
     "8300000": (Layer.ROADS, "Forest Road 83"),
     "8100830": (Layer.ROADS, "Forest Road 830 (to Climbers Bivouac)"),
     "8123000": (Layer.ROADS, "Forest Road 8123"),
 }
+# Peter's own lines (GeoJSON, longitude and latitude), drawn by him where the
+# Forest Service has none: title in his file -> (key, layer, the name a reader knows).
+PETER_FILE = "peter-routes.geojson"
+PETER_LINES = {
+    "Worm Flows Winter Climbing Route": ("worm-flows", Layer.CLIMBING_WINTER, "Worm Flows winter climbing route"),
+    "West Fork Snowmobile trail": ("west-fork", Layer.TRAILS, "West Fork snowmobile trail"),
+}
+CLIMBING_LAYERS = (Layer.CLIMBING_WINTER, Layer.CLIMBING_SUMMER)
+
+# Only the Toutle Trail's stretch from the Red Rock Pass trailhead to the foot
+# of the Butte Camp Trail, so Butte Camp reaches its trailhead. The trailhead is
+# the Forest Service's "RED ROCK PASS TH" (EDW_InfraRecreationSites_01), UTM 10N.
+TOUTLE = "238"
+BUTTE_CAMP = "238A"
+RED_ROCK_PASS_TH = (559178.0, 5110314.0)
 
 SIMPLIFY_M = 12.0  # Douglas-Peucker tolerance
 DENSIFY_M = 30.0  # the heightmap's cell, so a line never cuts through a ridge between points
-MIN_PIECE_M = 60.0  # pieces shorter than this, left by the circle's cut, are dropped
+MIN_PIECE_M = 60.0
+NEAR_M = 150.0  # how close a line must pass to a trailhead or a junction  # pieces shorter than this, left by the circle's cut, are dropped
 DECIMETERS_PER_METER = 10
 FETCH_TIMEOUT_S = 60
 
@@ -190,6 +183,54 @@ def length(points: np.ndarray) -> float:
     return float(np.sum(np.hypot(*np.diff(points, axis=0).T)))
 
 
+def load_terrain_script():
+    """scripts/msh-terrain.py, for its UTM conversion (its name has a hyphen, so no plain import)."""
+    path = HERE.parent.parent / "scripts" / "msh-terrain.py"
+    spec = importlib.util.spec_from_file_location("msh_terrain", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def peter_paths() -> dict[str, list[np.ndarray]]:
+    """Peter's lines in UTM 10N, by key."""
+    to_utm = load_terrain_script().to_utm
+    collection = json.loads((HERE / PETER_FILE).read_text())
+    found: dict[str, list[np.ndarray]] = {}
+    for feature in collection[Field.FEATURES]:
+        title = feature[Field.PROPERTIES][Field.TITLE]
+        if title not in PETER_LINES:
+            raise RuntimeError(f"{PETER_FILE}: no layer for the line titled {title!r}")
+        key = PETER_LINES[title][0]
+        points = [to_utm(lat, lon) for lon, lat, *_ in feature[Field.GEOMETRY][Field.COORDINATES]]
+        found.setdefault(key, []).append(np.array(points))
+    return found
+
+
+def nearest(points: np.ndarray, target: tuple[float, float]) -> tuple[int, float]:
+    gaps = np.hypot(points[:, 0] - target[0], points[:, 1] - target[1])
+    i = int(np.argmin(gaps))
+    return i, float(gaps[i])
+
+
+def red_rock_pass_stretch(toutle_paths: list[np.ndarray], butte_camp_paths: list[np.ndarray]) -> np.ndarray:
+    """The Toutle Trail between the Red Rock Pass trailhead and the Butte Camp Trail's nearer end."""
+    ends = [path[k] for path in butte_camp_paths for k in (0, -1)]
+    butte_foot = min(ends, key=lambda e: math.hypot(e[0] - RED_ROCK_PASS_TH[0], e[1] - RED_ROCK_PASS_TH[1]))
+    for path in toutle_paths:
+        i, gap_th = nearest(path, RED_ROCK_PASS_TH)
+        j, gap_foot = nearest(path, (butte_foot[0], butte_foot[1]))
+        if gap_th < NEAR_M and gap_foot < NEAR_M:
+            return path[min(i, j) : max(i, j) + 1]
+    raise RuntimeError(f"Toutle Trail {TOUTLE}: no line passes within {NEAR_M} m of both Red Rock Pass and Butte Camp")
+
+
+def to_the_top(line: list[list[int]]) -> list[list[int]]:
+    """A climbing route ends at its highest point: past it, the line runs down into the crater."""
+    top = max(range(len(line)), key=lambda k: line[k][2])
+    return line[: top + 1] if top >= len(line) // 2 else line[top:]
+
+
 class Heights:
     """Bilinear heights from heightmap.u16, in model space, as the 3D view samples them."""
 
@@ -227,24 +268,34 @@ def main() -> None:
     log("querying the Forest Service roads")
     roads = query(ROADS_URL, in_list(Field.ROAD_ID, ROADS), f"{Field.ROAD_ID},{Field.ROAD_NAME}", envelope)
 
-    by_number: dict[str, list[list[list[float]]]] = {}
+    paths_by_number: dict[str, list[np.ndarray]] = {}
     for features, key in ((trails, Field.TRAIL_NO), (roads, Field.ROAD_ID)):
         for feature in features:
             number = feature[Field.ATTRIBUTES][key]
             for path in feature[Field.GEOMETRY][Field.PATHS]:
-                points = np.array(path, dtype=np.float64)[:, :2]
-                model = np.column_stack([points[:, 0] - cx, cy - points[:, 1]])  # x east, z south
-                # Clip in east-north space: z is south, but the circle does not care.
-                for piece in clip_to_circle(model, radius):
-                    piece = densify(simplify(piece, SIMPLIFY_M), DENSIFY_M)
-                    if length(piece) < MIN_PIECE_M:
-                        continue
-                    y = heights.at(piece[:, 0], piece[:, 1])
-                    by_number.setdefault(number, []).append(
-                        [[round(float(px)), round(float(pz)), round(float(py))] for (px, pz), py in zip(piece, y)]
-                    )
+                paths_by_number.setdefault(number, []).append(np.array(path, dtype=np.float64)[:, :2])
+    paths_by_number.update(peter_paths())
+    if TOUTLE in paths_by_number:
+        paths_by_number[TOUTLE] = [red_rock_pass_stretch(paths_by_number[TOUTLE], paths_by_number[BUTTE_CAMP])]
 
-    wanted = {**TRAILS, **ROADS}
+    peter = {key: (layer, name) for key, layer, name in PETER_LINES.values()}
+    layer_of = {number: layer for number, (layer, _) in {**TRAILS, **ROADS, **peter}.items()}
+    by_number: dict[str, list[list[list[float]]]] = {}
+    for number, paths in paths_by_number.items():
+        for points in paths:
+            model = np.column_stack([points[:, 0] - cx, cy - points[:, 1]])  # x east, z south
+            # Clip in east-north space: z is south, but the circle does not care.
+            for piece in clip_to_circle(model, radius):
+                piece = densify(simplify(piece, SIMPLIFY_M), DENSIFY_M)
+                if length(piece) < MIN_PIECE_M:
+                    continue
+                y = heights.at(piece[:, 0], piece[:, 1])
+                line = [[round(float(px)), round(float(pz)), round(float(py))] for (px, pz), py in zip(piece, y)]
+                if layer_of[number] in CLIMBING_LAYERS:
+                    line = to_the_top(line)
+                by_number.setdefault(number, []).append(line)
+
+    wanted = {**TRAILS, **ROADS, **peter}
     missing = [n for n in wanted if n not in by_number]
     if missing:
         raise RuntimeError(f"not found inside the circle: {missing}")

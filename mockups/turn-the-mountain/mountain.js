@@ -89,16 +89,14 @@ export function compassWord(bearingDeg) {
 }
 
 // The routes (routes.json, from the Forest Service): lines on the ground, the
-// same width on screen at any zoom, with a dark outline so they read on snow and
-// on forest, hidden where a ridge is in front of them.
-export const LAYER = { CLIMBING: "climbing", LOOWIT: "loowit", ROADS: "roads", TRAILS: "trails", SNOW: "snow" };
+// same width on screen at any zoom, hidden where a ridge is in front of them.
+export const LAYER = { CLIMBING: "climbing", LOOWIT: "loowit", ROADS: "roads", TRAILS: "trails" };
 const ROUTE_GROUP = {
   CLIMBING_WINTER: "climbing-winter",
   CLIMBING_SUMMER: "climbing-summer",
   LOOWIT: "loowit",
   ROADS: "roads",
   TRAILS: "trails",
-  SNOW: "snow",
 };
 const ROUTE_STYLE = {
   [ROUTE_GROUP.CLIMBING_WINTER]: { color: "#ff3860", widthPx: 3.5 },
@@ -106,11 +104,8 @@ const ROUTE_STYLE = {
   [ROUTE_GROUP.LOOWIT]: { color: "#22d3ee", widthPx: 3 },
   [ROUTE_GROUP.ROADS]: { color: "#e8a400", widthPx: 3 },
   [ROUTE_GROUP.TRAILS]: { color: "#c9a0dc", widthPx: 2.5 },
-  [ROUTE_GROUP.SNOW]: { color: "#ffffff", widthPx: 2.5 },
 };
-const ROUTE_OUTLINE = { color: "#0d1b2a", extraPx: 2.5, opacity: 0.85 };
 const ROUTE_LIFT_M = 10; // above the ground, so the line is not lost in it
-const OUTLINE_ORDER = 1;
 const LINE_ORDER = 2;
 
 // Both climbing routes show all year (Peter, 2026-12-04): there are few lines.
@@ -272,7 +267,7 @@ function routeMaterial(color, widthPx, opacity) {
   });
 }
 
-// Each route group as two meshes: the dark outline, then the color on top.
+// Each route group as one mesh: the color alone (Peter, 2026-12-04: no outline).
 function routeMeshes(routes) {
   const byGroup = new Map();
   for (const route of routes.routes) {
@@ -283,17 +278,10 @@ function routeMeshes(routes) {
   for (const [group, lines] of byGroup) {
     const style = ROUTE_STYLE[group];
     if (!style) throw new Error(`${FILES.ROUTES}: no style for the layer ${group}`);
-    const geometry = ribbonGeometry(lines);
-    const outline = new THREE.Mesh(
-      geometry,
-      routeMaterial(ROUTE_OUTLINE.color, style.widthPx + 2 * ROUTE_OUTLINE.extraPx, ROUTE_OUTLINE.opacity),
-    );
-    const line = new THREE.Mesh(geometry, routeMaterial(style.color, style.widthPx, 1));
-    outline.renderOrder = OUTLINE_ORDER;
+    const line = new THREE.Mesh(ribbonGeometry(lines), routeMaterial(style.color, style.widthPx, 1));
     line.renderOrder = LINE_ORDER;
-    outline.frustumCulled = false;
     line.frustumCulled = false;
-    meshes.set(group, [outline, line]);
+    meshes.set(group, [line]);
   }
   return meshes;
 }
@@ -477,10 +465,9 @@ export async function mountMountain({
   scene.add(new THREE.Mesh(groundMesh(ground), material));
   const routeParts = routes ? routeMeshes(routes) : new Map();
   const routeMaterials = [...routeParts.values()].flat().map((mesh) => mesh.material);
-  for (const [outline, line] of routeParts.values()) {
-    outline.visible = false;
+  for (const [line] of routeParts.values()) {
     line.visible = false;
-    scene.add(outline, line);
+    scene.add(line);
   }
   const shownLayers = new Set();
   function showRoutes() {

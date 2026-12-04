@@ -84,19 +84,18 @@ const ICON = {
 // The routes switch's layers (plan 03, decision 6), drawn from the Forest
 // Service lines in routes.json (routes.py). The keys match LAYER in mountain.js.
 const routes = JSON.parse(readFileSync(join(here, "routes.json"), "utf8"));
-const LAYER = { CLIMBING: "climbing", LOOWIT: "loowit", ROADS: "roads", TRAILS: "trails", SNOW: "snow" };
+const LAYER = { CLIMBING: "climbing", LOOWIT: "loowit", ROADS: "roads", TRAILS: "trails" };
 const SEASON = { WINTER: "winter", CLIMBING: "climbing" };
 const LAYERS = [
   [
     LAYER.CLIMBING,
     "Climbing routes",
-    "Monitor Ridge, and the Worm Flows up Swift Creek Trail (above treeline not drawn yet)",
+    "Monitor Ridge, and the Worm Flows from Marble Mountain",
     "bg-rose",
   ],
   [LAYER.LOOWIT, "Loowit Trail", "Round the mountain", "bg-cyan"],
-  [LAYER.SNOW, "Ski and snowmobile trails", "Marble Mountain's ski loops, Sasquatch, June Lake, and the groomed snowmobile routes", "bg-white"],
   [LAYER.ROADS, "Roads", "Forest roads 83, 830 and 8123", "bg-sun"],
-  [LAYER.TRAILS, "Other trails", "Ape Canyon, Blue Lake, Butte Camp, Castle Lake, June Lake, Kalama, Plains of Abraham, Sheep Canyon, Smith Creek, Toutle, Truman and others", "bg-precip-mix"],
+  [LAYER.TRAILS, "Other trails", "Ape Canyon, Blue Lake, Butte Camp from Red Rock Pass, June Lake, Sheep Canyon, and the West Fork snowmobile trail", "bg-precip-mix"],
 ];
 const routesPanel = (place) => `<div data-part="routes" hidden class="absolute z-20 w-72 rounded-xl bg-sheet p-4 text-ink shadow-lg ring-1 ring-line ${place}">
             <p class="font-display text-sm font-bold">Show on the mountain</p>
@@ -104,7 +103,7 @@ const routesPanel = (place) => `<div data-part="routes" hidden class="absolute z
               ${LAYERS.map(
                 ([layer, name, note, swatch]) => `<li><label class="flex cursor-pointer items-start gap-3 rounded-lg px-1 py-1.5 hover:bg-ice">
                 <input type="checkbox" data-layer="${layer}" class="mt-1 size-4 shrink-0 accent-cyan-dim" />
-                <span class="mt-1.5 h-1.5 w-6 shrink-0 rounded-full ring-2 ring-ink/70 ${swatch}"></span>
+                <span class="mt-1.5 h-1.5 w-6 shrink-0 rounded-full ${swatch}"></span>
                 <span><span class="block text-sm font-medium">${name}</span><span class="block text-xs text-mute">${note}</span></span>
               </label></li>`,
               ).join("\n              ")}
