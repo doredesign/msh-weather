@@ -16,13 +16,22 @@ import {
   SATELLITE_CREDIT,
   SATELLITE_FIELD,
   SATELLITE_IMAGE_FILE,
+  SATELLITE_MAP_FILE,
   SATELLITE_SHARE,
+  type SatelliteMapFile,
   STALE_AFTER_HOURS,
 } from "./settings";
 
 export interface SatellitePass {
   date: string;
   share: number;
+}
+
+// One width of the top-down photo the 3D view lays on the terrain (plan 03).
+export interface SatelliteMap {
+  image: SatelliteMapFile;
+  width: number;
+  height: number;
 }
 
 export interface SatelliteSummary {
@@ -32,6 +41,7 @@ export interface SatelliteSummary {
   daysBack: number;
   passes: SatellitePass[];
   neverClearShare: number;
+  maps: SatelliteMap[];
 }
 
 const FILE = "satellite.json";
@@ -74,6 +84,32 @@ function toPass(raw: unknown): SatellitePass {
   return { date, share: shareField(record, SATELLITE_FIELD.SHARE) };
 }
 
+const MAP_FILES: readonly string[] = Object.values(SATELLITE_MAP_FILE);
+
+function isMapFile(name: string): name is SatelliteMapFile {
+  return MAP_FILES.includes(name);
+}
+
+function toMap(raw: unknown): SatelliteMap {
+  const record = objectOf(raw, "a map");
+  const image = textField(record, SATELLITE_FIELD.IMAGE);
+  if (!isMapFile(image)) fail(`expected a map image the Worker serves, got ${image}`);
+  return {
+    image,
+    width: numberField(record, SATELLITE_FIELD.WIDTH),
+    height: numberField(record, SATELLITE_FIELD.HEIGHT),
+  };
+}
+
+// A view published before plan 03 has no top-down photos, and the bucket keeps
+// it until the next refresh replaces it: it reads as none, and the still shows.
+function toMaps(raw: unknown): SatelliteMap[] {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw))
+    fail(`expected ${SATELLITE_FIELD.MAPS} to be a list, got ${JSON.stringify(raw)}`);
+  return raw.map(toMap);
+}
+
 // Checks satellite.json against the pipeline's shape before the page uses it.
 export function toSatelliteSummary(raw: unknown): SatelliteSummary {
   const record = objectOf(raw, "the file");
@@ -90,6 +126,7 @@ export function toSatelliteSummary(raw: unknown): SatelliteSummary {
     daysBack: numberField(record, SATELLITE_FIELD.DAYS_BACK),
     passes: passes.map(toPass),
     neverClearShare: shareField(record, SATELLITE_FIELD.NEVER_CLEAR_SHARE),
+    maps: toMaps(record[SATELLITE_FIELD.MAPS]),
   };
 }
 

@@ -3,8 +3,9 @@
 // refreshes. Always local: it passes --local, so it can never write to the
 // real bucket. Reads the old page's saved data by default, or a folder given
 // as the first argument (for example a refresh run's output). The satellite
-// view's two files come from that folder when it has them, otherwise from the
-// browser tests' sample (e2e/fixtures/, a real run from 2026-12-04).
+// view's files (the still, the two top-down photos and their JSON) come from
+// that folder when it has all of them, otherwise from the browser tests'
+// sample (e2e/fixtures/, from a real run on 2026-12-04).
 // Usage: node scripts/fill-local-bucket.mjs [folder]
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -18,8 +19,11 @@ const FILES = [
   { file: "data.json", type: JSON_TYPE },
   { file: "forecast.json", type: JSON_TYPE },
 ];
+const WEBP_TYPE = "image/webp";
 const SATELLITE_FILES = [
-  { file: "satellite.webp", type: "image/webp" },
+  { file: "satellite.webp", type: WEBP_TYPE },
+  { file: "satellite-map-1920.webp", type: WEBP_TYPE },
+  { file: "satellite-map-960.webp", type: WEBP_TYPE },
   { file: "satellite.json", type: JSON_TYPE },
 ];
 const SATELLITE_SAMPLE = join(root, "e2e", "fixtures");

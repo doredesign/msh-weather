@@ -15,7 +15,13 @@ from typing import cast
 import numpy as np
 from numpy.typing import NDArray
 
-from pipeline.satellite_settings import EARTH_RADIUS_M, METERS_PER_DEGREE, REFRACTION, Scene
+from pipeline.satellite_settings import (
+    EARTH_RADIUS_M,
+    METERS_PER_DEGREE,
+    REFRACTION,
+    LatLon,
+    Scene,
+)
 
 type Floats = NDArray[np.float64]
 type Indexes = NDArray[np.int32]
@@ -71,31 +77,40 @@ def scale_px_per_deg(scene: Scene) -> float:
     return scene.width_px / (2 * scene.half_width_deg)
 
 
-def ray_geometry(scene: Scene) -> tuple[Floats, Floats]:
-    """Each column's azimuth (radians) and the distances each ray is sampled at."""
+def from_viewpoint(scene: Scene, place: LatLon) -> tuple[float, float]:
+    """Meters east and north of the viewpoint, flat over the view's few kilometers."""
     cos_lat = math.cos(math.radians(scene.viewpoint.lat))
-    east = (scene.summit.lon - scene.viewpoint.lon) * METERS_PER_DEGREE * cos_lat
-    north = (scene.summit.lat - scene.viewpoint.lat) * METERS_PER_DEGREE
-    summit_az = math.degrees(math.atan2(east, north))
-    to_summit = math.hypot(east, north)
+    east = (place.lon - scene.viewpoint.lon) * METERS_PER_DEGREE * cos_lat
+    north = (place.lat - scene.viewpoint.lat) * METERS_PER_DEGREE
+    return east, north
+
+
+def ray_geometry(scene: Scene) -> tuple[Floats, Floats]:
+    """Each column's azimuth (radians) and the distances each ray is sampled at.
+
+    The view is aimed at the summit; the rays reach across the kept circle,
+    which is centered on scene.center.
+    """
+    summit_az = math.degrees(math.atan2(*from_viewpoint(scene, scene.summit)))
+    to_center = math.hypot(*from_viewpoint(scene, scene.center))
     offsets = (np.arange(scene.width_px) + 0.5) / scale_px_per_deg(scene)
     azimuths = np.radians(summit_az - scene.half_width_deg + offsets)
     distances = np.arange(
-        to_summit - scene.radius_m, to_summit + scene.radius_m, scene.step_m, dtype=np.float64
+        to_center - scene.radius_m, to_center + scene.radius_m, scene.step_m, dtype=np.float64
     )
     return azimuths, distances
 
 
 def ray_points(scene: Scene, azimuths: Floats, distance: float) -> tuple[Floats, Floats, Mask]:
-    """Every ray's point at this distance: longitude, latitude, and whether it is in range."""
+    """Every ray's point at this distance: longitude, latitude, and whether it is kept."""
     cos_lat = math.cos(math.radians(scene.viewpoint.lat))
     lat = scene.viewpoint.lat + distance * np.cos(azimuths) / METERS_PER_DEGREE
     lon = scene.viewpoint.lon + distance * np.sin(azimuths) / (METERS_PER_DEGREE * cos_lat)
-    from_summit = np.hypot(
-        (lon - scene.summit.lon) * METERS_PER_DEGREE * cos_lat,
-        (lat - scene.summit.lat) * METERS_PER_DEGREE,
+    from_center = np.hypot(
+        (lon - scene.center.lon) * METERS_PER_DEGREE * cos_lat,
+        (lat - scene.center.lat) * METERS_PER_DEGREE,
     )
-    return lon, lat, from_summit <= scene.radius_m
+    return lon, lat, from_center <= scene.radius_m
 
 
 def grid_cells(terrain: Terrain, lon: Floats, lat: Floats) -> tuple[Indexes, Indexes, Mask]:

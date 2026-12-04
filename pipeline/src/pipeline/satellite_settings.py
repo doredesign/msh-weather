@@ -62,14 +62,26 @@ class LatLon:
     lon: float
 
 
+# The mountain's own center (plan 03), found from its shape rather than picked:
+# circles fitted by least squares to the cone's contours from 1,500 to 2,250 m,
+# with the open north side of the crater and the lava flows dropped, and the
+# median of their centers taken. Worked out once by scripts/msh-terrain.py
+# (its "fitted_center" in public/terrain/terrain.json), which fails loudly if
+# a new fit lands more than 2 m from this. 753 m northeast of the
+# summit point below. The grid, the still's kept ground and the 3D view all
+# center on it.
+MOUNTAIN_CENTER = LatLon(46.196817, -122.188954)
+
+
 @dataclass(frozen=True)
 class Scene:
     """Where the view is from and what it frames, in degrees and meters."""
 
-    summit: LatLon
+    summit: LatLon  # the view's azimuth is aimed here
+    center: LatLon  # the middle of the ground the view keeps
     viewpoint: LatLon
     eye_m: float  # the eye's height above sea level
-    radius_m: float  # ground farther than this from the summit is left out
+    radius_m: float  # ground farther than this from the center is left out
     half_width_deg: float  # half the view's width, either side of the summit
     width_px: int
     sky_rows: int  # empty rows above the summit; the page puts its own gap above the image
@@ -78,6 +90,7 @@ class Scene:
 
 MSH_SCENE = Scene(
     summit=LatLon(46.1912, -122.1944),
+    center=MOUNTAIN_CENTER,
     viewpoint=LatLon(46.000, -122.1218),
     eye_m=1000.0,
     radius_m=9000.0,
@@ -88,7 +101,7 @@ MSH_SCENE = Scene(
 )
 
 GRID_CELL_M = 10.0  # Sentinel-2's color bands are 10 m
-GRID_HALF_M = 9600.0  # the grid runs this far each way from the summit
+GRID_HALF_M = 9600.0  # the grid runs this far each way from MOUNTAIN_CENTER
 EARTH_RADIUS_M = 6_371_000.0
 REFRACTION = 0.87  # standard atmospheric refraction, as in msh-skyline.py
 METERS_PER_DEGREE = 111_320.0
@@ -129,6 +142,23 @@ MIN_SEEN_CLEAR_SHARE = 0.5
 
 SATELLITE_IMAGE_FILE = "satellite.webp"
 SATELLITE_FILE = "satellite.json"
+
+
+@dataclass(frozen=True)
+class MapImage:
+    """One width of the top-down photo for the 3D view (plan 03)."""
+
+    file: str
+    cells_per_px: int  # grid cells averaged into each pixel, across and down
+
+
+# The top-down photo: the composite's colors on the grid, cut to MSH_SCENE.radius_m
+# around MOUNTAIN_CENTER and clear outside it. The grid's own size (never
+# enlarged), and half that for phones. The page names them in src/lib/settings.ts.
+SATELLITE_MAP_IMAGES = (
+    MapImage(file="satellite-map-1920.webp", cells_per_px=1),
+    MapImage(file="satellite-map-960.webp", cells_per_px=2),
+)
 WEBP_QUALITY = 85
 SHARE_DECIMALS = 3
 
@@ -143,3 +173,4 @@ class SatelliteField(StrEnum):
     DATE = "date"
     SHARE = "share"
     NEVER_CLEAR_SHARE = "never_clear_share"
+    MAPS = "maps"  # each top-down photo: its IMAGE, WIDTH and HEIGHT

@@ -8,7 +8,7 @@ import {
   type SatelliteSummary,
   toSatelliteSummary,
 } from "./satelliteView";
-import { SATELLITE_FIELD, SATELLITE_IMAGE_FILE } from "./settings";
+import { SATELLITE_FIELD, SATELLITE_IMAGE_FILE, SATELLITE_MAP_FILE } from "./settings";
 
 // satellite.json as the pipeline wrote it on 2026-12-04.
 const LIVE_FILE = {
@@ -25,6 +25,10 @@ const LIVE_FILE = {
   ],
   never_clear_share: 0.011,
 };
+// The same with the top-down photos plan 03 adds.
+const LARGE_MAP = { image: SATELLITE_MAP_FILE.LARGE, width: 1920, height: 1920 };
+const MAPS = [LARGE_MAP, { image: SATELLITE_MAP_FILE.SMALL, width: 960, height: 960 }];
+const FILE_WITH_MAPS = { ...LIVE_FILE, maps: MAPS };
 
 function summary(passes: SatellitePass[], neverClearShare = 0): SatelliteSummary {
   return {
@@ -34,6 +38,7 @@ function summary(passes: SatellitePass[], neverClearShare = 0): SatelliteSummary
     daysBack: 30,
     passes,
     neverClearShare,
+    maps: [],
   };
 }
 
@@ -62,6 +67,28 @@ describe("reading satellite.json", () => {
     expect(() =>
       toSatelliteSummary({ ...LIVE_FILE, passes: [{ date: "soon", share: 0.5 }] }),
     ).toThrow('"soon" is not YYYY-MM-DD');
+  });
+
+  it("reads the top-down photos' names and sizes", () => {
+    expect(toSatelliteSummary(FILE_WITH_MAPS).maps).toEqual(MAPS);
+  });
+
+  // The bucket keeps a view published before plan 03 until the next refresh
+  // replaces it; the still must keep showing, with no photos for the 3D view.
+  it("reads a file from before the top-down photos as having none", () => {
+    expect(toSatelliteSummary(LIVE_FILE).maps).toEqual([]);
+  });
+
+  it("refuses a top-down photo the Worker does not serve, or one with no size", () => {
+    expect(() =>
+      toSatelliteSummary({ ...LIVE_FILE, maps: [{ ...LARGE_MAP, image: "other.webp" }] }),
+    ).toThrow("expected a map image the Worker serves, got other.webp");
+    expect(() =>
+      toSatelliteSummary({ ...LIVE_FILE, maps: [{ image: SATELLITE_MAP_FILE.SMALL }] }),
+    ).toThrow("expected width to be a number");
+    expect(() => toSatelliteSummary({ ...LIVE_FILE, maps: {} })).toThrow(
+      "expected maps to be a list",
+    );
   });
 
   it("refuses a missing number and something that is not an object", () => {

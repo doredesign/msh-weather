@@ -22,5 +22,17 @@
       "share": 0.044
     }
   ],
-  "never_clear_share": 0.011
+  "never_clear_share": 0.011,
+  "maps": [
+    {
+      "image": "satellite-map-1920.webp",
+      "width": 480,
+      "height": 480
+    },
+    {
+      "image": "satellite-map-960.webp",
+      "width": 240,
+      "height": 240
+    }
+  ]
 }

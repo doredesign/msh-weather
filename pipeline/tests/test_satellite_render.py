@@ -1,4 +1,5 @@
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
@@ -19,6 +20,7 @@ from pipeline.satellite_settings import METERS_PER_DEGREE, LatLon, Scene
 SUMMIT = LatLon(46.0, -122.0)
 SCENE = Scene(
     summit=SUMMIT,
+    center=SUMMIT,
     viewpoint=LatLon(46.0 - 11_000 / METERS_PER_DEGREE, -122.0),
     eye_m=1000.0,
     radius_m=1000.0,
@@ -115,3 +117,37 @@ def test_seen_values_has_one_entry_per_ground_pixel() -> None:
 
 def test_grid_frame_bounds() -> None:
     assert FRAME.bounds() == (-1200.0, -1200.0, 1200.0, 1200.0)
+
+
+# The kept ground's middle 400 m east of the summit, as the mountain's center
+# sits off the summit point (plan 03).
+CENTER_EAST_M = 400.0
+OFF_CENTER = replace(
+    SCENE, center=LatLon(SUMMIT.lat, SUMMIT.lon + CENTER_EAST_M / (METERS_PER_DEGREE * COS_LAT))
+)
+
+
+def kept_cells_from(view: ViewMap, east_m: float) -> NDArray[np.float64]:
+    """How far each ground pixel's grid cell lies from a point east_m east of the summit."""
+    x, y = grid_xy()
+    rows, cols = view.grid_row[view.hit], view.grid_col[view.hit]
+    return np.hypot(x[rows, cols] - east_m, y[rows, cols])
+
+
+def test_the_kept_ground_is_measured_from_the_center_not_the_summit() -> None:
+    terrain = Terrain(elevation=cone(), frame=FRAME, to_grid=to_grid)
+    view = render_view(OFF_CENTER, terrain)
+    from_center = kept_cells_from(view, CENTER_EAST_M)
+    from_summit = kept_cells_from(view, 0.0)
+    assert from_center.max() <= OFF_CENTER.radius_m + FRAME.cell_m
+    assert from_summit.max() > OFF_CENTER.radius_m + FRAME.cell_m
+
+
+def test_the_view_stays_aimed_at_the_summit_when_the_center_moves() -> None:
+    terrain = Terrain(elevation=cone(), frame=FRAME, to_grid=to_grid)
+    view = render_view(OFF_CENTER, terrain)
+    middle = OFF_CENTER.width_px // 2
+    top = int(np.argmax(view.hit[:, middle]))
+    summit_cell = FRAME.size // 2
+    assert abs(int(view.grid_row[:, middle].take(top)) - summit_cell) <= 1
+    assert abs(int(view.grid_col[:, middle].take(top)) - summit_cell) <= 1

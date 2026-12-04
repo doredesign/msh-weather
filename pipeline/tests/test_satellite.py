@@ -1,5 +1,6 @@
 import datetime as dt
 import math
+import urllib.parse
 from collections.abc import Callable
 from pathlib import Path
 from typing import cast
@@ -9,15 +10,17 @@ import pytest
 from numpy.typing import NDArray
 
 from pipeline.json_shape import as_list, as_object, read_json
-from pipeline.satellite import Sources, grid_frame, main, run
+from pipeline.satellite import Sources, grid_frame, main, make_view, run
 from pipeline.satellite_files import Sampling
 from pipeline.satellite_render import Floats, GridFrame
 from pipeline.satellite_search import parse_passes
 from pipeline.satellite_settings import (
     METERS_PER_DEGREE,
+    MOUNTAIN_CENTER,
     MSH_SCENE,
     SATELLITE_FILE,
     SATELLITE_IMAGE_FILE,
+    SATELLITE_MAP_IMAGES,
     STAC_SEARCH_URL,
     Asset,
     SceneClass,
@@ -103,6 +106,19 @@ def test_the_view_and_its_age_shares_are_written(tmp_path: Path) -> None:
     assert (tmp_path / SATELLITE_IMAGE_FILE).read_bytes()[8:12] == b"WEBP"
 
 
+def test_the_top_down_photos_are_written_and_listed(tmp_path: Path) -> None:
+    # Plan 03: the 3D view lays the composite on the terrain, at the grid's
+    # own width and at half of it for phones.
+    assert run(tmp_path, sources(), NOW) == 0
+    summary = as_object(read_json(tmp_path / SATELLITE_FILE), SATELLITE_FILE)
+    maps = [as_object(entry, "map") for entry in as_list(summary["maps"], "maps")]
+    assert [entry["image"] for entry in maps] == [image.file for image in SATELLITE_MAP_IMAGES]
+    assert [entry["width"] for entry in maps] == [1920, 960]
+    assert [entry["height"] for entry in maps] == [1920, 960]
+    kinds = [(tmp_path / image.file).read_bytes()[8:12] for image in SATELLITE_MAP_IMAGES]
+    assert kinds == [b"WEBP"] * len(SATELLITE_MAP_IMAGES)
+
+
 def test_too_little_clear_ground_keeps_the_live_image(tmp_path: Path) -> None:
     def all_cloud(href: str, frame: GridFrame, sampling: Sampling) -> NDArray[np.int32]:
         layer = read_layer(href, frame, sampling)
@@ -122,12 +138,36 @@ def test_a_failed_fetch_writes_nothing(tmp_path: Path) -> None:
     assert list(tmp_path.iterdir()) == []
 
 
-def test_the_grid_is_centered_on_the_summit() -> None:
+def center_xy() -> tuple[float, float]:
+    x, y = to_grid(np.array([MOUNTAIN_CENTER.lon]), np.array([MOUNTAIN_CENTER.lat]))
+    return float(x.take(0)), float(y.take(0))
+
+
+def test_the_grid_is_centered_on_the_mountain_center() -> None:
+    # Plan 03: the 3D view circles the mountain's center, so the grid (and the
+    # top-down photo cut from it) is centered there, not on the summit point.
     frame = grid_frame(to_grid)
     west, south, east, north = frame.bounds()
+    center_x, center_y = center_xy()
     assert frame.size == 1920
-    assert (west + east) / 2 == pytest.approx(SUMMIT_X)
-    assert (south + north) / 2 == pytest.approx(SUMMIT_Y)
+    assert (west + east) / 2 == pytest.approx(center_x)
+    assert (south + north) / 2 == pytest.approx(center_y)
+
+
+def test_the_pass_search_is_centered_on_the_grid() -> None:
+    asked: list[str] = []
+
+    def recording(url: str) -> bytes:
+        asked.append(url)
+        return fetch(url)
+
+    recorded = Sources(fetch=recording, read_layer=read_layer, read_elevation=cone, to_grid=to_grid)
+    _ = make_view(recorded, NOW)
+    search = next(url for url in asked if url.startswith(STAC_SEARCH_URL))
+    query = urllib.parse.parse_qs(urllib.parse.urlparse(search).query)
+    west, south, east, north = (float(value) for value in query["bbox"][0].split(","))
+    assert (west + east) / 2 == pytest.approx(MOUNTAIN_CENTER.lon, abs=1e-4)
+    assert (south + north) / 2 == pytest.approx(MOUNTAIN_CENTER.lat, abs=1e-4)
 
 
 def test_main_needs_an_output_folder() -> None:

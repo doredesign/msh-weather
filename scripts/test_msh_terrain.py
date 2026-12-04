@@ -75,6 +75,39 @@ def test_a_plain_fit_would_be_pulled_off_by_the_notch() -> None:
     assert miss > 5 * TOLERANCE_M, f"a plain fit missed by only {miss:.1f} m"
 
 
+def satellite_settings():
+    path = SCRIPT.parent.parent / "pipeline" / "src" / "pipeline" / "satellite_settings.py"
+    spec = importlib.util.spec_from_file_location("satellite_settings_for_test", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_grid_is_centered_on_mountain_center() -> None:
+    """Plan 03: the heightmap lies exactly under the satellite step's recentered grid."""
+    settings = satellite_settings()
+    center = settings.MOUNTAIN_CENTER
+    east, north = terrain.to_utm(center.lat, center.lon)
+    west, south, east_edge, north_edge = terrain.grid_bounds()
+    assert abs((west + east_edge) / 2 - east) < 0.01, (west, east_edge, east)
+    assert abs((south + north_edge) / 2 - north) < 0.01, (south, north_edge, north)
+    assert abs(east_edge - west - 2 * settings.GRID_HALF_M) < 0.01
+    assert terrain.CIRCLE_RADIUS_M == settings.MSH_SCENE.radius_m
+
+
+def test_a_fit_far_from_mountain_center_fails_loudly() -> None:
+    setting = (562_578.0, 5_116_235.2)
+    assert terrain.check_center((setting[0] + 1.0, setting[1] - 1.0), setting) < 2
+    try:
+        terrain.check_center((setting[0] + 30.0, setting[1]), setting)
+    except ValueError as error:
+        assert "30.0 m from MOUNTAIN_CENTER" in str(error), error
+    else:
+        raise AssertionError("a fit 30 m off was accepted")
+
+
 def test_utm_round_trip() -> None:
     lat, lon = terrain.SUMMIT
     back = terrain.from_utm(*terrain.to_utm(lat, lon))

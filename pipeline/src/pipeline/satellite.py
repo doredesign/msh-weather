@@ -1,6 +1,6 @@
 """The mountain as it looks lately, from free Sentinel-2 images (plan 02).
 
-    msh-satellite --out OUT_DIR    writes OUT_DIR/satellite.webp and OUT_DIR/satellite.json
+    msh-satellite --out OUT_DIR    writes satellite.webp, the top-down photos and satellite.json
 
 1. Finds every Sentinel-2 L2A pass over the mountain in the last DAYS_BACK days.
 2. Builds one image where every pixel is its most recent clear pass
@@ -9,6 +9,9 @@
    viewpoint (satellite_render.py).
 4. Writes the image and, for the page's age line, the share of the ground in
    view that each day's pass supplied.
+5. Writes the composite itself, seen from straight above and cut to the kept
+   circle, for the 3D view (plan 03; satellite_map.py), in SATELLITE_MAP_IMAGES'
+   widths, and lists them in satellite.json.
 
 Exits 1, writing nothing, when a source fails or when less than
 MIN_SEEN_CLEAR_SHARE of the ground in view had a clear pass; the live image
@@ -46,6 +49,7 @@ from pipeline.satellite_files import (
     to_grid,
     write_webp,
 )
+from pipeline.satellite_map import map_images
 from pipeline.satellite_render import (
     GridFrame,
     Project,
@@ -62,11 +66,14 @@ from pipeline.satellite_settings import (
     GRID_CELL_M,
     GRID_HALF_M,
     MIN_SEEN_CLEAR_SHARE,
+    MOUNTAIN_CENTER,
     MSH_SCENE,
     SATELLITE_FILE,
     SATELLITE_IMAGE_FILE,
+    SATELLITE_MAP_IMAGES,
     SHARE_DECIMALS,
     Asset,
+    MapImage,
     SatelliteField,
 )
 from pipeline.web import SourceError, fetch_bytes
@@ -88,6 +95,7 @@ class Sources:
 @dataclass(frozen=True)
 class SatelliteView:
     image: NDArray[np.uint8]
+    maps: list[NDArray[np.uint8]]  # one per SATELLITE_MAP_IMAGES entry, in its order
     summary: JsonObject
     clear_share: float
 
@@ -97,8 +105,9 @@ class TooCloudyError(Exception):
 
 
 def grid_frame(project: Project) -> GridFrame:
-    summit = MSH_SCENE.summit
-    x, y = project(np.array([summit.lon]), np.array([summit.lat]))
+    """The square grid GRID_HALF_M each way from the mountain's center."""
+    center = MOUNTAIN_CENTER
+    x, y = project(np.array([center.lon]), np.array([center.lat]))
     return GridFrame(
         west=float(x.take(0)) - GRID_HALF_M,
         north=float(y.take(0)) + GRID_HALF_M,
@@ -157,15 +166,30 @@ def render_terrain(frame: GridFrame, sources: Sources) -> ViewMap:
     return render_view(MSH_SCENE, terrain)
 
 
+def map_entry(image: MapImage, rgba: NDArray[np.uint8]) -> JsonObject:
+    height, width, _ = cast("tuple[int, int, int]", rgba.shape)
+    return {
+        SatelliteField.IMAGE: image.file,
+        SatelliteField.WIDTH: width,
+        SatelliteField.HEIGHT: height,
+    }
+
+
 def make_view(sources: Sources, now: dt.datetime) -> SatelliteView:
     frame = grid_frame(sources.to_grid)
-    passes = parse_passes(sources.fetch(search_url(MSH_SCENE.summit, now.date())))
+    passes = parse_passes(sources.fetch(search_url(MOUNTAIN_CENTER, now.date())))
     log.info("%d passes in the last %d days", len(passes), DAYS_BACK)
     composite = build_composite(passes, frame, sources)
     view = render_terrain(frame, sources)
     seen_pass = seen_values(view, composite.pass_index)
     never_clear = np.count_nonzero(np.equal(seen_pass, NO_PASS)) / seen_pass.size
     height, width = cast("tuple[int, int]", view.hit.shape)
+    colors = shown_colors(composite)
+    maps = map_images(
+        colors,
+        MSH_SCENE.radius_m / frame.cell_m,
+        tuple(image.cells_per_px for image in SATELLITE_MAP_IMAGES),
+    )
     summary: JsonObject = {
         SatelliteField.MADE_UTC: now.astimezone(dt.UTC).isoformat(timespec="minutes"),
         SatelliteField.IMAGE: SATELLITE_IMAGE_FILE,
@@ -174,9 +198,12 @@ def make_view(sources: Sources, now: dt.datetime) -> SatelliteView:
         SatelliteField.DAYS_BACK: DAYS_BACK,
         SatelliteField.PASSES: pass_shares(seen_pass, passes),
         SatelliteField.NEVER_CLEAR_SHARE: round(never_clear, SHARE_DECIMALS),
+        SatelliteField.MAPS: [
+            map_entry(image, rgba) for image, rgba in zip(SATELLITE_MAP_IMAGES, maps, strict=True)
+        ],
     }
-    image = paint(view, shown_colors(composite))
-    return SatelliteView(image=image, summary=summary, clear_share=1.0 - never_clear)
+    image = paint(view, colors)
+    return SatelliteView(image=image, maps=maps, summary=summary, clear_share=1.0 - never_clear)
 
 
 def publish(view: SatelliteView, out: Path) -> None:
@@ -186,6 +213,8 @@ def publish(view: SatelliteView, out: Path) -> None:
         raise TooCloudyError(f"{clear} in {DAYS_BACK} days, {needed}")
     out.mkdir(parents=True, exist_ok=True)
     write_webp(out / SATELLITE_IMAGE_FILE, view.image)
+    for image, rgba in zip(SATELLITE_MAP_IMAGES, view.maps, strict=True):
+        write_webp(out / image.file, rgba)
     _ = (out / SATELLITE_FILE).write_text(json.dumps(view.summary, indent=1) + "\n")
 
 
@@ -196,7 +225,12 @@ def run(out: Path, sources: Sources, now: dt.datetime) -> int:
     except (SourceError, ShapeError, RasterError, TooCloudyError) as error:
         log.error("Satellite view not written: %s", error)  # noqa: TRY400 (the message is the whole story)
         return 1
-    log.info("Wrote %s and %s to %s", SATELLITE_IMAGE_FILE, SATELLITE_FILE, out)
+    written = [
+        SATELLITE_IMAGE_FILE,
+        *(image.file for image in SATELLITE_MAP_IMAGES),
+        SATELLITE_FILE,
+    ]
+    log.info("Wrote %s to %s", ", ".join(written), out)
     return 0
 
 

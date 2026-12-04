@@ -6,13 +6,13 @@ Everything runs through the uv already on this Mac. The project, its lockfile (`
 
 ## The steps
 
-| Command         | Module                      | Reads                                                           | Writes                                                                    |
-| --------------- | --------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `msh-notes`     | `notes.py`                  | the four written sources, `state/`                              | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`  |
-| `msh-forecast`  | `forecast.py` (moved as is) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL    | `forecast.json`, appends to `state/forecast_log.json`                     |
-| `msh-update`    | `update.py` (moved as is)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov            | `data.json`                                                               |
-| `msh-check`     | `check.py`                  | `data.json`, `forecast.json`, the forecast log before and after | nothing; exits 1 naming each failed check                                 |
-| `msh-satellite` | `satellite.py`              | Earth Search, the Sentinel-2 bucket, USGS 3DEP                  | `satellite.webp`, `satellite.json`; exits 1 and writes nothing on failure |
+| Command         | Module                      | Reads                                                           | Writes                                                                                             |
+| --------------- | --------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `msh-notes`     | `notes.py`                  | the four written sources, `state/`                              | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`                           |
+| `msh-forecast`  | `forecast.py` (moved as is) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL    | `forecast.json`, appends to `state/forecast_log.json`                                              |
+| `msh-update`    | `update.py` (moved as is)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov            | `data.json`                                                                                        |
+| `msh-check`     | `check.py`                  | `data.json`, `forecast.json`, the forecast log before and after | nothing; exits 1 naming each failed check                                                          |
+| `msh-satellite` | `satellite.py`              | Earth Search, the Sentinel-2 bucket, USGS 3DEP                  | `satellite.webp`, the two top-down photos, `satellite.json`; exits 1 and writes nothing on failure |
 
 `state/` (the forecast log, both notes files and the source hashes) is the refresh's working memory. It lives in the R2 bucket under `state/`, never in git (ADR-0016): the workflow's `state` job downloads it, refuses to go on if a file is missing, and `publish` uploads it back once the run's data is live. `msh-check` refuses a forecast log with fewer issued forecasts than the one downloaded, because `forecast.py` starts an empty log when it cannot read one.
 
@@ -48,10 +48,11 @@ For each source in `settings.NOTE_SOURCES` (the Cliff Mass blog feed, the Mount 
 Plan 02: the mountain as it looks lately, from free Sentinel-2 images, seen from the header skyline's viewpoint (`scripts/msh-skyline.py`). Settings live in `satellite_settings.py`.
 
 1. One search of the Earth Search catalog for every Sentinel-2 L2A pass over the mountain in the last 30 days (`satellite_search.py`), newest first.
-2. For each pass, read the scene classification and cloud probability onto a 10 m grid 19.2 km square around the summit. Only if some pixel no newer pass filled is clear there, read the red, green, blue and shortwave infrared bands too, and fill those pixels, dropping "snow" whose snow index says it is cloud (`satellite_composite.py`). Each pixel ends up as its most recent clear view, marked with the pass it came from.
-3. Fetch USGS 3DEP elevation for the grid and render the composite over it from the viewpoint (`satellite_render.py`): one ray per image column, the nearest ground covering each row shows, nothing below the nearest ground in view. Ground no pass saw clear is gray.
+2. For each pass, read the scene classification and cloud probability onto a 10 m grid 19.2 km square around the mountain's center (`MOUNTAIN_CENTER`, found by `scripts/msh-terrain.py` from the cone's shape; plan 03). Only if some pixel no newer pass filled is clear there, read the red, green, blue and shortwave infrared bands too, and fill those pixels, dropping "snow" whose snow index says it is cloud (`satellite_composite.py`). Each pixel ends up as its most recent clear view, marked with the pass it came from.
+3. Fetch USGS 3DEP elevation for the grid and render the composite over it from the viewpoint (`satellite_render.py`): one ray per image column, aimed so the summit sits in the middle, keeping only ground within 9 km of the mountain's center; the nearest ground covering each row shows, nothing below the nearest ground in view. Ground no pass saw clear is gray.
 4. Write the image as a transparent WebP, with only a few rows of sky above the summit (the page sets its own gap above it), and `satellite.json`: when it was made, the image size, and each day's share of the ground in view (`passes`), plus the share no pass saw clear (`never_clear_share`). The page (`src/lib/satelliteView.ts`) words the line under the image from those.
-5. If less than half the ground in view had a clear pass, write nothing and exit 1; the live image stays.
+5. Write the composite itself as the 3D view's top-down photo (`satellite_map.py`, plan 03): cut to the same 9 km circle, transparent outside it, as `satellite-map-1920.webp` (the grid's own 10 m pixels) and `satellite-map-960.webp` (half that, for phones), listed with their sizes under `maps` in `satellite.json`. It lies exactly over `public/terrain/heightmap.u16`, which covers the same grid.
+6. If less than half the ground in view had a clear pass, write nothing and exit 1; the live images stay.
 
 rasterio (GDAL) is the only raster library and only `satellite_files.py` imports it. It ships no type information, so `typings/rasterio/` declares the few calls the pipeline makes; extend it when the code calls something new. A run takes a few minutes, almost all of it reading the passes over the network.
 
@@ -73,7 +74,7 @@ It stops at the first stage that fails and prints each stage's name: `uv lock --
 - `src/pipeline/notes.py`, `sources.py`, `scrape.py`, `llm.py`, `note_check.py`, `note_store.py`: the notes step.
 - `src/pipeline/check.py`: the sanity checks.
 - `src/pipeline/web.py`, `json_shape.py`, `request_spacing.py`: fetching, narrowing JSON, and the NOMADS spacing.
-- `src/pipeline/satellite.py`, `satellite_settings.py`, `satellite_search.py`, `satellite_composite.py`, `satellite_render.py`, `satellite_files.py`: the satellite step.
+- `src/pipeline/satellite.py`, `satellite_settings.py`, `satellite_search.py`, `satellite_composite.py`, `satellite_render.py`, `satellite_map.py`, `satellite_files.py`: the satellite step.
 - `typings/rasterio/`: type stubs for the rasterio calls `satellite_files.py` makes.
 - `src/pipeline/forecast.py`, `update.py`: moved unchanged (above).
 - `tests/`, `tests/fixtures/`: the tests and their sample pages, feed and starting state.

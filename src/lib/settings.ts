@@ -22,6 +22,14 @@ export const DATA_FILE = {
 export type DataFile = (typeof DATA_FILE)[keyof typeof DATA_FILE];
 // The mountain rendered from recent satellite passes, beside the data.
 export const SATELLITE_IMAGE_FILE = "satellite.webp";
+// The top-down photo the 3D view lays on the terrain (plan 03), as the
+// pipeline names it (SATELLITE_MAP_IMAGES): the same passes seen from straight
+// above, cut to the 9 km circle, at the grid's own size and half of it.
+export const SATELLITE_MAP_FILE = {
+  LARGE: "satellite-map-1920.webp",
+  SMALL: "satellite-map-960.webp",
+} as const;
+export type SatelliteMapFile = (typeof SATELLITE_MAP_FILE)[keyof typeof SATELLITE_MAP_FILE];
 // satellite.json's field names, as the pipeline writes them (SatelliteField).
 export const SATELLITE_FIELD = {
   MADE_UTC: "made_utc",
@@ -33,6 +41,8 @@ export const SATELLITE_FIELD = {
   DATE: "date",
   SHARE: "share",
   NEVER_CLEAR_SHARE: "never_clear_share",
+  // Each top-down photo: its IMAGE, WIDTH and HEIGHT.
+  MAPS: "maps",
 } as const;
 // The satellite view's date line: a pass with at least this share of the
 // ground in view is "mostly" the view, and a share under MINOR goes unmentioned.
@@ -315,3 +325,74 @@ export const SATELLITE_CREDIT = {
   TERRAIN: "Terrain: U.S. Geological Survey 3DEP.",
 } as const;
 export const COPYRIGHT_YEAR = 2026;
+
+// ---------------------------------------------------------------------------
+// The satellite view in 3D (plan 03, ADR-0012): fixed files built once by
+// scripts/msh-terrain.py and scripts/msh-routes.py, and the limits Peter
+// settled by hand in mockups/turn-the-mountain/.
+// ---------------------------------------------------------------------------
+export const TERRAIN_DIRECTORY = "terrain/";
+export const TERRAIN_FILE = {
+  INFO: "terrain.json",
+  HEIGHTS: "heightmap.u16",
+  ROUTES: "routes.json",
+} as const;
+// The still's width in degrees, as MSH_SCENE draws it (2 x half_width_deg in
+// pipeline/src/pipeline/satellite_settings.py); the 3D view keeps its scale.
+export const STILL_WIDE_DEG = 32;
+export const MOUNTAIN_3D = {
+  // The outer band of the circle the blur softens, and the last meters it cuts.
+  EDGE_BAND_M: 1500,
+  EDGE_SMOOTH_M: 60,
+  BLUR_MAX_BIAS: 4.5, // texture detail dropped at the very edge (2^4.5 = 22x softer)
+  HAZE_MAX: 0.3, // how much of the sky's color the farthest ground takes on
+  HAZE_NEAR_M: 14_000,
+  HAZE_FAR_M: 30_000,
+  OPENING_CLOSER: 0.84, // the opening view's distance, as a share of the still's
+  AIM_HEIGHT_M: 1450, // the camera circles and aims at this height over the center
+  AIM_IN_STILL: 0.5, // where the aim point sits, down the still-sized box
+  HEADROOM: 0.6, // canvas height above the still-sized box, as a share of it
+  TILT_MIN_DEG: 1,
+  TILT_MAX_DEG: 35,
+  TILT_SEARCH_STEP_DEG: 0.5,
+  PHOTO_CELL_M: 10,
+  // Zoom stops when a photo pixel covers this many CSS pixels at the aim point.
+  CLOSEST_CSS_PX_PER_PHOTO_PX: 2,
+  GROUND_CLEARANCE_M: 150,
+  NEAR_M: 50,
+  FAR_M: 90_000,
+  TURN_DEG_PER_PX: 0.3,
+  TILT_DEG_PER_PX: 0.15,
+  TOUCH_TILT_DEG_PER_PX: 0.25,
+  KEY_TURN_DEG: 6,
+  ZOOM_STEP: 1.35,
+  WHEEL_ZOOM_PER_DELTA: 0.006,
+  WHEEL_DELTA_CAP: 60,
+  TOUCH_SLOP_PX: 8,
+  ANIMATE_MS: 420,
+  MAX_PIXEL_RATIO: 2,
+  // A phone narrower than this loads the smaller top-down photo.
+  SMALL_PHOTO_BELOW_PX: 900,
+  // How long the 3D view takes to fade in over the still.
+  CROSS_FADE_MS: 400,
+} as const;
+// The routes' layers, as scripts/msh-routes.py writes them into routes.json,
+// in the order the routes list shows them. Off when the page opens (Peter,
+// 2026-12-04).
+export const ROUTE_LAYER = {
+  CLIMBING: "climbing",
+  LOOWIT: "loowit",
+  ROADS: "roads",
+  TRAILS: "trails",
+} as const;
+export type RouteLayer = (typeof ROUTE_LAYER)[keyof typeof ROUTE_LAYER];
+export const ROUTE_LAYERS: readonly RouteLayer[] = Object.values(ROUTE_LAYER);
+export const ROUTE_WIDTH_PX: Record<RouteLayer, number> = {
+  [ROUTE_LAYER.CLIMBING]: 3.5,
+  [ROUTE_LAYER.LOOWIT]: 3,
+  [ROUTE_LAYER.ROADS]: 3,
+  [ROUTE_LAYER.TRAILS]: 2.5,
+};
+export const ROUTE_LIFT_M = 10; // above the ground, so a line is not lost in it
+// The Worm Flows and West Fork lines are this site's own (docs/Data-sources.md).
+export const ROUTES_CREDIT = "Most trails and roads: U.S. Forest Service.";

@@ -7,7 +7,7 @@ import pytest
 
 from pipeline.json_shape import JsonObject, ShapeError, as_object, read_json
 from pipeline.satellite_search import parse_passes, search_url
-from pipeline.satellite_settings import MSH_SCENE, STAC_SEARCH_URL, Asset
+from pipeline.satellite_settings import MOUNTAIN_CENTER, STAC_SEARCH_URL, Asset
 
 FIXTURE = Path(__file__).parent / "fixtures" / "stac_search.json"
 
@@ -51,12 +51,12 @@ def test_a_pass_with_a_bad_date_fails_naming_it() -> None:
         _ = parse_passes(json.dumps(body).encode())
 
 
-def test_the_search_covers_the_last_thirty_days_around_the_summit() -> None:
-    url = search_url(MSH_SCENE.summit, dt.date(2026, 12, 3))
+def test_the_search_covers_the_last_thirty_days_around_the_center() -> None:
+    url = search_url(MOUNTAIN_CENTER, dt.date(2026, 12, 3))
     assert url.startswith(STAC_SEARCH_URL + "?")
     query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
     assert query["collections"] == ["sentinel-2-l2a"]
     assert query["datetime"] == ["2026-11-03T00:00:00Z/2026-12-03T23:59:59Z"]
     west, south, east, north = (float(value) for value in query["bbox"][0].split(","))
-    assert west < MSH_SCENE.summit.lon < east
-    assert south < MSH_SCENE.summit.lat < north
+    assert west < MOUNTAIN_CENTER.lon < east
+    assert south < MOUNTAIN_CENTER.lat < north

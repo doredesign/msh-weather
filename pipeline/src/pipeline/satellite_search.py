@@ -34,15 +34,16 @@ class Pass:
     hrefs: dict[Asset, str]
 
 
-def search_url(summit: LatLon, today: dt.date) -> str:
-    # A box a little wider than the grid, so its corners are always inside.
+def search_url(center: LatLon, today: dt.date) -> str:
+    # A box a little wider than the grid around the grid's center, so its
+    # corners are always inside.
     half_lat = GRID_HALF_M / METERS_PER_DEGREE * 1.1
-    half_lon = half_lat / math.cos(math.radians(summit.lat))
+    half_lon = half_lat / math.cos(math.radians(center.lat))
     bbox = (
-        summit.lon - half_lon,
-        summit.lat - half_lat,
-        summit.lon + half_lon,
-        summit.lat + half_lat,
+        center.lon - half_lon,
+        center.lat - half_lat,
+        center.lon + half_lon,
+        center.lat + half_lat,
     )
     start = today - dt.timedelta(days=DAYS_BACK)
     query = {

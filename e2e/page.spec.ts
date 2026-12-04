@@ -1,7 +1,7 @@
 // The page in a real browser at phone, iPad and desktop widths, on fixed data:
 // every request for this run's JSON is answered from the old page's saved
 // files (reference/artifact-2026-12-02/), and the satellite view from a real
-// run's two files (e2e/fixtures/, 2026-12-04), never live data.
+// run's files (e2e/fixtures/, 2026-12-04), never live data.
 
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 
 import { PERIOD_TYPE } from "../src/lib/mountain";
-import { LEVEL } from "../src/lib/settings";
+import { LEVEL, SATELLITE_MAP_FILE } from "../src/lib/settings";
 
 const REFERENCE = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -23,6 +23,8 @@ const DATA_FILES = ["data.json", "forecast.json", "climo.json"] as const;
 const SATELLITE_FILES = [
   { file: "satellite.json", contentType: "application/json" },
   { file: "satellite.webp", contentType: "image/webp" },
+  { file: SATELLITE_MAP_FILE.LARGE, contentType: "image/webp" },
+  { file: SATELLITE_MAP_FILE.SMALL, contentType: "image/webp" },
 ] as const;
 const NOT_FOUND = 404;
 

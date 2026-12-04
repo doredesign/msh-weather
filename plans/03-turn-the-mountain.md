@@ -3,7 +3,7 @@
 **Status:** In progress
 **Blocked by:** Nothing for stage A. Stage C needs Peter to apply the three.js dependency patch (ADR-0012).
 **Lands in:** `mockups/turn-the-mountain/` (stage A), `pipeline/` (the grid recentered on the mountain's center; the satellite step writes one more file), `scripts/` (two one-off builds), `public/terrain/`, the Worker's data route, `src/client/`, `src/lib/`, `SiteHeader.astro`, `docs/Data-sources.md`
-**Last touched:** 2026-12-04, stage A built (session 2026-12-04-02); waiting on Peter's phone test and picks.
+**Last touched:** 2026-12-04, stages A and B built, the routes file and the 3D logic in `src/lib/` done (session 2026-12-04-02); stage C waits on Peter installing three.js.
 
 ## Problem and approach
 
@@ -27,9 +27,9 @@ The approach in one line: the browser draws the elevation grid as a mesh with th
 1. **What draws it.** three.js (Peter, 2026-12-04; ADR-0012), loaded only when the 3D view starts (a separate script, so the page's first load does not grow), with our own gesture handling in place of its OrbitControls (which takes every touch). Its size in this build is measured and reported in stage C.
 2. **The terrain is a fixed file, not part of each refresh.** Proposed: a script (`scripts/msh-terrain.py`, beside `msh-skyline.py`) fetches USGS 3DEP once and writes a heightmap of the same ground as the satellite grid, at about 30 m, to `public/terrain/`. The mountain's shape does not change between refreshes; only the photo does. The satellite step's own DEM fetch stays for the still.
 3. **The photo for 3D comes from the refresh.** Proposed: the satellite step also writes the top-down composite it already builds (stage A's `map.png`), cut to the 9 km circle, transparent outside it, as WebP in two widths (about 1024 and 2048 px; sizes measured, not assumed). The Worker serves them like `satellite.webp`.
-4. **Routes are a fixed file too.** Proposed: a script builds the routes once from the chosen source, clipped to the circle, simplified, with heights from the heightmap, into one checked file in `src/lib/`. Rebuilt by hand if a trail moves.
-5. **How routes are drawn.** Proposed: lines laid on the ground, the same width on screen at any zoom, with a dark outline so they read on snow and on forest, hidden where a ridge is in front of them. Drawing them into the photo instead would make them hair-thin at the opening view and fat up close.
-6. **The routes switch.** Proposed: off by default (the photo is the point), one control that opens a short list of layers with a color swatch each: climbing route, Loowit Trail, roads, other trails. The climbing route follows the season view: Worm Flows in winter, Monitor Ridge in climbing season. Where the controls sit on the header is a layout choice for Peter, from 3 to 5 mockups in stage A.
+4. **Routes are a fixed file too.** `scripts/msh-routes.py` builds them once from the Forest Service and Peter's own lines (`scripts/msh-routes-peter.geojson`), clipped to the circle, simplified, with heights from the heightmap, into `public/terrain/routes.json` (beside the heightmap, loaded only when the 3D view starts, rather than bundled from `src/lib/` as first proposed). Rebuilt by hand if a trail moves.
+5. **How routes are drawn.** Lines laid on the ground, the same width on screen at any zoom, the color alone (Peter, 2026-12-04: no dark outline), hidden where a ridge is in front of them. Drawing them into the photo instead would make them hair-thin at the opening view and fat up close.
+6. **The routes switch.** Off when the page opens (Peter, 2026-12-04), one Routes control in the sky bar (Peter's pick, layout 4) that opens a short list of layers with a color swatch each: climbing routes, Loowit Trail, roads, other trails. Both climbing routes (Worm Flows and Monitor Ridge) show all year (Peter, 2026-12-04), so the season view does not swap them.
 
 ## Read first
 
@@ -50,14 +50,14 @@ The approach in one line: the browser draws the elevation grid as a mesh with th
 
 **B. The files (must)**
 
-- [ ] `scripts/msh-terrain.py` and its committed heightmap, on the recentered grid; the 3DEP row in `docs/Data-sources.md` notes the new use.
-- [ ] Recenter the pipeline's satellite grid and the still's 9 km circle on `MOUNTAIN_CENTER`, test first, and show Peter the still before and after (it should barely change).
-- [ ] The satellite step writes the top-down photo in two widths, with tests on a small synthetic grid (the circle cut, the transparency outside it); the publish job uploads them; the Worker serves them (test first).
-- [ ] Add the new files to `scripts/fill-local-bucket.mjs` and `e2e/fixtures/`.
+- [x] `scripts/msh-terrain.py` and its committed heightmap, on the recentered grid; the 3DEP row in `docs/Data-sources.md` notes the new use. Done: `public/terrain/heightmap.u16` and `terrain.json`, 640 x 640 at 30 m around `MOUNTAIN_CENTER`; the script reads the center and grid from `satellite_settings.py` and fails if its own fit lands more than 2 m away (it lands 0.2 m away).
+- [x] Recenter the pipeline's satellite grid and the still's 9 km circle on `MOUNTAIN_CENTER`, test first, and show Peter the still before and after (it should barely change). Done, tests first; `mockups/turn-the-mountain/recenter-before.png` and `recenter-after.png`: the same mountain and framing, 14 px shorter (302 to 288 rows) since the circle's near edge moved about 630 m north.
+- [x] The satellite step writes the top-down photo in two widths, with tests on a small synthetic grid (the circle cut, the transparency outside it); the publish job uploads them; the Worker serves them (test first). Done: `satellite-map-1920.webp` (271 KB) and `satellite-map-960.webp` (104 KB), listed under `maps` in `satellite.json`; published all four satellite files or none.
+- [x] Add the new files to `scripts/fill-local-bucket.mjs` and `e2e/fixtures/`.
 
 **C. The 3D view on the page (must)**
 
-- [ ] Peter applies the three.js dependency patch (written as a patch file outside the repo, since `package.json` is a gate file).
+- [ ] Peter applies the three.js dependency patch (`/Users/peter/personal/msh-weather-three.patch`, three and @types/three 0.187.0, written outside the repo since `package.json` is a gate file) and runs `npm install`.
 - [ ] The view in the header: loads after the data, cross-fades from the still, falls back to the still on any failure. The camera limits, the zoom limit from the photo's detail, and the compass words are pure functions in `src/lib/` with unit tests.
 - [ ] Browser tests: a sideways drag turns the mountain; a vertical touch swipe on it scrolls the page and does not turn it; the wheel scrolls the page; Ctrl and wheel zooms, and never past the opening view; reset returns to the opening view; with WebGL off, the still shows with its date line and credit.
 - [ ] Screenshots at phone, iPad and desktop widths, checked, and the bundle size measured and reported.
@@ -87,8 +87,8 @@ How much of each Forest Service line lies inside the circle (8,970 m around the 
 | Road 8123                                                                                                                                                                 | 10.4 km             | 100%       | yes       |
 | Mostly off the map: road 81 (32%), road 99 (9%), road 8312 (27%), Fossil 242 (48%), Cinnamon 204 (34%), Ape Cave 239 (32%), Harry's Ridge 1E (50%), Boundary Trail 1 (4%) |                     |            | no        |
 
-- [ ] The routes build script and its checked file, with a test of its shape.
-- [ ] The routes switch and legend, the season link for the climbing route, and the credit line. Browser tests: each layer shows and hides; the climbing route changes with the season view.
+- [x] The routes build script and its checked file, with a test of its shape. Done: `scripts/msh-routes.py` writes `public/terrain/routes.json` (73 KB, 15 routes); `src/lib/mountain3d.test.ts` checks its shape, that every point is inside the circle and on the ground, and that each climbing route ends at its top.
+- [ ] The routes switch and legend, and the credit line. Browser tests: each layer shows and hides; routes are off when the page opens.
 
 **Should**
 
@@ -121,3 +121,4 @@ How much of each Forest Service line lies inside the circle (8,970 m around the 
 - 2026-12-04: Peter answered Q-0008: no OpenStreetMap. He will bring GPX lines of his own where the Forest Service falls short. Measured every Forest Service line near the mountain against the circle (stage D table): only the Worm Flows above about 3,700 ft is missing; the Forest Service also has the ski and snowmobile trails, not drawn yet.
 - 2026-12-04: Peter: show every line for now, there are few. Both climbing routes now show all year (the Winter and Climbing switch no longer swaps them), and the prototype draws every Forest Service line in the stage D table that is mostly inside the circle, with a new white "Ski and snowmobile trails" layer (Swift Creek's own ski line left out, since it lies on Trail 244). Peter's GPX lines are on the way.
 - 2026-12-04: Peter trimmed the lines: climbing routes, Loowit, Blue Lake, Sheep Canyon, Butte Camp from Red Rock Pass, June Lake, Ape Canyon, and the roads (83, 830, 8123); the ski and snowmobile layer is gone. Lines are the color alone, no dark outline. Monitor Ridge ran past the rim into the crater: a climbing route now ends at its highest point. Red Rock Pass is a trailhead, not a trail: the Toutle Trail's 1.7 km from it to the foot of Butte Camp stands in. Peter's own lines (`peter-routes.geojson`, his GeoJSON): the Worm Flows from about 3,800 ft to about 7,640 ft, where it meets Monitor Ridge, and the West Fork snowmobile trail (in Other trails); recorded in `docs/Data-sources.md`.
+- 2026-12-04: Peter: finish plan 03; routes off when the page opens. Stage B done (a background agent): `MOUNTAIN_CENTER` in `satellite_settings.py`, grid, still circle and pass search centered on it, the top-down photo in two widths published and served, the heightmap in `public/terrain/`. Built `scripts/msh-routes.py` and `public/terrain/routes.json`, and the 3D view's logic as pure functions (`src/lib/mountain3d.ts`, `src/lib/terrainFiles.ts`, settings in `MOUNTAIN_3D`). Noticed, not changed: passes whose share rounds to 0.0 still widen the date line's range.

@@ -1,0 +1,113 @@
+{
+  "source": "USGS 3DEP via The National Map elevation service (public domain); scripts/msh-terrain.py",
+  "crs": "EPSG:32610",
+  "bounds": {
+    "west": 552978.0421659799,
+    "south": 5106635.256524969,
+    "east": 572178.0421659799,
+    "north": 5125835.256524969
+  },
+  "center": {
+    "lat": 46.196817,
+    "lon": -122.188954,
+    "east": 562578.0,
+    "north": 5116235.3
+  },
+  "fitted_center": {
+    "lat": 46.196816,
+    "lon": -122.188956,
+    "east": 562577.9,
+    "north": 5116235.1,
+    "from_center_m": 0.2
+  },
+  "center_from_heights_m": [1500.0, 1650.0, 1800.0, 1950.0, 2100.0, 2250.0],
+  "fits": [
+    {
+      "height_m": 1500.0,
+      "east": 562547.0,
+      "north": 5116231.5,
+      "radius_m": 3090,
+      "rms_m": 126,
+      "kept": 693,
+      "dropped": 27,
+      "from_fitted_center_m": 31
+    },
+    {
+      "height_m": 1650.0,
+      "east": 562611.3,
+      "north": 5116196.5,
+      "radius_m": 2663,
+      "rms_m": 125,
+      "kept": 634,
+      "dropped": 86,
+      "from_fitted_center_m": 51
+    },
+    {
+      "height_m": 1800.0,
+      "east": 562574.0,
+      "north": 5116220.6,
+      "radius_m": 2283,
+      "rms_m": 132,
+      "kept": 635,
+      "dropped": 85,
+      "from_fitted_center_m": 15
+    },
+    {
+      "height_m": 1950.0,
+      "east": 562567.6,
+      "north": 5116238.7,
+      "radius_m": 1963,
+      "rms_m": 124,
+      "kept": 618,
+      "dropped": 102,
+      "from_fitted_center_m": 11
+    },
+    {
+      "height_m": 2100.0,
+      "east": 562581.8,
+      "north": 5116292.6,
+      "radius_m": 1670,
+      "rms_m": 98,
+      "kept": 568,
+      "dropped": 152,
+      "from_fitted_center_m": 58
+    },
+    {
+      "height_m": 2250.0,
+      "east": 562600.4,
+      "north": 5116311.3,
+      "radius_m": 1378,
+      "rms_m": 56,
+      "kept": 492,
+      "dropped": 63,
+      "from_fitted_center_m": 79
+    }
+  ],
+  "circle_radius_m": 9000.0,
+  "summit": {
+    "lat": 46.1912,
+    "lon": -122.1944,
+    "east": 562164.2,
+    "north": 5115606.9
+  },
+  "dome": {
+    "lat": 46.198998,
+    "lon": -122.188899,
+    "east": 562579.8,
+    "north": 5116477.6
+  },
+  "viewpoint": {
+    "lat": 46.0,
+    "lon": -122.1218,
+    "east": 568001.0,
+    "north": 5094422.4,
+    "eye_m": 1000.0
+  },
+  "heightmap": {
+    "file": "heightmap.u16",
+    "format": "little-endian uint16, ground height in decimeters, row 0 north, column 0 west",
+    "columns": 640,
+    "rows": 640,
+    "cell_m": 30.0
+  }
+}

@@ -2,8 +2,10 @@
 """Mount St. Helens terrain for the turnable 3D view (plan 03), and the mountain's center.
 
 Downloads a USGS 3DEP elevation grid (public domain, USGS The National Map) over
-exactly the ground of the satellite grid: a square GRID_HALF_M each way from the
-summit in UTM zone 10 north, at 10 m. Then:
+exactly the ground of the satellite grid: a square GRID_HALF_M each way from
+MOUNTAIN_CENTER in UTM zone 10 north, at 10 m. The grid's settings are read from
+the pipeline's satellite_settings.py, their one home, so the heightmap lies
+exactly under the satellite step's top-down photo. Then:
 
 1. Finds the mountain's own center by fitting circles. For each height in
    CONTOUR_HEIGHTS_M it casts RAY_COUNT rays out from a first guess and takes the
@@ -12,25 +14,28 @@ summit in UTM zone 10 north, at 10 m. Then:
    the points far off the fit (the open north side of the crater, the lava flows
    that stick out), and fits again until nothing more drops. The center is the
    median of the fitted centers, and the rays are cast again from it until it
-   settles.
+   settles. The fit starts from the summit, not from MOUNTAIN_CENTER, and fails
+   loudly if it lands more than CENTER_AGREES_M from MOUNTAIN_CENTER: the setting
+   is this fit's answer, and the grid is centered on the setting.
 2. Writes a heightmap for the browser at HEIGHTMAP_CELL_M (each cell the mean of
    the 10 m cells under it): raw little-endian unsigned 16 bit integers, ground
    height in decimeters, row 0 at the north edge, column 0 at the west edge. A
-   JSON file beside it gives the size, the bounds, the cell size, the center, and
-   the landmarks, in UTM meters and degrees.
+   JSON file beside it gives the size, the bounds, the cell size, the center (and
+   the fit's own answer), and the landmarks, in UTM meters and degrees.
 3. With --map, marks the summit, the lava dome, the fitted center, each height's
-   fitted circle and the 9 km circle on a copy of the satellite composite.
+   fitted circle and the 9 km circle on a copy of the satellite step's top-down
+   photo, and writes it beside that photo as center-map.png.
 
 Prints the heights used, each height's fit, and the center: its position, and its
 distance and bearing from the summit and from the lava dome.
 
-Usage: python3 -I scripts/msh-terrain.py <out dir> [--dem <cache.tif>] [--map <map.png>]
+Usage: python3 -I scripts/msh-terrain.py public/terrain [--dem <cache.tif>] [--map <map.webp>]
 
 --dem reuses that GeoTIFF if it exists, or saves the download there if not.
---map is stage A's top-down composite (mockups/satellite-test/map.png), on the
-same grid; the marked copy is written to <out dir>/center-map.png.
+--map is the satellite step's satellite-map-1920.webp, on the same grid.
 """
 
+import importlib.util
 import json
 import math
 import sys
@@ -46,20 +51,43 @@ from PIL import Image, ImageDraw
 
 USER_AGENT = "msh-weather (+https://msh-weather.nodecreek.com)"
 
-# The satellite grid (pipeline/src/pipeline/satellite_settings.py): the same summit,
-# half width and cell, so the heightmap lies exactly under the composite.
-SUMMIT = (46.1912, -122.1944)  # lat, lon (MSH_SCENE.summit)
-GRID_HALF_M = 9600.0
-GRID_CELL_M = 10.0
+# The satellite grid and the view, from their one home. The file imports only the
+# standard library, so it loads on its own, outside the pipeline's environment.
+SATELLITE_SETTINGS = Path(__file__).resolve().parent.parent / "pipeline/src/pipeline/satellite_settings.py"
+
+
+def load_satellite_settings():
+    spec = importlib.util.spec_from_file_location("satellite_settings", SATELLITE_SETTINGS)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"loading {SATELLITE_SETTINGS}: not a Python module")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module  # dataclasses look their module up here
+    spec.loader.exec_module(module)
+    return module
+
+
+_settings = load_satellite_settings()
+_scene = _settings.MSH_SCENE
+SUMMIT = (_scene.summit.lat, _scene.summit.lon)
+CENTER = (_settings.MOUNTAIN_CENTER.lat, _settings.MOUNTAIN_CENTER.lon)
+GRID_HALF_M = _settings.GRID_HALF_M
+GRID_CELL_M = _settings.GRID_CELL_M
 GRID_SIZE = round(2 * GRID_HALF_M / GRID_CELL_M)
 HEIGHTMAP_CELL_M = 30.0
 HEIGHTMAP_FACTOR = round(HEIGHTMAP_CELL_M / GRID_CELL_M)
+HEIGHTMAP_FILE = "heightmap.u16"
+TERRAIN_FILE = "terrain.json"
+CENTER_MAP_FILE = "center-map.png"
 DECIMETERS_PER_METER = 10
-CIRCLE_RADIUS_M = 9000.0  # MSH_SCENE.radius_m: the ground the view keeps
+CIRCLE_RADIUS_M = _scene.radius_m  # the ground the view keeps
+# The fit must land this close to MOUNTAIN_CENTER. It moves a little with the
+# grid's cell edges and the service's resampling; more than this means the
+# ground or the method changed, and MOUNTAIN_CENTER needs a fresh look.
+CENTER_AGREES_M = 2.0
 
-# The still's viewpoint (MSH_SCENE.viewpoint and eye_m), so the 3D view can open from it.
-VIEWPOINT = (46.000, -122.1218)
-VIEWPOINT_EYE_M = 1000.0
+# The still's viewpoint, so the 3D view can open from it.
+VIEWPOINT = (_scene.viewpoint.lat, _scene.viewpoint.lon)
+VIEWPOINT_EYE_M = _scene.eye_m
 
 # The lava dome: USGS Geographic Names Information System feature 1528456, "Lava Dome",
 # 461156N 1221120W, an official name (Board decision, 1983). From the GNIS Washington
@@ -194,9 +222,21 @@ class Grid:
 
 
 def grid_bounds() -> tuple[float, float, float, float]:
-    """West, south, east, north of the satellite grid, in UTM meters."""
-    east, north = to_utm(*SUMMIT)
+    """West, south, east, north of the satellite grid, in UTM meters: centered on MOUNTAIN_CENTER."""
+    east, north = to_utm(*CENTER)
     return east - GRID_HALF_M, north - GRID_HALF_M, east + GRID_HALF_M, north + GRID_HALF_M
+
+
+def check_center(fitted: tuple[float, float], setting: tuple[float, float]) -> float:
+    """How far the fit lands from the setting, in meters; fails loudly past CENTER_AGREES_M."""
+    off = math.hypot(fitted[0] - setting[0], fitted[1] - setting[1])
+    if off > CENTER_AGREES_M:
+        raise ValueError(
+            f"the circle fit's center (UTM 10N {fitted[0]:.1f} E, {fitted[1]:.1f} N) lies {off:.1f} m"
+            f" from MOUNTAIN_CENTER ({setting[0]:.1f} E, {setting[1]:.1f} N), more than {CENTER_AGREES_M:.0f} m;"
+            " check the fit, then update MOUNTAIN_CENTER in pipeline/src/pipeline/satellite_settings.py"
+        )
+    return off
 
 
 def fetch_dem(path: Path) -> None:
@@ -323,20 +363,20 @@ def write_heightmap(grid: Grid, out_dir: Path, info: dict) -> None:
     f = HEIGHTMAP_FACTOR
     coarse = grid.heights[: rows // f * f, : cols // f * f].reshape(rows // f, f, cols // f, f).mean(axis=(1, 3))
     decimeters = np.clip(np.round(coarse * DECIMETERS_PER_METER), 0, np.iinfo(np.uint16).max).astype("<u2")
-    (out_dir / "heightmap.u16").write_bytes(decimeters.tobytes())
+    (out_dir / HEIGHTMAP_FILE).write_bytes(decimeters.tobytes())
     info["heightmap"] = {
-        "file": "heightmap.u16",
+        "file": HEIGHTMAP_FILE,
         "format": "little-endian uint16, ground height in decimeters, row 0 north, column 0 west",
         "columns": int(decimeters.shape[1]),
         "rows": int(decimeters.shape[0]),
         "cell_m": HEIGHTMAP_CELL_M,
     }
-    (out_dir / "terrain.json").write_text(json.dumps(info, indent=2) + "\n")
-    log(f"wrote {out_dir / 'heightmap.u16'} ({decimeters.shape[1]} x {decimeters.shape[0]}) and terrain.json")
+    (out_dir / TERRAIN_FILE).write_text(json.dumps(info, indent=2) + "\n")
+    log(f"wrote {out_dir / HEIGHTMAP_FILE} ({decimeters.shape[1]} x {decimeters.shape[0]}) and {TERRAIN_FILE}")
 
 
 def mark_map(map_path: Path, out_path: Path, grid: Grid, fits: list[CircleFit], center, circle_m: float) -> None:
-    image = Image.open(map_path).convert("RGB")
+    image = Image.open(map_path).convert("RGB")  # clear ground outside the circle comes out black
     if image.size != (GRID_SIZE, GRID_SIZE):
         raise ValueError(f"{map_path} is {image.size}, expected the {GRID_SIZE} px satellite grid")
     draw = ImageDraw.Draw(image)
@@ -355,7 +395,7 @@ def mark_map(map_path: Path, out_path: Path, grid: Grid, fits: list[CircleFit], 
     x, y = px(*center)
     r = circle_m / grid.cell_m
     draw.ellipse((x - r, y - r, x + r, y + r), outline=MARK_CIRCLE, width=LINE_PX)
-    for (lat, lon), color in ((SUMMIT, MARK_SUMMIT), (DOME, MARK_DOME), (from_utm(*center), MARK_CENTER)):
+    for (lat, lon), color in ((SUMMIT, MARK_SUMMIT), (DOME, MARK_DOME), (CENTER, MARK_CENTER)):
         x, y = px(*to_utm(lat, lon))
         m = MARK_RADIUS_PX
         draw.ellipse((x - m, y - m, x + m, y + m), fill=color, outline=(0, 0, 0), width=2)
@@ -364,7 +404,7 @@ def mark_map(map_path: Path, out_path: Path, grid: Grid, fits: list[CircleFit], 
 
 
 def parse_args(argv: list[str]) -> tuple[Path, Path | None, Path | None]:
-    usage = f"usage: python3 -I scripts/msh-terrain.py <out dir> [{FLAG_DEM} <cache.tif>] [{FLAG_MAP} <map.png>]"
+    usage = f"usage: python3 -I scripts/msh-terrain.py <out dir> [{FLAG_DEM} <cache.tif>] [{FLAG_MAP} <map.webp>]"
     if not argv or len(argv) % 2 == 0:
         raise SystemExit(usage)
     options = dict(zip(argv[1::2], argv[2::2]))
@@ -390,26 +430,29 @@ def main(out_dir: Path, dem_cache: Path | None, map_png: Path | None) -> None:
         grid = load_grid(dem_path)
     log(f"ground {grid.heights.min():.0f} to {grid.heights.max():.0f} m")
 
-    center, fits = find_center(grid, to_utm(*SUMMIT), CONTOUR_HEIGHTS_M)
-    center_ll = from_utm(*center)
+    fitted, fits = find_center(grid, to_utm(*SUMMIT), CONTOUR_HEIGHTS_M)
+    center = to_utm(*CENTER)
+    fit_off_m = check_center(fitted, center)
+    center_ll = CENTER
     print("height_m  center_east  center_north  radius_m  rms_m  kept  dropped  off_median_m")
     for fit in fits:
-        off = math.hypot(fit.east - center[0], fit.north - center[1])
+        off = math.hypot(fit.east - fitted[0], fit.north - fitted[1])
         print(
             f"{fit.height_m:8.0f}  {fit.east:11.1f}  {fit.north:12.1f}  {fit.radius_m:8.0f}"
             f"  {fit.rms_m:5.0f}  {fit.kept:4d}  {fit.dropped:7d}  {off:12.0f}"
         )
-    spread = [math.hypot(f.east - center[0], f.north - center[1]) for f in fits]
-    print(f"center: {center_ll[0]:.5f}, {center_ll[1]:.5f}; UTM 10N {center[0]:.1f} E, {center[1]:.1f} N")
+    spread = [math.hypot(f.east - fitted[0], f.north - fitted[1]) for f in fits]
+    fitted_ll = from_utm(*fitted)
+    print(f"fitted center: {fitted_ll[0]:.6f}, {fitted_ll[1]:.6f}; UTM 10N {fitted[0]:.1f} E, {fitted[1]:.1f} N")
     print(f"per-height centers lie {min(spread):.0f} to {max(spread):.0f} m from it (median {np.median(spread):.0f} m)")
+    print(f"MOUNTAIN_CENTER: {CENTER[0]:.6f}, {CENTER[1]:.6f}; the fit lands {fit_off_m:.1f} m from it")
     print("center is " + describe("summit", SUMMIT, center_ll))
     print("center is " + describe(f"lava dome ({DOME_SOURCE})", DOME, center_ll))
 
     west, south, east, north = grid_bounds()
-    fits_inside = min(center[0] - west, east - center[0], center[1] - south, north - center[1])
-    circle_m = min(CIRCLE_RADIUS_M, math.floor(fits_inside / 10) * 10)
-    if circle_m < CIRCLE_RADIUS_M:
-        print(f"the {CIRCLE_RADIUS_M:.0f} m circle around the center runs off the grid; it fits at {circle_m:.0f} m")
+    if CIRCLE_RADIUS_M > GRID_HALF_M:
+        raise ValueError(f"the {CIRCLE_RADIUS_M:.0f} m circle runs off the {GRID_HALF_M:.0f} m half-wide grid")
+    circle_m = CIRCLE_RADIUS_M
 
     def place(lat: float, lon: float) -> dict:
         e, n = to_utm(lat, lon)
@@ -420,6 +463,7 @@ def main(out_dir: Path, dem_cache: Path | None, map_png: Path | None) -> None:
         "crs": "EPSG:32610",
         "bounds": {"west": west, "south": south, "east": east, "north": north},
         "center": place(*center_ll),
+        "fitted_center": {**place(*fitted_ll), "from_center_m": round(fit_off_m, 1)},
         "center_from_heights_m": list(CONTOUR_HEIGHTS_M),
         "fits": [
             {
@@ -430,7 +474,7 @@ def main(out_dir: Path, dem_cache: Path | None, map_png: Path | None) -> None:
                 "rms_m": round(f.rms_m),
                 "kept": f.kept,
                 "dropped": f.dropped,
-                "from_center_m": round(math.hypot(f.east - center[0], f.north - center[1])),
+                "from_fitted_center_m": round(math.hypot(f.east - fitted[0], f.north - fitted[1])),
             }
             for f in fits
         ],
@@ -441,7 +485,7 @@ def main(out_dir: Path, dem_cache: Path | None, map_png: Path | None) -> None:
     }
     write_heightmap(grid, out_dir, info)
     if map_png is not None:
-        mark_map(map_png, out_dir / "center-map.png", grid, fits, center, circle_m)
+        mark_map(map_png, map_png.with_name(CENTER_MAP_FILE), grid, fits, center, circle_m)
 
 
 if __name__ == "__main__":

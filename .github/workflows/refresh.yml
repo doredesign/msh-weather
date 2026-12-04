@@ -18,11 +18,13 @@
 #            which refuse a forecast log shorter than the one downloaded. Hands
 #            this run's state on as the `new-state` artifact.
 #   satellite  no key, read-only token, beside the other two. Renders the
-#            mountain from recent Sentinel-2 passes (plan 02). A failure, or
-#            too little clear ground, keeps the live image; the run goes on.
+#            mountain from recent Sentinel-2 passes (plan 02), and the same
+#            passes seen from straight above for the 3D view, in two widths
+#            (plan 03). A failure, or too little clear ground, keeps the live
+#            images; the run goes on.
 #   publish  environment `r2`; with `state`, the only jobs that see the R2 key
 #            pair, each on one step. Uploads data.json and forecast.json, the
-#            satellite image and its JSON when this run made them, and then
+#            satellite images and their JSON when this run made them, and then
 #            the state, to the msh-weather-data bucket. The Worker serves
 #            /data/ from it, and only the published names, so state/ stays
 #            private.
@@ -226,6 +228,8 @@ jobs:
           name: satellite
           path: |
             out/satellite.webp
+            out/satellite-map-1920.webp
+            out/satellite-map-960.webp
             out/satellite.json
           if-no-files-found: ignore
           retention-days: 5
@@ -271,10 +275,18 @@ jobs:
           }
           upload data.json application/json
           upload forecast.json application/json
-          # The image before its JSON, so the page never reads dates for an
-          # image that has not landed yet.
-          if [ -f out/satellite.webp ] && [ -f out/satellite.json ]; then
-            upload satellite.webp image/webp
+          # The images before their JSON, so the page never reads dates for
+          # an image that has not landed yet. All four or none: the still and
+          # the top-down photos are from the same passes.
+          satellite_images="satellite.webp satellite-map-1920.webp satellite-map-960.webp"
+          has_satellite=yes
+          for name in $satellite_images satellite.json; do
+            [ -f "out/$name" ] || has_satellite=no
+          done
+          if [ "$has_satellite" = yes ]; then
+            for name in $satellite_images; do
+              upload "$name" image/webp
+            done
             upload satellite.json application/json
           else
             echo "::notice::no satellite view this run; the live one stays"

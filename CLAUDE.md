@@ -10,24 +10,25 @@ The project record lives in the repo, in `docs/hub/`. **`docs/hub/README.md` is 
 
 ## Read before you write
 
-| If you are                                         | Read                                                                           |
-| -------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Changing anything structural                       | `docs/Architecture.md`, then the decisions in `docs/hub/decisions/`            |
-| Picking up a piece of work                         | `plans/README.md`, then the plan file                                          |
-| Recording a decision, question, risk or session    | `docs/hub/README.md`, then the template in `docs/hub/_templates/`              |
-| Naming anything, in code or on the page            | The Vocabulary section of `docs/hub/README.md`                                 |
-| Adding, changing or crediting a data source        | `docs/Data-sources.md`                                                         |
-| Changing how the page looks                        | `mockups/look-3/1-two-numbers.html` (ADR-0006), then the Tailwind theme tokens |
-| Checking what the old page did                     | `reference/artifact-2026-12-02/` (read only, never edited)                     |
-| Writing or running a real browser test             | `e2e/README.md`                                                                |
-| Setting up, running locally, or preparing a deploy | `README.md`                                                                    |
-| Changing a number, chart or rule the page shows    | `src/lib/README.md` (pure logic; `settings.ts` holds every setting)            |
-| Changing what the browser does on the page         | `src/client/README.md`                                                         |
-| Changing a section's markup                        | `src/components/README.md`, then `src/layouts/` and `src/pages/`               |
-| Changing the theme tokens                          | `src/styles/README.md`                                                         |
-| Changing what the Worker serves or its cron        | `src/lib/dataRoute.ts`, `src/lib/refreshDispatch.ts`, then `wrangler.jsonc`    |
-| Changing the refresh pipeline or its schedule      | `pipeline/README.md`, then `.github/workflows/refresh.yml`                     |
-| Creating the bucket, tokens or GitHub secrets      | `docs/One-time-setup.md` (Peter runs every command in it)                      |
+| If you are                                         | Read                                                                                                                      |
+| -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Changing anything structural                       | `docs/Architecture.md`, then the decisions in `docs/hub/decisions/`                                                       |
+| Picking up a piece of work                         | `plans/README.md`, then the plan file                                                                                     |
+| Recording a decision, question, risk or session    | `docs/hub/README.md`, then the template in `docs/hub/_templates/`                                                         |
+| Naming anything, in code or on the page            | The Vocabulary section of `docs/hub/README.md`                                                                            |
+| Adding, changing or crediting a data source        | `docs/Data-sources.md`                                                                                                    |
+| Changing how the page looks                        | `mockups/look-3/1-two-numbers.html` (ADR-0006), then the Tailwind theme tokens                                            |
+| Checking what the old page did                     | `reference/artifact-2026-12-02/` (read only, never edited)                                                                |
+| Writing or running a real browser test             | `e2e/README.md`                                                                                                           |
+| Setting up, running locally, or preparing a deploy | `README.md`                                                                                                               |
+| Changing a number, chart or rule the page shows    | `src/lib/README.md` (pure logic; `settings.ts` holds every setting)                                                       |
+| Changing what the browser does on the page         | `src/client/README.md`                                                                                                    |
+| Changing a section's markup                        | `src/components/README.md`, then `src/layouts/` and `src/pages/`                                                          |
+| Changing the theme tokens                          | `src/styles/README.md`                                                                                                    |
+| Changing what the Worker serves or its cron        | `src/lib/dataRoute.ts`, `src/lib/refreshDispatch.ts`, then `wrangler.jsonc`                                               |
+| Changing the 3D view's ground or its routes        | `plans/03-turn-the-mountain.md`, then `scripts/msh-terrain.py` and `scripts/msh-routes.py` (they write `public/terrain/`) |
+| Changing the refresh pipeline or its schedule      | `pipeline/README.md`, then `.github/workflows/refresh.yml`                                                                |
+| Creating the bucket, tokens or GitHub secrets      | `docs/One-time-setup.md` (Peter runs every command in it)                                                                 |
 
 Each directory under `src/` and `pipeline/` has a README of its own. A plan that lands a directory adds it to this table in the same change.
 
