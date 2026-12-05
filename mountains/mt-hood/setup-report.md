@@ -23,6 +23,12 @@ The draft config is `mountains/mt-hood.json`. Every field the script could not d
 | summit     | 45.3733674, -121.6957784 | 11,235 ft | USGS 3DEP ground height at the point | 11,235 ft       | PQR/143,91 | PQR    | OR (Government Camp) |
 | timberline | 45.3309, -121.7113       | 5,939 ft  | USGS 3DEP ground height at the point | 5,939 ft        | PQR/142,89 | PQR    | OR (Government Camp) |
 
+## The bases' NWS grid cells
+
+The NWS forecast for a base is its grid cell's, worked out for the cell's own ground height. A cell more than 300 ft above or below the base is flagged, with the neighbor closest in height.
+
+- timberline: its cell PQR/142,89 stands at 6,339 ft, 400 ft above the base, more than 300 ft off. The neighboring cell closest to the base's height is PQR/143,89, at 6,086 ft, 147 ft above the base. Pick one for `points[].nws_grid` (St. Helens' Lone Butte keeps a neighbor for this reason, Q-0016).
+
 ## NOMADS boxes
 
 - GFS: north 45.75, south 45.0, west -122.0, east -121.25: the 0.25 degree grid lines with at least one cell beyond every point.
@@ -72,6 +78,7 @@ Stations within 15 miles of the base:
 - [ ] Each level's place name (`levels[].place`), in a climber's words.
 - [ ] The mid level's height (`levels[1].elev_ft`) and the place it stands for.
 - [ ] Which SNOTEL stations the page shows: trim `stations` to them, and give each a short key.
+- [ ] The NWS grid cell for timberline: its cell PQR/142,89 stands at 6,339 ft, 400 ft above the base, more than 300 ft off. The neighboring cell closest to the base's height is PQR/143,89, at 6,086 ft, 147 ft above the base. Pick one for `points[].nws_grid` (St. Helens' Lone Butte keeps a neighbor for this reason, Q-0016).
 - [ ] timberline: keep Mt Hood Test Site in `stations`; the config has no field yet that says a base's snow is nearest-station (plan 08).
 - [ ] The access block (a land manager's status page), if the mountain has one; otherwise leave it out.
 - [ ] The written sources to summarize, each with its row in `docs/Data-sources.md`, approved by Peter.

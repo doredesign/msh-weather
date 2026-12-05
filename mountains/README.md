@@ -18,6 +18,13 @@ The pipeline reads a config with `pipeline/src/pipeline/mountain_read.py` (into 
 | `parks[].estimate`  | `parts`: each part is a list of formulas, tried in order, the first whose stations all have a depth is used; the estimate is the mean of the parts worked out, never below zero. `outcomes`: the method and typical error for every combination of formulas used. `fit` says what the formulas were fitted to |
 | `access` (optional) | A Forest Service page whose status says whether the climbing season base is open                                                                                                                                                                                                                              |
 
+## Choices in mt-st-helens.json
+
+JSON holds no comments, so the reasons live here.
+
+- Lone Butte's `nws_grid` is `PQR/143,122`, not the `PQR/144,123` that api.weather.gov answers for its coordinates: 143,122's ground is 3,077 ft, 83 ft below the sno-park's 3,160 ft, against 3,635 ft (Q-0016). The setup script flags any base whose own cell is more than 300 ft off and names the neighbor closest in height.
+- The Bivouac's `nws_grid` is `null`, so each refresh looks it up and gets Marble Mountain's cell (2,710 ft, 990 ft below it). Open as Q-0017.
+
 A new mountain's config is drafted by `scripts/mountain-setup.py` (plan 08, stage C) and finished by the checklist in its `setup-report.md`. Every source a config makes the pipeline fetch needs its row in `docs/Data-sources.md` first.
 
 Changing a number in `mt-st-helens.json` changes the page: `pipeline/tests/test_golden.py` pins forecast.json and data.json byte for byte and will fail, which is the point. Such a change goes through a plan (CLAUDE.md), with new goldens.

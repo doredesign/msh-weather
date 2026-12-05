@@ -4,8 +4,10 @@ The fixtures in tests/fixtures/golden/ are one real refresh, recorded on
 2026-12-04 at about 23:00 UTC (every response each script fetched, and the
 models' point data after download), replayed through the scripts as they
 stood before plan 08 with the clock frozen. The goldens are what those
-scripts wrote. Any change to either script must leave every byte the same,
-unless a plan says the numbers change and the goldens are made again.
+scripts wrote, gzipped so that no formatter (the commit hook runs Prettier
+on every .json) can change a byte of them. Any change to either script
+must leave every byte the same, unless a plan says the numbers change and
+the goldens are made again.
 """
 
 import base64
@@ -43,6 +45,11 @@ type Json = dict[str, object]
 def read_gz(name: str) -> object:
     with gzip.open(GOLDEN / name, "rt", encoding="utf-8") as file:
         return cast("object", json.load(file))
+
+
+def golden_bytes(name: str) -> bytes:
+    """A golden output exactly as the script wrote it."""
+    return gzip.decompress((GOLDEN / f"{name}.gz").read_bytes())
 
 
 def revive(value: object) -> object:
@@ -124,9 +131,8 @@ def test_forecast_json_and_the_log_are_unchanged(
 ) -> None:
     monkeypatch.setattr(forecast, "get", fake_network("forecast-responses.json.gz", as_text=False))
     run_forecast_finish(tmp_path, st_helens)
-    assert (tmp_path / "forecast.json").read_bytes() == (GOLDEN / "forecast.json").read_bytes()
-    log = (tmp_path / "forecast_log.json").read_bytes()
-    assert log == (GOLDEN / "forecast_log.json").read_bytes()
+    assert (tmp_path / "forecast.json").read_bytes() == golden_bytes("forecast.json")
+    assert (tmp_path / "forecast_log.json").read_bytes() == golden_bytes("forecast_log.json")
 
 
 def test_the_forecast_is_the_same_whatever_the_hash_seed(tmp_path: Path) -> None:
@@ -179,6 +185,8 @@ def test_the_fetchers_read_the_same_numbers(
 def test_data_json_is_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(update, "get", fake_network("update-responses.json.gz", as_text=True))
     out = tmp_path / "data.json"
+    forecast_json = tmp_path / "forecast.json"
+    _ = forecast_json.write_bytes(golden_bytes("forecast.json"))
     argv = [
         "msh-update",
         "--out",
@@ -186,8 +194,8 @@ def test_data_json_is_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         "--notes",
         str(NOTES / "notes.json"),
         "--forecast",
-        str(GOLDEN / "forecast.json"),
+        str(forecast_json),
     ]
     monkeypatch.setattr(sys, "argv", argv)
     update.main(frozen(UPDATE_NOW))
-    assert out.read_bytes() == (GOLDEN / "data.json").read_bytes()
+    assert out.read_bytes() == golden_bytes("data.json")

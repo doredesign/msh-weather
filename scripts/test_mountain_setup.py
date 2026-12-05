@@ -264,7 +264,8 @@ def test_st_helens_reproduces_its_summit_office_and_grid_cells() -> None:
         if point["key"] == "lonebutte":
             # Recorded 2026-12-04: api.weather.gov puts Lone Butte's coordinates in
             # PQR/144,123, one cell off the PQR/143,122 the old page carried. The
-            # config keeps the old value until someone looks into it (plan 08 report).
+            # config keeps 143,122, whose ground is closer to the sno-park's height
+            # (Q-0016); the report's grid cell check names it.
             assert point["nws_grid"] == "PQR/143,122" and drafted["lonebutte"] == "PQR/144,123"
         elif point["nws_grid"] is not None:  # bivouac's is looked up at run time
             assert drafted[point["key"]] == point["nws_grid"], (point, drafted)
@@ -342,6 +343,41 @@ def test_mount_hood_from_its_summit_and_timberline() -> None:
     assert config["stations"][0]["triplet"] == "651:OR:SNTL"
     assert "**nearest-station**: Mt Hood Test Site (651:OR:SNTL), 0.7 mi away, 559 ft below the base" in report
     assert "Fifteenmile (1314:OR:SNTL) | 8.9 mi | 31 ft above | 94 degrees | no: other side of the mountain" in report
+
+
+# --- The bases' grid cells --------------------------------------------------------------------
+
+
+def test_lone_butte_is_flagged_and_its_closest_neighbor_is_the_one_the_config_keeps() -> None:
+    _, report = st_helens_run()
+    assert (
+        "- lonebutte: its cell PQR/144,123 stands at 3,635 ft, 475 ft above the base, more than 300 ft off. "
+        "The neighboring cell closest to the base's height is PQR/143,122, at 3,077 ft, 83 ft below the base."
+    ) in report
+    assert "- marble: its cell PQR/135,129 stands at 2,710 ft, 10 ft above the base.\n" in report
+
+
+def test_a_flagged_cell_goes_on_the_checklist() -> None:
+    _, report = st_helens_run()
+    still_to_pick = report.split("## Still to pick", 1)[1]
+    assert "The NWS grid cell for lonebutte: its cell PQR/144,123" in still_to_pick
+    assert "The NWS grid cell for marble" not in still_to_pick
+
+
+def test_timberline_is_flagged_with_a_closer_neighbor() -> None:
+    specs = [
+        setup.PointSpec(setup.SUMMIT_KEY, 45.3733674, -121.6957784, None),
+        setup.PointSpec("timberline", 45.3309, -121.7113, None),
+    ]
+    _, report = run_recorded("mt-hood", "Mount Hood", specs, set())
+    assert "- timberline: its cell PQR/142,89 stands at 6,339 ft, 400 ft above the base" in report
+    assert "is PQR/143,89, at 6,086 ft, 147 ft above the base." in report
+
+
+def test_neighbors_surround_the_cell() -> None:
+    assert setup.neighbor_grids("PQR/10,20") == [
+        "PQR/9,19", "PQR/9,20", "PQR/9,21", "PQR/10,19", "PQR/10,21", "PQR/11,19", "PQR/11,20", "PQR/11,21",
+    ]
 
 
 # --- --check ----------------------------------------------------------------------------------
