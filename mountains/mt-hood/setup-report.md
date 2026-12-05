@@ -23,11 +23,21 @@ The draft config is `mountains/mt-hood.json`. Every field the script could not d
 | summit     | 45.3733674, -121.6957784 | 11,235 ft | USGS 3DEP ground height at the point | 11,235 ft       | PQR/143,91 | PQR    | OR (Government Camp) |
 | timberline | 45.3309, -121.7113       | 5,939 ft  | USGS 3DEP ground height at the point | 5,939 ft        | PQR/142,89 | PQR    | OR (Government Camp) |
 
-## The bases' NWS grid cells
+## NWS grid cells
 
-The NWS forecast for a base is its grid cell's, worked out for the cell's own ground height. A cell more than 300 ft above or below the base is flagged, with the neighbor closest in height.
+Each base's and station's NWS forecast comes from one grid cell, chosen here once and kept in the config, never looked up by a refresh (ADR-0021). A cell's forecast is for its own ground height, so where the cell a place sits in stands more than 300 ft above or below it, the neighbor closest to its height is chosen instead. The summit keeps its own cell: the pipeline moves the forecast's temperature up to each level.
 
-- timberline: its cell PQR/142,89 stands at 6,339 ft, 400 ft above the base, more than 300 ft off. The neighboring cell closest to the base's height is PQR/143,89, at 6,086 ft, 147 ft above the base. Pick one for `points[].nws_grid` (St. Helens' Lone Butte keeps a neighbor for this reason, Q-0016).
+- timberline: its own cell PQR/142,89 stands at 6,339 ft, 400 ft above it, more than 300 ft off. Chosen instead: the neighbor closest to its height, PQR/143,89, at 6,086 ft, 147 ft above it.
+- Mt Hood Test Site: its own cell PQR/142,88 stands at 4,843 ft, 537 ft below it, more than 300 ft off. Chosen instead: the neighbor closest to its height, PQR/143,88, at 5,056 ft, 324 ft below it.
+- Red Hill: its own cell PQR/144,95 stands at 4,236 ft, 174 ft below it; kept.
+- Fifteenmile: its own cell PQR/148,89 stands at 5,404 ft, 566 ft below it, more than 300 ft off. Chosen instead: the neighbor closest to its height, PQR/148,88, at 5,699 ft, 271 ft below it.
+- Mud Ridge: its own cell PQR/141,85 stands at 3,448 ft, 622 ft below it, more than 300 ft off. Chosen instead: the neighbor closest to its height, PQR/140,86, at 4,052 ft, 18 ft below it.
+- Blazed Alder: its own cell PQR/138,94 stands at 3,215 ft, 445 ft below it, more than 300 ft off. Chosen instead: the neighbor closest to its height, PQR/139,94, at 3,599 ft, 61 ft below it.
+- Clear Lake: its own cell PDT/33,95 stands at 3,773 ft, 37 ft below it; kept.
+- South Fork Bull Run: its own cell PQR/133,96 stands at 2,628 ft, 62 ft below it; kept.
+- Greenpoint: its own cell PQR/145,102 stands at 3,287 ft, 33 ft below it; kept.
+- North Fork: its own cell PQR/135,101 stands at 3,156 ft, 86 ft above it; kept.
+- Clackamas Lake: its own cell PQR/139,78 stands at 3,399 ft, 1 ft below it; kept.
 
 ## NOMADS boxes
 
@@ -78,7 +88,6 @@ Stations within 15 miles of the base:
 - [ ] Each level's place name (`levels[].place`), in a climber's words.
 - [ ] The mid level's height (`levels[1].elev_ft`) and the place it stands for.
 - [ ] Which SNOTEL stations the page shows: trim `stations` to them, and give each a short key.
-- [ ] The NWS grid cell for timberline: its cell PQR/142,89 stands at 6,339 ft, 400 ft above the base, more than 300 ft off. The neighboring cell closest to the base's height is PQR/143,89, at 6,086 ft, 147 ft above the base. Pick one for `points[].nws_grid` (St. Helens' Lone Butte keeps a neighbor for this reason, Q-0016).
 - [ ] timberline: keep Mt Hood Test Site in `stations`; the config has no field yet that says a base's snow is nearest-station (plan 08).
 - [ ] The access block (a land manager's status page), if the mountain has one; otherwise leave it out.
 - [ ] The written sources to summarize, each with its row in `docs/Data-sources.md`, approved by Peter.

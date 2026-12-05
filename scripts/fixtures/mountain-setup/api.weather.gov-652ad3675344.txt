@@ -1,0 +1,1 @@
+{"properties": {"elevation": {"unitCode": "wmoUnit:m", "value": 805.8912}}}

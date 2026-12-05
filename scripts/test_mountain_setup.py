@@ -256,19 +256,19 @@ def test_a_point_outside_nws_coverage_is_refused() -> None:
 
 
 def test_st_helens_reproduces_its_summit_office_and_grid_cells() -> None:
+    """Every point's chosen cell is the config's, Lone Butte and the Bivouac included (ADR-0021)."""
     config, _ = st_helens_run()
     assert config["summit"] == ST_HELENS["summit"]
     assert config["nws_office"] == ST_HELENS["nws_office"]
     drafted = {p["key"]: p["nws_grid"] for p in config["points"]}
-    for point in ST_HELENS["points"]:
-        if point["key"] == "lonebutte":
-            # Recorded 2026-12-04: api.weather.gov puts Lone Butte's coordinates in
-            # PQR/144,123, one cell off the PQR/143,122 the old page carried. The
-            # config keeps 143,122, whose ground is closer to the sno-park's height
-            # (Q-0016); the report's grid cell check names it.
-            assert point["nws_grid"] == "PQR/143,122" and drafted["lonebutte"] == "PQR/144,123"
-        elif point["nws_grid"] is not None:  # bivouac's is looked up at run time
-            assert drafted[point["key"]] == point["nws_grid"], (point, drafted)
+    assert drafted == {p["key"]: p["nws_grid"] for p in ST_HELENS["points"]}
+
+
+def test_st_helens_stations_get_the_configs_grid_cells() -> None:
+    config, _ = st_helens_run()
+    drafted = {s["triplet"]: s["nws_grid"] for s in config["stations"]}
+    for station in ST_HELENS["stations"]:
+        assert drafted[station["triplet"]] == station["nws_grid"], station
 
 
 def test_st_helens_candidates_hold_its_six_stations() -> None:
@@ -338,7 +338,7 @@ def test_mount_hood_from_its_summit_and_timberline() -> None:
     ]
     config, report = run_recorded("mt-hood", "Mount Hood", specs, set())
     assert config["summit"]["elev_ft"] == 11235
-    assert [p["nws_grid"] for p in config["points"]] == ["PQR/143,91", "PQR/142,89"]
+    assert [p["nws_grid"] for p in config["points"]] == ["PQR/143,91", "PQR/143,89"]
     assert config["nws_office"] == "PQR"
     assert config["stations"][0]["triplet"] == "651:OR:SNTL"
     assert "**nearest-station**: Mt Hood Test Site (651:OR:SNTL), 0.7 mi away, 559 ft below the base" in report
@@ -348,30 +348,34 @@ def test_mount_hood_from_its_summit_and_timberline() -> None:
 # --- The bases' grid cells --------------------------------------------------------------------
 
 
-def test_lone_butte_is_flagged_and_its_closest_neighbor_is_the_one_the_config_keeps() -> None:
+def test_lone_butte_gets_the_neighbor_closest_to_its_height() -> None:
     _, report = st_helens_run()
     assert (
-        "- lonebutte: its cell PQR/144,123 stands at 3,635 ft, 475 ft above the base, more than 300 ft off. "
-        "The neighboring cell closest to the base's height is PQR/143,122, at 3,077 ft, 83 ft below the base."
+        "- lonebutte: its own cell PQR/144,123 stands at 3,635 ft, 475 ft above it, more than 300 ft off. "
+        "Chosen instead: the neighbor closest to its height, PQR/143,122, at 3,077 ft, 83 ft below it."
     ) in report
-    assert "- marble: its cell PQR/135,129 stands at 2,710 ft, 10 ft above the base.\n" in report
+    assert "- marble: its own cell PQR/135,129 stands at 2,710 ft, 10 ft above it; kept.\n" in report
 
 
-def test_a_flagged_cell_goes_on_the_checklist() -> None:
+def test_a_station_far_from_its_cell_gets_a_neighbor() -> None:
     _, report = st_helens_run()
-    still_to_pick = report.split("## Still to pick", 1)[1]
-    assert "The NWS grid cell for lonebutte: its cell PQR/144,123" in still_to_pick
-    assert "The NWS grid cell for marble" not in still_to_pick
+    assert "- Swift Creek: its own cell PQR/135,130 stands at 4,003 ft, 437 ft below it" in report
+    assert "PQR/136,131, at 4,446 ft, 6 ft above it." in report
 
 
-def test_timberline_is_flagged_with_a_closer_neighbor() -> None:
+def test_timberline_gets_a_cell_nearer_its_height() -> None:
     specs = [
         setup.PointSpec(setup.SUMMIT_KEY, 45.3733674, -121.6957784, None),
         setup.PointSpec("timberline", 45.3309, -121.7113, None),
     ]
-    _, report = run_recorded("mt-hood", "Mount Hood", specs, set())
-    assert "- timberline: its cell PQR/142,89 stands at 6,339 ft, 400 ft above the base" in report
-    assert "is PQR/143,89, at 6,086 ft, 147 ft above the base." in report
+    config, report = run_recorded("mt-hood", "Mount Hood", specs, set())
+    assert "- timberline: its own cell PQR/142,89 stands at 6,339 ft, 400 ft above it" in report
+    assert {p["key"]: p["nws_grid"] for p in config["points"]}["timberline"] == "PQR/143,89"
+
+
+def test_every_drafted_station_has_a_grid_cell() -> None:
+    config, _ = st_helens_run()
+    assert all(isinstance(s["nws_grid"], str) for s in config["stations"])
 
 
 def test_neighbors_surround_the_cell() -> None:

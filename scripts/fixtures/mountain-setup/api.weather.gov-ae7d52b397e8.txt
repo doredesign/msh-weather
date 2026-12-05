@@ -1,0 +1,1 @@
+{"properties": {"gridId": "PQR", "gridX": 148, "gridY": 89, "cwa": "PQR", "relativeLocation": {"properties": {"city": "Government Camp", "state": "OR"}}}}

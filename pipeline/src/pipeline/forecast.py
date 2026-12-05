@@ -33,7 +33,10 @@ Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 #      so a tie went whichever way Python's per-process string hashing put
 #      first, and the same data could show S in one run and SSE in the next.
 #   7. Plan 08: the mountain's points, stations, levels, NOMADS boxes, NWS
-#      office and access page come from its config (mountains/<id>.json), and
+#      office and access page come from its config (mountains/<id>.json), with
+#      every point's NWS grid cell chosen once there (ADR-0021), the SNOTEL log
+#      request ending on the UTC date (it was the machine's local date, UTC on
+#      GitHub's runners, so a refresh asks for the same days as before), and
 #      the clock is passed in, so tests/test_golden.py can pin
 #      forecast.json and the log byte for byte. No formula changed.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
@@ -63,7 +66,7 @@ def model_points(mountain: Mountain) -> dict[str, dict[str, object]]:
     """Every place the models are read at: the config's points, then its SNOTEL stations."""
     points = {p.key: {"lat": p.lat, "lon": p.lon, "nws": p.nws_grid} for p in mountain.points}
     for st_ in mountain.stations:
-        points[st_.key] = {"lat": st_.lat, "lon": st_.lon, "nws": None}
+        points[st_.key] = {"lat": st_.lat, "lon": st_.lon, "nws": st_.nws_grid}
     return points
 
 
@@ -379,10 +382,7 @@ def parse_valid(v):
 def fetch_nws(POINTS: dict[str, dict[str, object]]) -> tuple[dict[str, object], dict[str, object]]:
     out, meta = {}, {}
     for k, p in POINTS.items():
-        grid = p["nws"]
-        if not grid:
-            pp = json.loads(get(f"https://api.weather.gov/points/{p['lat']},{p['lon']}"))["properties"]
-            grid = f"{pp['gridId']}/{pp['gridX']},{pp['gridY']}"
+        grid = p["nws"]   # chosen once and kept in the config (ADR-0021), never looked up here
         g = json.loads(get(f"https://api.weather.gov/gridpoints/{grid}"))["properties"]
         elev = g["elevation"]["value"]
         hourly = {}
@@ -830,7 +830,7 @@ def finish(a: object, mountain: Mountain, runs: object, raw: object, nws_meta: o
             errors["notes"] = str(e)
     Path(a.out).write_text(json.dumps(fc, separators=(",", ":")))
     try:
-        update_log(a.log, fc, fetch_snotel(mountain.stations, clock().astimezone().date()),
+        update_log(a.log, fc, fetch_snotel(mountain.stations, clock().astimezone(UTC).date()),
                    [pk.key for pk in mountain.parks])
     except Exception as e:
         print("log not updated:", e)

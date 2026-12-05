@@ -1,9 +1,10 @@
 """Golden-output tests: forecast.py and update.py pinned byte for byte (plan 08, stage B).
 
 The fixtures in tests/fixtures/golden/ are one real refresh, recorded on
-2026-12-04 at about 23:00 UTC (every response each script fetched, and the
+2026-12-05 at about 00:20 UTC (every response each script fetched, and the
 models' point data after download), replayed through the scripts as they
-stood before plan 08 with the clock frozen. The goldens are what those
+stood before plan 08, with ADR-0021's chosen NWS grid cells patched in and
+the clock frozen. The goldens are what those
 scripts wrote, gzipped so that no formatter (the commit hook runs Prettier
 on every .json) can change a byte of them. Any change to either script
 must leave every byte the same, unless a plan says the numbers change and
@@ -31,8 +32,8 @@ from pipeline.mountain_read import config_path, read_mountain
 
 GOLDEN = Path(__file__).parent / "fixtures" / "golden"
 NOTES = Path(__file__).parent / "fixtures" / "state"
-FORECAST_NOW = dt.datetime(2026, 12, 4, 23, 8, 57, tzinfo=dt.UTC)
-UPDATE_NOW = dt.datetime(2026, 12, 4, 23, 9, 3, tzinfo=dt.UTC)
+FORECAST_NOW = dt.datetime(2026, 12, 5, 0, 20, 36, tzinfo=dt.UTC)
+UPDATE_NOW = dt.datetime(2026, 12, 5, 0, 20, 41, tzinfo=dt.UTC)
 # The fetchers are pinned on a few forecast hours, to keep the fixtures small.
 GFS_HOURS = (0, 3, 6, 9, 12)
 HRRR_HOURS = (0, 3, 6)

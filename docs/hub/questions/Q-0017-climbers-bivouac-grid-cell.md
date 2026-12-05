@@ -1,10 +1,12 @@
 ---
 id: Q-0017
 title: Climbers Bivouac (3,700 ft) is read from Marble Mountain's NWS grid cell, whose ground is 2,710 ft. Pin it to a cell nearer its height?
-status: open
+status: answered
 ask: [peter]
 raised: 2026-12-04
 topics: [forecast]
+answered: 2026-12-04
+answer: Pin PQR/134,130 (Peter, 2026-12-04). And every point's cell is now chosen once by height and kept in the config, never looked up at run time. ADR-0021.
 ---
 
 Found by the setup script's grid cell check (Q-0016). Bivouac's point has no NWS grid cell in the config, so each refresh looks it up on api.weather.gov, which answers PQR/135,129, the same cell as Marble Mountain Sno-Park. That cell's ground is 2,710 ft, 990 ft below the Bivouac. The neighboring cell PQR/134,130 stands at 3,691 ft.

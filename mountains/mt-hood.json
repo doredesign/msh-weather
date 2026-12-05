@@ -32,7 +32,7 @@
       "key": "timberline",
       "lat": 45.3309,
       "lon": -121.7113,
-      "nws_grid": "PQR/142,89"
+      "nws_grid": "PQR/143,89"
     }
   ],
   "levels": [
@@ -77,6 +77,7 @@
       "lat": 45.32097,
       "lon": -121.7158,
       "elev_ft": 5380,
+      "nws_grid": "PQR/143,88",
       "nohrsc_id": "MTHO3"
     },
     {
@@ -86,6 +87,7 @@
       "lat": 45.4643,
       "lon": -121.70428,
       "elev_ft": 4410,
+      "nws_grid": "PQR/144,95",
       "nohrsc_id": "REDO3"
     },
     {
@@ -95,6 +97,7 @@
       "lat": 45.35265,
       "lon": -121.53,
       "elev_ft": 5970,
+      "nws_grid": "PQR/148,88",
       "nohrsc_id": "FFMO3"
     },
     {
@@ -104,6 +107,7 @@
       "lat": 45.25362,
       "lon": -121.73673,
       "elev_ft": 4070,
+      "nws_grid": "PQR/140,86",
       "nohrsc_id": "MUDO3"
     },
     {
@@ -113,6 +117,7 @@
       "lat": 45.4287,
       "lon": -121.85605,
       "elev_ft": 3660,
+      "nws_grid": "PQR/139,94",
       "nohrsc_id": "BLAO3"
     },
     {
@@ -122,6 +127,7 @@
       "lat": 45.18832,
       "lon": -121.6916,
       "elev_ft": 3810,
+      "nws_grid": "PDT/33,95",
       "nohrsc_id": "CLKO3"
     },
     {
@@ -131,6 +137,7 @@
       "lat": 45.44575,
       "lon": -122.03125,
       "elev_ft": 2690,
+      "nws_grid": "PQR/133,96",
       "nohrsc_id": "SFBO3"
     },
     {
@@ -140,6 +147,7 @@
       "lat": 45.62237,
       "lon": -121.70415,
       "elev_ft": 3320,
+      "nws_grid": "PQR/145,102",
       "nohrsc_id": "GRPO3"
     },
     {
@@ -149,6 +157,7 @@
       "lat": 45.5505,
       "lon": -122.00283,
       "elev_ft": 3070,
+      "nws_grid": "PQR/135,101",
       "nohrsc_id": "NFRO3"
     },
     {
@@ -158,6 +167,7 @@
       "lat": 45.09658,
       "lon": -121.75443,
       "elev_ft": 3400,
+      "nws_grid": "PQR/139,78",
       "nohrsc_id": "CLLO3"
     }
   ],

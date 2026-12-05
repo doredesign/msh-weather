@@ -1,0 +1,1 @@
+{"properties": {"gridId": "PQR", "gridX": 135, "gridY": 101, "cwa": "PQR", "relativeLocation": {"properties": {"city": "North Bonneville", "state": "WA"}}}}

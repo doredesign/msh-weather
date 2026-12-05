@@ -64,7 +64,7 @@ export interface MountainPoint {
   key: string;
   lat: number;
   lon: number;
-  nwsGrid: string | null;
+  nwsGrid: string;
 }
 
 export interface MountainLevelConfig {
@@ -83,6 +83,7 @@ export interface StationConfig {
   lat: number;
   lon: number;
   elevFt: number;
+  nwsGrid: string;
   nohrscId: string | null;
 }
 
@@ -274,6 +275,7 @@ function readStation(station: Reader): StationConfig {
     lat: station.num(KEY.LAT),
     lon: station.num(KEY.LON),
     elevFt: station.whole(KEY.ELEV_FT),
+    nwsGrid: station.str(KEY.NWS_GRID),
     nohrscId: station.optionalStr(KEY.NOHRSC_ID),
   };
 }
@@ -312,7 +314,7 @@ export function toMountainConfig(raw: unknown, file: string): MountainConfig {
       key: point.str(KEY.KEY),
       lat: point.num(KEY.LAT),
       lon: point.num(KEY.LON),
-      nwsGrid: point.optionalStr(KEY.NWS_GRID),
+      nwsGrid: point.str(KEY.NWS_GRID),
     })),
     levels: top.children(KEY.LEVELS).map(readLevel),
     stations: top.children(KEY.STATIONS).map(readStation),

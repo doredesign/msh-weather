@@ -1,0 +1,1 @@
+{"properties": {"gridId": "PQR", "gridX": 138, "gridY": 94, "cwa": "PQR", "relativeLocation": {"properties": {"city": "Mount Hood Villages", "state": "OR"}}}}

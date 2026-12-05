@@ -1,0 +1,1 @@
+{"properties": {"gridId": "PQR", "gridX": 136, "gridY": 135, "cwa": "PQR", "relativeLocation": {"properties": {"city": "Cougar", "state": "WA"}}}}

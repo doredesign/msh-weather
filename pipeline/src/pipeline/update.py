@@ -22,7 +22,8 @@ WA State Parks grooming logs).
 #      written are the same.
 #   4. Plan 08: the stations, the sno-parks and their fitted formulas come from
 #      the mountain's config (mountains/<id>.json), applied by
-#      park_estimate.estimate_depth, and the clock is passed in, so
+#      park_estimate.estimate_depth, every station's NWS grid cell is the
+#      config's instead of looked up each run (ADR-0021), and the clock is passed in, so
 #      tests/test_golden.py can pin data.json byte for byte. No number changed.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
 # later step refactors it under the strict checks.
@@ -95,11 +96,6 @@ def awdb(duration, begin, end, stations):
         out[trip[stn["stationTriplet"]]] = [(v["date"], float(v["value"])) for v in vals
                                             if v.get("value") is not None and 0 <= v["value"] < 400]
     return out
-
-
-def nws_grid_for(lat, lon):
-    p = json.loads(get(f"https://api.weather.gov/points/{lat},{lon}"))["properties"]
-    return f"{p['gridId']}/{p['gridX']},{p['gridY']}"
 
 
 def project_range(start, fdays, model_days):
@@ -275,7 +271,7 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
               "latest": {"depth": lt[0], "time_utc": lt[1] + ":00Z"} if lt else None,
               "series": series}
         try:
-            grid = nws_grid_for(lat, lon)
+            grid = s_.nws_grid   # chosen once and kept in the config (ADR-0021)
             g = json.loads(get(f"https://api.weather.gov/gridpoints/{grid}"))["properties"]
             fdays = daily_forecast(g, clock)
             st["forecast"] = {"grid": grid, "grid_elev_ft": round(g["elevation"]["value"] * 3.28084),
@@ -292,8 +288,6 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
     parks = {}
     for park in mountain.parks:
         pk, point = park.key, points[park.point]
-        if point.nws_grid is None:
-            raise ValueError(f"{a.mountain}: sno-park {pk}'s point {point.key} needs its nws_grid in the config")
         p = {"name": park.name, "elev": park.elev_ft, "lat": point.lat, "lon": point.lon, "grid": point.nws_grid}
         found = estimate_depth(park.estimate, cur)
         est, method, err = (found.depth_in, found.method, found.typical_error_in) if found else (None, None, None)

@@ -1,0 +1,1 @@
+{"properties": {"gridId": "PQR", "gridX": 145, "gridY": 102, "cwa": "PQR", "relativeLocation": {"properties": {"city": "Odell", "state": "OR"}}}}

@@ -38,12 +38,16 @@ class Summit:
 
 @dataclass(frozen=True)
 class Point:
-    """A place every model is read at. nws_grid is None when it is looked up."""
+    """A place every model is read at, with the NWS grid cell its forecast comes from.
+
+    The cell is chosen once and kept (ADR-0021): the one the point sits in, or
+    the neighbor closest to its height when that one's ground is far off.
+    """
 
     key: str
     lat: float
     lon: float
-    nws_grid: str | None
+    nws_grid: str
 
 
 @dataclass(frozen=True)
@@ -66,6 +70,7 @@ class Station:
     lat: float
     lon: float
     elev_ft: int
+    nws_grid: str  # the NWS grid cell of its own forecast, chosen as for a Point
     nohrsc_id: str | None  # NOAA NOHRSC's id, for the fallback when AWDB fails
 
 

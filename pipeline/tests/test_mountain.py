@@ -49,6 +49,21 @@ def test_a_missing_field_names_the_file_and_the_field() -> None:
         _ = to_mountain(config, "test")
 
 
+@pytest.mark.parametrize("kind", ["points", "stations"])
+def test_a_point_or_station_without_its_grid_cell_fails(kind: str) -> None:
+    """The NWS grid cell is chosen once and kept (ADR-0021), never looked up at run time."""
+    config = st_helens()
+    items(config, kind)[1]["nws_grid"] = None
+    with pytest.raises(ShapeError, match=rf"test\.{kind}\[1\]\.nws_grid: expected a string"):
+        _ = to_mountain(config, "test")
+
+
+def test_every_point_and_station_has_its_grid_cell() -> None:
+    mountain = read_mountain(ST_HELENS_PATH)
+    assert {p.key: p.nws_grid for p in mountain.points}["bivouac"] == "PQR/134,130"
+    assert {s.key: s.nws_grid for s in mountain.stations}["sw"] == "PQR/136,131"
+
+
 def test_an_unknown_season_fails() -> None:
     config = st_helens()
     items(config, "levels")[2]["season"] = "spring"

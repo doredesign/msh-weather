@@ -1,0 +1,1 @@
+{"properties": {"gridId": "PQR", "gridX": 131, "gridY": 118, "cwa": "PQR", "relativeLocation": {"properties": {"city": "Yacolt", "state": "WA"}}}}

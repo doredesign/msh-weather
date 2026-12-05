@@ -63,6 +63,16 @@ describe("toMountainConfig", () => {
     );
   });
 
+  it("refuses a point or station without its grid cell (ADR-0021)", () => {
+    for (const kind of ["points", "stations"]) {
+      const raw = config();
+      itemIn(raw, kind, 1)["nws_grid"] = null;
+      expect(() => toMountainConfig(raw, FILE)).toThrow(
+        `expected ${kind}[1].nws_grid to be text, got null`,
+      );
+    }
+  });
+
   it("refuses a fraction where a whole number goes", () => {
     const raw = config();
     itemIn(raw, "parks", 0)["elev_ft"] = 2700.5;

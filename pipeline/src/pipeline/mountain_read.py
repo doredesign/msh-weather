@@ -142,7 +142,7 @@ def _point(value: JsonObject, where: str) -> Point:
         key=_str(value, Key.KEY, where),
         lat=_number(value, Key.LAT, where),
         lon=_number(value, Key.LON, where),
-        nws_grid=_optional_str(value, Key.NWS_GRID, where),
+        nws_grid=_str(value, Key.NWS_GRID, where),
     )
 
 
@@ -168,6 +168,7 @@ def _station(value: JsonObject, where: str) -> Station:
         lat=_number(value, Key.LAT, where),
         lon=_number(value, Key.LON, where),
         elev_ft=_int(value, Key.ELEV_FT, where),
+        nws_grid=_str(value, Key.NWS_GRID, where),
         nohrsc_id=_optional_str(value, Key.NOHRSC_ID, where),
     )
 

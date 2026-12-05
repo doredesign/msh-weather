@@ -1,0 +1,1 @@
+{"properties": {"gridId": "PQR", "gridX": 144, "gridY": 95, "cwa": "PQR", "relativeLocation": {"properties": {"city": "Parkdale", "state": "OR"}}}}

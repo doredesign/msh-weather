@@ -454,25 +454,37 @@ def resolve_points(fetch: Fetch, specs: list[PointSpec]) -> list[Point]:
     return points
 
 
-# --- The bases' NWS grid cells -------------------------------------------------------------
+# --- NWS grid cells -------------------------------------------------------------------------
 
 
 @dataclass(frozen=True)
 class CellCheck:
-    """A base's own NWS grid cell's ground against the base, and a closer neighbor if flagged."""
+    """Which NWS grid cell a place's forecast comes from, chosen once for the config (ADR-0021).
 
-    base: Point
-    cell_ft: int
+    The cell the place sits in, unless that cell's ground is more than
+    CELL_GAP_FLAG_FT above or below the place: then the neighbor closest to its
+    height. The summit is not checked: a cell's ground always sits far below a
+    summit, and the pipeline moves the forecast's temperature up to each level.
+    """
+
+    key: str
+    elev_ft: int
+    own_grid: str
+    own_ft: int
     closest_grid: str | None  # set only when the own cell is flagged
     closest_ft: int | None
 
     @property
     def gap_ft(self) -> int:
-        return self.cell_ft - self.base.elev_ft
+        return self.own_ft - self.elev_ft
 
     @property
     def flagged(self) -> bool:
         return abs(self.gap_ft) > CELL_GAP_FLAG_FT
+
+    @property
+    def chosen_grid(self) -> str:
+        return self.closest_grid if self.closest_grid is not None else self.own_grid
 
 
 def fetch_cell_feet(fetch: Fetch, grid: str) -> int:
@@ -487,27 +499,31 @@ def neighbor_grids(grid: str) -> list[str]:
     return [f"{office}/{x + dx},{y + dy}" for dx in (-1, 0, 1) for dy in (-1, 0, 1) if (dx, dy) != (0, 0)]
 
 
-def check_cell(fetch: Fetch, base: Point) -> CellCheck:
-    log(f"NWS grid cell height for {base.key}")
-    own = fetch_cell_feet(fetch, base.nws_grid)
-    check = CellCheck(base, own, None, None)
+def choose_cell(fetch: Fetch, key: str, elev_ft: int, own_grid: str) -> CellCheck:
+    log(f"NWS grid cell for {key}")
+    own_ft = fetch_cell_feet(fetch, own_grid)
+    check = CellCheck(key, elev_ft, own_grid, own_ft, None, None)
     if not check.flagged:
         return check
-    heights = {grid: fetch_cell_feet(fetch, grid) for grid in neighbor_grids(base.nws_grid)}
-    closest = min(heights, key=lambda grid: abs(heights[grid] - base.elev_ft))
-    return CellCheck(base, own, closest, heights[closest])
+    heights = {grid: fetch_cell_feet(fetch, grid) for grid in neighbor_grids(own_grid)}
+    closest = min(heights, key=lambda grid: abs(heights[grid] - elev_ft))
+    return CellCheck(key, elev_ft, own_grid, own_ft, closest, heights[closest])
+
+
+def station_cell(fetch: Fetch, station: "Station") -> CellCheck:
+    props = fetch_nws_point(fetch, PointSpec(station.name, station.lat, station.lon, station.elev_ft))
+    own = f"{props[NwsField.GRID_ID]}/{props[NwsField.GRID_X]},{props[NwsField.GRID_Y]}"
+    return choose_cell(fetch, station.name, station.elev_ft, own)
 
 
 def describe_cell(check: CellCheck) -> str:
-    line = f"{check.base.key}: its cell {check.base.nws_grid} stands at {feet(check.cell_ft)}, {relative_to_base(check.gap_ft)}"
+    line = f"{check.key}: its own cell {check.own_grid} stands at {feet(check.own_ft)}, {relative_to(check.gap_ft)}"
     if not check.flagged:
-        return line + "."
+        return line + "; kept."
     assert check.closest_grid is not None and check.closest_ft is not None
-    closest_gap = check.closest_ft - check.base.elev_ft
     return (
-        f"{line}, more than {CELL_GAP_FLAG_FT} ft off. The neighboring cell closest to the base's height is "
-        f"{check.closest_grid}, at {feet(check.closest_ft)}, {relative_to_base(closest_gap)}. Pick one for "
-        "`points[].nws_grid` (St. Helens' Lone Butte keeps a neighbor for this reason, Q-0016)."
+        f"{line}, more than {CELL_GAP_FLAG_FT} ft off. Chosen instead: the neighbor closest to its height, "
+        f"{check.closest_grid}, at {feet(check.closest_ft)}, {relative_to(check.closest_ft - check.elev_ft)}."
     )
 
 
@@ -697,7 +713,9 @@ def build_config(
     points: list[Point],
     candidates: list[Candidate],
     sorts: list[BaseSort],
+    cells: dict[str, CellCheck],
 ) -> dict:
+    """cells: the chosen grid cell of every base (by key) and every candidate (by triplet)."""
     summit, bases = points[0], points[1:]
     places = [p.place for p in points]
     one_base = len(bases) == 1
@@ -741,7 +759,10 @@ def build_config(
         "summit": {"lat": summit.lat, "lon": summit.lon, "elev_ft": summit.elev_ft},
         "nws_office": summit.nws_office,
         "nomads": {"gfs_box": box_json(gfs_box(places)), "hrrr_box": box_json(hrrr_box(places))},
-        "points": [{"key": p.key, "lat": p.lat, "lon": p.lon, "nws_grid": p.nws_grid} for p in points],
+        "points": [
+            {"key": p.key, "lat": p.lat, "lon": p.lon, "nws_grid": cells[p.key].chosen_grid if p.key in cells else p.nws_grid}
+            for p in points
+        ],
         "levels": levels,
         "stations": [
             {
@@ -751,6 +772,7 @@ def build_config(
                 "lat": c.station.lat,
                 "lon": c.station.lon,
                 "elev_ft": c.station.elev_ft,
+                "nws_grid": cells[c.station.triplet].chosen_grid,
                 "nohrsc_id": c.nohrsc_id,
             }
             for c in candidates
@@ -777,8 +799,8 @@ def signed_gap(gap_ft: int) -> str:
     return f"{abs(gap_ft):,} ft {'above' if gap_ft > 0 else 'below'}"
 
 
-def relative_to_base(gap_ft: int) -> str:
-    return "level with the base" if gap_ft == 0 else f"{signed_gap(gap_ft)} the base"
+def relative_to(gap_ft: int) -> str:
+    return "level with it" if gap_ft == 0 else f"{signed_gap(gap_ft)} it"
 
 
 def describe_sort(s: BaseSort) -> str:
@@ -804,7 +826,7 @@ def render_report(
     points: list[Point],
     candidates: list[Candidate],
     sorts: list[BaseSort],
-    cells: list[CellCheck],
+    cells: dict[str, CellCheck],
     config: dict,
     today: dt.date,
     command: str,
@@ -855,14 +877,17 @@ def render_report(
     gfs, hrrr = config["nomads"]["gfs_box"], config["nomads"]["hrrr_box"]
     out += [
         "",
-        "## The bases' NWS grid cells",
+        "## NWS grid cells",
         "",
         (
-            "The NWS forecast for a base is its grid cell's, worked out for the cell's own ground height. A cell "
-            f"more than {CELL_GAP_FLAG_FT} ft above or below the base is flagged, with the neighbor closest in height."
+            "Each base's and station's NWS forecast comes from one grid cell, chosen here once and kept in the "
+            "config, never looked up by a refresh (ADR-0021). A cell's forecast is for its own ground height, so "
+            f"where the cell a place sits in stands more than {CELL_GAP_FLAG_FT} ft above or below it, the neighbor "
+            "closest to its height is chosen instead. The summit keeps its own cell: the pipeline moves the "
+            "forecast's temperature up to each level."
         ),
         "",
-    ] + [f"- {describe_cell(c)}" for c in cells]
+    ] + [f"- {describe_cell(c)}" for c in cells.values()]
     out += [
         "",
         "## NOMADS boxes",
@@ -940,11 +965,11 @@ def render_report(
             )
         if not s.nearby:
             out.append("| none | | | | |")
-    out += ["", "## Still to pick", ""] + [f"- [ ] {item}" for item in checklist(config, points, sorts, cells)] + [""]
+    out += ["", "## Still to pick", ""] + [f"- [ ] {item}" for item in checklist(config, points, sorts)] + [""]
     return "\n".join(out)
 
 
-def checklist(config: dict, points: list[Point], sorts: list[BaseSort], cells: list[CellCheck]) -> list[str]:
+def checklist(config: dict, points: list[Point], sorts: list[BaseSort]) -> list[str]:
     items = []
     if isinstance(config["name"], dict):
         items.append("The mountain's name (`name`).")
@@ -961,7 +986,6 @@ def checklist(config: dict, points: list[Point], sorts: list[BaseSort], cells: l
     if len(sorts) > 1:
         items.append("Which bases are levels, and each one's season (`winter`, `summer` or null).")
     items.append("Which SNOTEL stations the page shows: trim `stations` to them, and give each a short key.")
-    items += [f"The NWS grid cell for {describe_cell(c)}" for c in cells if c.flagged]
     for s in sorts:
         if s.sort == Sort.FITTED:
             items.append(f"{s.base.key}: fit the estimate with `scripts/fit-estimate.py` and name the sno-park.")
@@ -1009,8 +1033,9 @@ def run_setup(
         nohrsc = None
     candidates = rank_candidates(stations, summit.place, today, nohrsc)
     sorts = [sort_base(b, summit.place, stations, today, b.key in past_readings) for b in points[1:]]
-    cells = [check_cell(fetch, b) for b in points[1:]]
-    config = build_config(mountain_id, name, points, candidates, sorts)
+    cells = {b.key: choose_cell(fetch, b.key, b.elev_ft, b.nws_grid) for b in points[1:]}
+    cells |= {c.station.triplet: station_cell(fetch, c.station) for c in candidates}
+    config = build_config(mountain_id, name, points, candidates, sorts, cells)
     report = render_report(
         mountain_id, name, points, candidates, sorts, cells, config, today, command, source,
         nohrsc_read=nohrsc is not None,

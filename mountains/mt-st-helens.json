@@ -9,7 +9,7 @@
   },
   "points": [
     { "key": "summit", "lat": 46.1912, "lon": -122.1944, "nws_grid": "PQR/135,132" },
-    { "key": "bivouac", "lat": 46.1467, "lon": -122.1817, "nws_grid": null },
+    { "key": "bivouac", "lat": 46.1467, "lon": -122.1817, "nws_grid": "PQR/134,130" },
     { "key": "marble", "lat": 46.1298, "lon": -122.1712, "nws_grid": "PQR/135,129" },
     { "key": "lonebutte", "lat": 46.0443, "lon": -121.859, "nws_grid": "PQR/143,122" }
   ],
@@ -55,6 +55,7 @@
       "lat": 46.14778,
       "lon": -122.15413,
       "elev_ft": 3440,
+      "nws_grid": "PQR/136,128",
       "nohrsc_id": "MRBW1"
     },
     {
@@ -64,6 +65,7 @@
       "lat": 46.10242,
       "lon": -121.95555,
       "elev_ft": 2140,
+      "nws_grid": "PQR/141,126",
       "nohrsc_id": "PPCW1"
     },
     {
@@ -73,6 +75,7 @@
       "lat": 46.1638,
       "lon": -122.18402,
       "elev_ft": 4440,
+      "nws_grid": "PQR/136,131",
       "nohrsc_id": "SWCW1"
     },
     {
@@ -82,6 +85,7 @@
       "lat": 46.1795,
       "lon": -121.92661,
       "elev_ft": 3400,
+      "nws_grid": "PQR/143,129",
       "nohrsc_id": "SPMW1"
     },
     {
@@ -91,6 +95,7 @@
       "lat": 46.09497,
       "lon": -121.76345,
       "elev_ft": 4280,
+      "nws_grid": "PQR/147,124",
       "nohrsc_id": "SPLW1"
     },
     {
@@ -100,6 +105,7 @@
       "lat": 46.19325,
       "lon": -122.25393,
       "elev_ft": 3990,
+      "nws_grid": "PQR/133,132",
       "nohrsc_id": null
     }
   ],

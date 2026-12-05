@@ -1,0 +1,1 @@
+{"properties": {"gridId": "PQR", "gridX": 147, "gridY": 124, "cwa": "PQR", "relativeLocation": {"properties": {"city": "Trout Lake", "state": "WA"}}}}
