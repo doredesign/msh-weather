@@ -171,6 +171,12 @@ def test_main_needs_an_output_folder() -> None:
         _ = main([])
 
 
+def test_main_needs_the_kept_elevation_folder(tmp_path: Path) -> None:
+    """The elevation lives in the R2 bucket, not the repo (plan 08, B2): the run is told where."""
+    with pytest.raises(SystemExit):
+        _ = main(["--out", str(tmp_path)])
+
+
 def test_the_refresh_never_asks_usgs_for_the_elevation(tmp_path: Path) -> None:
     # Peter, 2026-12-04: the mountain's ground does not change, so it is fetched
     # once (scripts/msh-terrain.py) and kept, not fetched every refresh, where a

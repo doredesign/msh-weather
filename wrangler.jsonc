@@ -26,7 +26,8 @@
   // uploads to, and hands everything else to the built site.
   "main": "src/worker.ts",
 
-  // Where each refresh's data.json and forecast.json land. Peter creates the
+  // Where each refresh's data.json and forecast.json land, and the ground
+  // data under terrain/<id>/ and ground/<id>/ (plan 08, B2). Peter created the
   // bucket once (plans/01-refresh-on-github-actions.md); `wrangler dev` uses a
   // local copy instead, filled by scripts/fill-local-bucket.mjs.
   "r2_buckets": [{ "binding": "DATA", "bucket_name": "msh-weather-data" }],
@@ -39,13 +40,14 @@
   "triggers": { "crons": ["52 12,22 * * *"] },
 
   // The built site. Static files are served without running the Worker,
-  // except /data/*, which the Worker answers first so a stale copy in the
-  // build can never shadow the bucket. climo.json is the one static data
-  // file, so it goes straight to the assets.
+  // except /data/* and /terrain/*, which the Worker answers first from the
+  // bucket so a stale copy in the build can never shadow it: each refresh's
+  // data, and the ground data each mountain's setup scripts make once (past
+  // seasons and the 3D view's files), kept in R2, not git (plan 08, B2).
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/data/*", "!/data/climo.json"],
+    "run_worker_first": ["/data/*", "/terrain/*"],
   },
 }

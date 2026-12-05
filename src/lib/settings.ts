@@ -1,3 +1,5 @@
+import { MOUNTAIN_ID, TERRAIN_ROOT } from "./groundSettings";
+
 // The one home of the page's settings: where the data lives, the sno-parks and
 // stations, the thresholds the page shows, the Bivouac rule, the links and the
 // credits. Everything else imports from here (CLAUDE.md, Every setting has one
@@ -328,15 +330,12 @@ export const COPYRIGHT_YEAR = 2026;
 
 // ---------------------------------------------------------------------------
 // The satellite view in 3D (plan 03, ADR-0012): fixed files built once by
-// scripts/msh-terrain.py and scripts/msh-routes.py, and the limits Peter
-// settled by hand in plan 03's prototype.
+// scripts/msh-terrain.py and scripts/msh-routes.py and kept in the R2 bucket
+// (groundSettings.ts), and the limits Peter settled by hand in plan 03's
+// prototype.
 // ---------------------------------------------------------------------------
-export const TERRAIN_DIRECTORY = "terrain/";
-export const TERRAIN_FILE = {
-  INFO: "terrain.json",
-  HEIGHTS: "heightmap.u16",
-  ROUTES: "routes.json",
-} as const;
+export const TERRAIN_DIRECTORY = `${TERRAIN_ROOT}${MOUNTAIN_ID}/`;
+export { TERRAIN_FILE } from "./groundSettings";
 // The still's width in degrees, as MSH_SCENE draws it (2 x half_width_deg in
 // pipeline/src/pipeline/satellite_settings.py); the 3D view keeps its scale.
 export const STILL_WIDE_DEG = 32;

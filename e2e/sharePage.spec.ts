@@ -1,6 +1,7 @@
 // The share image's page (plan 07), which scripts/share-image.mjs screenshots
 // each refresh. Fixed data as in page.spec.ts: this run's JSON from the old
-// page's saved files, the satellite view from e2e/fixtures/. The image is only
+// page's saved files, the satellite view from e2e/fixtures/, the 3D view's
+// ground from the made-up mountain in e2e/fixtures/terrain/. The image is only
 // ever made in Chrome at 1200 by 630, so only the desktop project runs it.
 
 import { dirname, join } from "node:path";
@@ -8,7 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { SATELLITE_MAP_FILE } from "../src/lib/settings";
+import { SATELLITE_MAP_FILE, TERRAIN_DIRECTORY } from "../src/lib/settings";
 import { SHARE_IMAGE } from "../src/lib/shareImageSettings";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -35,6 +36,10 @@ async function serveFixedData(page: Page): Promise<void> {
       await route.fulfill({ path: join(FIXTURES, file), contentType });
     });
   }
+  await page.route(`**/${TERRAIN_DIRECTORY}*`, async (route) => {
+    const name = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
+    await route.fulfill({ path: join(FIXTURES, "terrain", name) });
+  });
 }
 
 test.use({ viewport: { width: SHARE_IMAGE.WIDTH, height: SHARE_IMAGE.HEIGHT } });

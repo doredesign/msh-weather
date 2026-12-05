@@ -24,10 +24,12 @@ LONLAT_CRS = "EPSG:4326"
 GRID_CRS = "EPSG:32610"  # UTM zone 10 north, the Sentinel-2 tiles' own grid
 
 # The mountain's ground: USGS 3DEP elevation over exactly the grid, at its 10 m
-# cells, fetched once by scripts/msh-terrain.py and kept in pipeline/terrain/.
-# The ground does not change between refreshes, so no refresh fetches it (a
-# busy service once cost a run its view: HTTP 504, run 47410262436).
-ELEVATION_FOLDER = "terrain"  # in pipeline/, beside src/
+# cells, fetched once by scripts/msh-terrain.py and kept in the R2 bucket
+# under ground/<mountain id>/ (plan 08, stage B2), not in git. The refresh's
+# state job downloads it and the satellite job reads it from the folder given
+# as --elevation. The ground does not change between refreshes, so no refresh
+# fetches it from USGS (a busy service once cost a run its view: HTTP 504, run
+# 47410262436).
 ELEVATION_FILE = "elevation-10m.u16.gz"  # gzip of little-endian uint16 decimeters, row 0 north
 ELEVATION_INFO_FILE = "elevation-10m.json"
 

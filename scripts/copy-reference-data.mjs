@@ -1,6 +1,7 @@
 // Copies the old page's data.json and forecast.json (reference/artifact-2026-12-02/)
 // into public/data/, so the site can be viewed locally before the refresh job
-// exists. Both are gitignored there; climo.json is static and committed.
+// exists. Both are gitignored there. Past seasons (climo.json) and the 3D
+// view's ground are kept in the R2 bucket: npx tsx src/scripts/ground/fetchGround.ts
 // Usage: node scripts/copy-reference-data.mjs
 import { copyFileSync, mkdirSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

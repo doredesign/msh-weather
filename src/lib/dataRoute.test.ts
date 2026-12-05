@@ -7,7 +7,8 @@ import {
   type DataObject,
   handleRequest,
 } from "./dataRoute";
-import { DATA_FILE, SATELLITE_IMAGE_FILE, SATELLITE_MAP_FILE } from "./settings";
+import { GROUND_CACHE_CONTROL, MOUNTAIN_ID, TERRAIN_ROOT } from "./groundSettings";
+import { DATA_FILE, SATELLITE_IMAGE_FILE, SATELLITE_MAP_FILE, TERRAIN_FILE } from "./settings";
 import { SHARE_IMAGE } from "./shareImageSettings";
 
 const ORIGIN = "https://msh-weather.nodecreek.com";
@@ -139,6 +140,45 @@ describe("the Worker", () => {
     });
     expect(response.status).toBe(405);
     expect(response.headers.get("Allow")).toBe("GET, HEAD");
+    expect(bucket.asked).toEqual([]);
+  });
+
+  // Past seasons are kept in the bucket, not in git (plan 08, stage B2).
+  it("serves past seasons from the bucket", async () => {
+    const bucket = fakeBucket({ [DATA_FILE.CLIMO]: BODY });
+    const { response } = await send(`/data/${DATA_FILE.CLIMO}`, {}, bucket);
+    expect(response.status).toBe(200);
+    expect(bucket.asked).toEqual([DATA_FILE.CLIMO]);
+  });
+
+  it.each(Object.values(TERRAIN_FILE))(
+    "serves the 3D view's %s from the bucket, under the mountain's id",
+    async (name) => {
+      const key = `${TERRAIN_ROOT}${MOUNTAIN_ID}/${name}`;
+      const bucket = fakeBucket({ [key]: BODY });
+      const { response } = await send(`/${key}`, {}, bucket);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("Cache-Control")).toBe(GROUND_CACHE_CONTROL);
+      expect(bucket.asked).toEqual([key]);
+    },
+  );
+
+  it.each([
+    `/${TERRAIN_ROOT}mt-nowhere/${TERRAIN_FILE.INFO}`,
+    `/${TERRAIN_ROOT}${MOUNTAIN_ID}/elevation-10m.u16.gz`,
+    `/${TERRAIN_ROOT}${MOUNTAIN_ID}/${TERRAIN_FILE.INFO}/more`,
+    `/${TERRAIN_ROOT}${TERRAIN_FILE.INFO}`,
+  ])("never reads %s, which is not a 3D view file of a known mountain", async (path) => {
+    const bucket = fakeBucket({ [path.slice(1)]: BODY });
+    const { response } = await send(path, {}, bucket);
+    expect(response.status).toBe(404);
+    expect(bucket.asked).toEqual([]);
+  });
+
+  it("never serves the kept elevation, which shares the bucket", async () => {
+    const bucket = fakeBucket({ [`ground/${MOUNTAIN_ID}/elevation-10m.json`]: BODY });
+    const { response } = await send(`/data/ground/${MOUNTAIN_ID}/elevation-10m.json`, {}, bucket);
+    expect(response.status).toBe(404);
     expect(bucket.asked).toEqual([]);
   });
 

@@ -24,7 +24,7 @@ exactly under the satellite step's top-down photo. Then:
    the fit's own answer), and the landmarks, in UTM meters and degrees.
 3. Writes the full 10 m grid for the refresh's still, which reads it instead
    of fetching the elevation every run (the ground does not change): gzip of
-   little-endian unsigned 16 bit decimeters, row 0 north, into pipeline/terrain/,
+   little-endian unsigned 16 bit decimeters, row 0 north, into r2/ground/mt-st-helens/,
    with a JSON file giving its corner, size and cell (the pipeline's
    ELEVATION_* settings).
 4. With --map, marks the summit, the lava dome, the fitted center, each height's
@@ -34,7 +34,12 @@ exactly under the satellite step's top-down photo. Then:
 Prints the heights used, each height's fit, and the center: its position, and its
 distance and bearing from the summit and from the lava dome.
 
-Usage: python3 -I scripts/msh-terrain.py public/terrain [--dem <cache.tif>] [--map <map.webp>]
+Usage: python3 -I scripts/msh-terrain.py r2/terrain/mt-st-helens [--dem <cache.tif>] [--map <map.webp>]
+
+Everything it writes goes under r2/, a gitignored folder that mirrors the R2
+bucket's keys (plan 08, stage B2): the ground data is kept in the bucket, not
+in git. Upload it with `npx tsx src/scripts/ground/uploadGround.ts`, which
+checks the 3D view's files first (Peter runs it; it writes to the bucket).
 
 --dem reuses that GeoTIFF if it exists, or saves the download there if not.
 --map is the satellite step's satellite-map-1920.webp, on the same grid.
@@ -84,7 +89,7 @@ HEIGHTMAP_FACTOR = round(HEIGHTMAP_CELL_M / GRID_CELL_M)
 HEIGHTMAP_FILE = "heightmap.u16"
 TERRAIN_FILE = "terrain.json"
 CENTER_MAP_FILE = "center-map.png"
-ELEVATION_DIR = Path(__file__).resolve().parent.parent / "pipeline" / _settings.ELEVATION_FOLDER
+ELEVATION_DIR = Path(__file__).resolve().parent.parent / "r2" / "ground" / "mt-st-helens"
 DECIMETERS_PER_METER = 10
 CIRCLE_RADIUS_M = _scene.radius_m  # the ground the view keeps
 # The fit must land this close to MOUNTAIN_CENTER. It moves a little with the

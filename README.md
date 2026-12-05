@@ -15,22 +15,37 @@ Snow at the Marble Mountain and Lone Butte sno-parks and weather on Mount St. He
 | `e2e/`                   | Real browser tests (Playwright)                                                          |
 | `scripts/screenshot.mjs` | Headless phone, iPad and desktop screenshots of any page or file                         |
 
+## Ground data
+
+Each mountain's ground data is made once, by the scripts that fetch it from USGS and the Forest Service, and kept in the R2 bucket, never in git (plan 08, stage B2): the satellite step's 10 m elevation (`ground/<id>/`, never served), the 3D view's terrain and routes (`terrain/<id>/`, served at `/terrain/<id>/`), and past seasons (`climo.json`, served at `/data/climo.json`). The scripts write into `r2/`, a gitignored folder that mirrors the bucket's keys, and one command uploads it, after checking the 3D view's files (`src/lib/terrainChecks.ts`) and refusing if they fail. It writes to the real bucket, so Peter runs it; `--dry-run` checks and prints the uploads only.
+
+```zsh
+cd /Users/peter/personal/msh-weather && npx tsx src/scripts/ground/uploadGround.ts
+```
+
+Upload before deploying a Worker that serves a new file, so the page never asks for one the bucket does not hold. The tests never read the real files: they draw a made-up mountain (`e2e/fixtures/terrain/`, made by `npx tsx src/scripts/ground/makeTestTerrain.ts`).
+
 ## Run it locally
 
 ```zsh
 cd /Users/peter/personal/msh-weather && npm install
 ```
 
-The page fetches each refresh's `data.json` and `forecast.json` from `/data/`, which the Worker (`src/worker.ts`) answers from the R2 bucket (ADR-0007); `climo.json` is static and committed. Until the refresh job runs, fill the local copy of the bucket with the old page's saved data, then build and serve the site with its Worker:
+The page fetches each refresh's `data.json` and `forecast.json` from `/data/`, which the Worker (`src/worker.ts`) answers from the R2 bucket (ADR-0007). Past seasons (`/data/climo.json`) and the 3D view's ground (`/terrain/<mountain id>/`) come from the same bucket: they are made once per mountain and kept there, not in git (plan 08, stage B2; see Ground data below). To view the site with its Worker, fill the local copy of the bucket, then build and serve:
 
 ```zsh
 cd /Users/peter/personal/msh-weather && node scripts/fill-local-bucket.mjs
 cd /Users/peter/personal/msh-weather && npm run preview
 ```
 
-and open http://localhost:8787. The script only ever writes the local copy (it passes `--local`); give it a folder to load a refresh run's output instead (`node scripts/fill-local-bucket.mjs <folder>`). The satellite view's files (the still, the two top-down photos and `satellite.json`) come from that folder when it has all of them, otherwise from the browser tests' sample in `e2e/fixtures/`.
+and open http://localhost:8787. The script only ever writes the local copy (it passes `--local`); give it a folder to load a refresh run's output instead (`node scripts/fill-local-bucket.mjs <folder>`). The satellite view's files (the still, the two top-down photos and `satellite.json`) come from that folder when it has all of them, otherwise from the browser tests' sample in `e2e/fixtures/`. The ground data comes from `r2/` when you have it (below), otherwise past seasons from the old page's saved data and the 3D view from the tests' made-up mountain (`e2e/fixtures/terrain/`).
 
-`npm run dev` (Astro's dev server, quicker for editing) has no Worker, so it reads `public/data/` instead; copy the saved data there first with `node scripts/copy-reference-data.mjs` (both files are gitignored there).
+`npm run dev` (Astro's dev server, quicker for editing) has no Worker, so it reads `public/` instead. Copy the saved data there, and the ground data from `r2/` or the live site (all of it gitignored there):
+
+```zsh
+cd /Users/peter/personal/msh-weather && node scripts/copy-reference-data.mjs
+cd /Users/peter/personal/msh-weather && npx tsx src/scripts/ground/fetchGround.ts
+```
 
 Add `?today=YYYY-MM-DD` to see the page as it would read on another date (the Climbers Bivouac callout shows for 14 days after the Forest Service's date), and `#climbing` for the climbing-season order. To look at the old page, serve its folder (its charts fetch their JSON, so `file://` won't do):
 

@@ -32,6 +32,12 @@ raw.pkl*
 # Generated each refresh, never committed
 public/data/data.json
 public/data/forecast.json
+# Ground data, made once per mountain and kept in the R2 bucket, never in git
+# (plan 08, stage B2). r2/ mirrors the bucket's keys for uploads; the copies
+# in public/ are for local viewing (scripts/fetch-ground.mjs) and the share job.
+/r2/
+public/data/climo.json
+public/terrain/
 # The pipeline's state lives in the R2 bucket under state/ (ADR-0016); a local
 # copy is only ever a scratch download
 /state/

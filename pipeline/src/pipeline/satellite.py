@@ -1,12 +1,14 @@
 """The mountain as it looks lately, from free Sentinel-2 images (plan 02).
 
-    msh-satellite --out OUT_DIR    writes satellite.webp, the top-down photos and satellite.json
+    msh-satellite --out OUT_DIR --elevation GROUND_DIR
+        writes satellite.webp, the top-down photos and satellite.json; GROUND_DIR
+        holds the mountain's kept elevation, downloaded from the R2 bucket
 
 1. Finds every Sentinel-2 L2A pass over the mountain in the last DAYS_BACK days.
 2. Builds one image where every pixel is its most recent clear pass
    (satellite_composite.py).
-3. Lays it over USGS 3DEP elevation, kept in pipeline/terrain/ rather than
-   fetched (satellite_terrain.py), and renders it from the header skyline's
+3. Lays it over USGS 3DEP elevation, kept in the R2 bucket rather than
+   fetched from USGS (satellite_terrain.py), and renders it from the header skyline's
    viewpoint (satellite_render.py).
 4. Writes the image and, for the page's age line, the share of the ground in
    view that each day's pass supplied.
@@ -237,12 +239,16 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger(RASTERIO_LOGGER).setLevel(logging.WARNING)
     parser = argparse.ArgumentParser(prog="msh-satellite", description=__doc__)
     _ = parser.add_argument("--out", type=Path, required=True, help="folder to write into")
+    _ = parser.add_argument(
+        "--elevation", type=Path, required=True, help="folder holding the kept elevation"
+    )
     args = parser.parse_args(argv)
     out = Path(str(args.out))  # pyright: ignore[reportAny]
+    elevation_dir = Path(str(args.elevation))  # pyright: ignore[reportAny]
     sources = Sources(
         fetch=fetch_bytes,
         read_layer=read_layer,
-        load_elevation=load_elevation,
+        load_elevation=lambda frame: load_elevation(frame, elevation_dir),
         to_grid=to_grid,
     )
     return run(out, sources, dt.datetime.now(dt.UTC))

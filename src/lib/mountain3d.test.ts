@@ -1,5 +1,3 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
 import type { Ground, View } from "./mountain3d";
@@ -18,7 +16,7 @@ import {
   twoFingerIntent,
   viewBetween,
 } from "./mountain3d";
-import { MOUNTAIN_3D, ROUTE_LAYER, ROUTE_LAYERS, STILL_WIDE_DEG } from "./settings";
+import { MOUNTAIN_3D, ROUTE_LAYER, STILL_WIDE_DEG } from "./settings";
 import type { TerrainInfo } from "./terrainFiles";
 import { decodeHeights, parseRoutes, parseTerrainInfo } from "./terrainFiles";
 
@@ -223,51 +221,5 @@ describe("the routes file", () => {
         routes: [{ layer: ROUTE_LAYER.ROADS, name: "Road 83", lines: [[[0, 0, 1]]] }],
       }),
     ).toThrow(/Road 83, line 0: expected at least 2 points/);
-  });
-});
-
-// The checked files in public/terrain/, as the 3D view will read them.
-const TERRAIN_DIR = new URL("../../public/terrain/", import.meta.url);
-const readJson = (name: string): unknown =>
-  JSON.parse(readFileSync(new URL(name, TERRAIN_DIR), "utf8"));
-
-describe("the checked terrain and routes files", () => {
-  const info = parseTerrainInfo(readJson("terrain.json"));
-  const bytes = readFileSync(new URL("heightmap.u16", TERRAIN_DIR));
-  const ground: Ground = {
-    info,
-    heights: decodeHeights(
-      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
-      info,
-    ),
-  };
-  const routes = parseRoutes(readJson("routes.json"));
-
-  it("puts the crater rim well above the circle's edge", () => {
-    expect(groundHeightAt(ground, 0, 0)).toBeGreaterThan(1500);
-    expect(groundHeightAt(ground, 0, info.circleRadiusM - 100)).toBeLessThan(1500);
-  });
-
-  it("has every layer, every line inside the circle and on the ground", () => {
-    expect(new Set(routes.map((route) => route.layer))).toEqual(new Set(ROUTE_LAYERS));
-    for (const route of routes) {
-      for (const point of route.lines.flat()) {
-        expect(Math.hypot(point.x, point.z)).toBeLessThanOrEqual(info.circleRadiusM + 1);
-        // Lines are cut exactly at the circle, where the ground reads as outside.
-        const isInside = Math.hypot(point.x, point.z) < info.circleRadiusM - 1;
-        const gap = isInside ? Math.abs(point.y - groundHeightAt(ground, point.x, point.z)) : 0;
-        expect(gap).toBeLessThan(15);
-      }
-    }
-  });
-
-  it("stops each climbing route at its top, not down in the crater", () => {
-    for (const climb of routes.filter((route) => route.layer === ROUTE_LAYER.CLIMBING)) {
-      for (const line of climb.lines) {
-        const top = Math.max(...line.map((point) => point.y));
-        const ends = [line[0]?.y, line.at(-1)?.y];
-        expect(ends).toContain(top);
-      }
-    }
   });
 });

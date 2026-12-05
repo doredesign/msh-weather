@@ -2,13 +2,14 @@
 // refresh run's data in headless Chrome, waits for the 3D view to draw, and
 // writes a 1200 by 630 JPEG. No server and no port: every request to the site
 // is answered from disk through Playwright's request routing, /data/ from the
-// run's folder (climo.json, which ships with the site, from the build). Fails,
+// run's folder, the rest from the build (the refresh puts the 3D view's ground
+// into public/ before building: it is kept in R2, not git). Fails,
 // writing nothing, when the page reports it could not draw, so a refresh never
 // publishes a picture of something else.
 //
 // Usage: node scripts/share-image.mjs <data-folder> <out-file> [--chromium]
-//   <data-folder>  data.json, forecast.json, satellite.json and
-//                  satellite-map-1920.webp, as a refresh writes them
+//   <data-folder>  data.json, forecast.json, climo.json, satellite.json and
+//                  satellite-map-1920.webp, as a refresh writes or takes them
 //   --chromium     Playwright's own Chromium, drawing WebGL in software
 //                  (SwiftShader), for the GitHub runner, which has no GPU.
 //                  Without it, the installed Chrome (this Mac).
@@ -26,8 +27,6 @@ const DIST = join(root, "dist");
 // Never fetched from the network: routing answers every request to it.
 const SITE_ORIGIN = "http://share-image.invalid";
 const DATA_PREFIX = "/data/";
-// Shipped with the site, not published by a refresh.
-const FILES_FROM_BUILD = new Set(["climo.json"]);
 const CONTENT_TYPE = {
   ".html": "text/html",
   ".js": "text/javascript",
@@ -64,8 +63,7 @@ async function isFile(path) {
 async function fileFor(pathname) {
   if (pathname.startsWith(DATA_PREFIX)) {
     const name = pathname.slice(DATA_PREFIX.length);
-    const folder = FILES_FROM_BUILD.has(name) ? join(DIST, "data") : dataFolder;
-    const path = join(folder, name);
+    const path = join(dataFolder, name);
     return (await isFile(path)) ? path : null;
   }
   const path = join(DIST, pathname.endsWith("/") ? `${pathname}index.html` : pathname);

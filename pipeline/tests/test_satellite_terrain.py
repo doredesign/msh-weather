@@ -6,14 +6,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from pipeline.satellite import grid_frame
-from pipeline.satellite_files import to_grid
 from pipeline.satellite_render import GridFrame
 from pipeline.satellite_settings import ELEVATION_FILE, ELEVATION_INFO_FILE, ElevationField
 from pipeline.satellite_terrain import ElevationError, load_elevation
 
 FRAME = GridFrame(west=500_000.0, north=5_100_000.0, cell_m=10.0, size=4)
-SUMMIT_HEIGHT_M = 2549.0  # Mount St. Helens, USGS
 
 
 def keep(folder: Path, decimeters: np.ndarray, frame: GridFrame) -> None:
@@ -53,10 +50,3 @@ def test_a_damaged_file_fails_loudly(tmp_path: Path) -> None:
 def test_missing_ground_fails_naming_the_folder(tmp_path: Path) -> None:
     with pytest.raises(ElevationError, match=re.escape(str(tmp_path))):
         _ = load_elevation(FRAME, tmp_path)
-
-
-def test_the_kept_ground_covers_the_refresh_grid() -> None:
-    # The file in pipeline/terrain/, on the grid the refresh asks for.
-    elevation = load_elevation(grid_frame(to_grid))
-    assert float(elevation.max()) == pytest.approx(SUMMIT_HEIGHT_M, abs=15)
-    assert float(elevation.min()) > 0

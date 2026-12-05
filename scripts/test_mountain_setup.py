@@ -390,7 +390,10 @@ def test_neighbors_surround_the_cell() -> None:
 def test_st_helens_config_passes_the_check() -> None:
     assert setup.check_shape(REPO / "mountains" / "mt-st-helens.json") is None
     rows = setup.read_source_rows(setup.DATA_SOURCES)
-    assert setup.check_sources(ST_HELENS, rows, REPO / "public" / "terrain") == []
+    # A terrain folder that exists, as r2/terrain/<id>/ does once made, so the
+    # 3DEP row is asked for too.
+    with tempfile.TemporaryDirectory() as terrain_dir:
+        assert setup.check_sources(ST_HELENS, rows, Path(terrain_dir)) == []
     assert setup.check_files(ST_HELENS, REPO) == []
 
 
@@ -405,8 +408,8 @@ def test_a_source_without_a_row_is_reported() -> None:
 
 
 def test_a_named_file_that_does_not_exist_is_reported() -> None:
-    config = {"terrain": "public/terrain/no-such-mountain/terrain.json", "url": "https://example.com/a/b.json"}
-    assert setup.check_files(config, REPO) == ["public/terrain/no-such-mountain/terrain.json: no such file"]
+    config = {"terrain": "r2/terrain/no-such-mountain/terrain.json", "url": "https://example.com/a/b.json"}
+    assert setup.check_files(config, REPO) == ["r2/terrain/no-such-mountain/terrain.json: no such file"]
 
 
 if __name__ == "__main__":

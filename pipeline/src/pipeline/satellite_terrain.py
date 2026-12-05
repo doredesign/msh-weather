@@ -1,9 +1,11 @@
-"""The mountain's ground for the still: the 10 m elevation grid kept in pipeline/terrain/.
+"""The mountain's ground for the still: the 10 m elevation grid, kept in the R2 bucket.
 
 scripts/msh-terrain.py fetches it once from USGS 3DEP (public domain) over exactly
-the satellite grid and writes it here; the ground does not change between
-refreshes, so no refresh fetches it. The file must cover the grid the run asks
-for, cell for cell, or the run fails loudly.
+the satellite grid; Peter uploads it to the bucket under ground/<mountain id>/
+(plan 08, stage B2), and the refresh downloads it into the folder the satellite
+step is given. The ground does not change between refreshes, so no refresh
+fetches it from USGS. The file must cover the grid the run asks for, cell for
+cell, or the run fails loudly.
 """
 
 import gzip
@@ -16,12 +18,10 @@ from pipeline.json_shape import JsonObject, ShapeError, as_object, field, read_j
 from pipeline.satellite_render import GridFrame
 from pipeline.satellite_settings import (
     ELEVATION_FILE,
-    ELEVATION_FOLDER,
     ELEVATION_INFO_FILE,
     ElevationField,
 )
 
-ELEVATION_DIR = Path(__file__).resolve().parents[2] / ELEVATION_FOLDER
 DECIMETERS_PER_METER = 10.0
 HEIGHT_DTYPE = "<u2"
 
@@ -37,7 +37,7 @@ def number_in(info: JsonObject, name: str) -> float:
     return float(value)
 
 
-def load_elevation(frame: GridFrame, folder: Path = ELEVATION_DIR) -> NDArray[np.float32]:
+def load_elevation(frame: GridFrame, folder: Path) -> NDArray[np.float32]:
     """Ground height in meters on the grid, row 0 north, column 0 west."""
     try:
         info = as_object(read_json(folder / ELEVATION_INFO_FILE), ELEVATION_INFO_FILE)

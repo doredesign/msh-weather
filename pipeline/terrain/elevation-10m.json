@@ -1,7 +1,0 @@
-{
-  "west": 552978.0421659799,
-  "north": 5125835.256524969,
-  "size": 1920,
-  "cell_m": 10.0,
-  "source": "USGS 3DEP via The National Map elevation service (public domain); scripts/msh-terrain.py"
-}

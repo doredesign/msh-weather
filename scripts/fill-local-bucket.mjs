@@ -6,15 +6,26 @@
 // view's files (the still, the two top-down photos and their JSON) come from
 // that folder when it has all of them, otherwise from the browser tests'
 // sample (e2e/fixtures/, from a real run on 2026-12-04); the share image
-// likewise.
+// likewise. The ground data (past seasons and the 3D view's files, kept in
+// the bucket, not git; plan 08, B2) comes from the local mirror r2/ when it
+// holds it, otherwise past seasons from the old page's saved data and the 3D
+// view's files from the tests' made-up mountain.
 // Usage: node scripts/fill-local-bucket.mjs [folder]
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  MOUNTAIN_ID,
+  R2_BUCKET,
+  R2_MIRROR_FOLDER,
+  TERRAIN_FILE,
+  TERRAIN_ROOT,
+} from "../src/lib/groundSettings.ts";
+
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const BUCKET = "msh-weather-data";
+const BUCKET = R2_BUCKET;
 const JSON_TYPE = "application/json";
 const FILES = [
   { file: "data.json", type: JSON_TYPE },
@@ -42,15 +53,48 @@ const puts = [
     ...SHARE_IMAGE_FILE,
     folder: existsSync(join(from, SHARE_IMAGE_FILE.file)) ? from : SATELLITE_SAMPLE,
   },
+  ...groundPuts(),
 ];
 
-for (const { file, type, folder } of puts) {
-  const path = join(folder, file);
+// Each ground file with its key in the bucket, from r2/ when it is there.
+function groundPuts() {
+  const mirror = join(root, R2_MIRROR_FOLDER);
+  const terrainKey = (name) => `${TERRAIN_ROOT}${MOUNTAIN_ID}/${name}`;
+  const pick = (key, fallback) => (existsSync(join(mirror, key)) ? join(mirror, key) : fallback);
+  const terrainSample = join(root, "e2e", "fixtures", "terrain");
+  const types = { [TERRAIN_FILE.HEIGHTS]: "application/octet-stream" };
+  return [
+    {
+      key: "climo.json",
+      path: pick("climo.json", join(root, "reference", "artifact-2026-12-02", "climo.json")),
+      type: JSON_TYPE,
+    },
+    ...Object.values(TERRAIN_FILE).map((name) => ({
+      key: terrainKey(name),
+      path: pick(terrainKey(name), join(terrainSample, name)),
+      type: types[name] ?? JSON_TYPE,
+    })),
+  ];
+}
+
+for (const put of puts) {
+  const key = put.key ?? put.file;
+  const path = put.path ?? join(put.folder, put.file);
   if (!existsSync(path)) throw new Error(`fill-local-bucket: ${path} does not exist`);
   execFileSync(
     wrangler,
-    ["r2", "object", "put", `${BUCKET}/${file}`, "--local", "--file", path, "--content-type", type],
+    [
+      "r2",
+      "object",
+      "put",
+      `${BUCKET}/${key}`,
+      "--local",
+      "--file",
+      path,
+      "--content-type",
+      put.type,
+    ],
     { cwd: root, stdio: ["ignore", "ignore", "inherit"] },
   );
-  console.error(`${new Date().toISOString()} put ${file} from ${folder} into the local ${BUCKET}`);
+  console.error(`${new Date().toISOString()} put ${key} from ${path} into the local ${BUCKET}`);
 }

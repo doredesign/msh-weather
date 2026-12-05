@@ -1,7 +1,9 @@
 // The page in a real browser at phone, iPad and desktop widths, on fixed data:
 // every request for this run's JSON is answered from the old page's saved
-// files (reference/artifact-2026-12-02/), and the satellite view from a real
-// run's files (e2e/fixtures/, 2026-12-04), never live data.
+// files (reference/artifact-2026-12-02/), the satellite view from a real
+// run's files (e2e/fixtures/, 2026-12-04), and the 3D view's ground from a
+// made-up mountain (e2e/fixtures/terrain/; the real files live in the R2
+// bucket), never live data.
 
 import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -10,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 
 import { PERIOD_TYPE } from "../src/lib/mountain";
-import { LEVEL, SATELLITE_MAP_FILE } from "../src/lib/settings";
+import { LEVEL, SATELLITE_MAP_FILE, TERRAIN_DIRECTORY } from "../src/lib/settings";
 
 const REFERENCE = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -52,6 +54,10 @@ async function serveReferenceData(page: Page): Promise<void> {
       await route.fulfill({ path: join(FIXTURES, file), contentType });
     });
   }
+  await page.route(`**/${TERRAIN_DIRECTORY}*`, async (route) => {
+    const name = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
+    await route.fulfill({ path: join(FIXTURES, "terrain", name) });
+  });
 }
 
 async function sectionHeadings(page: Page): Promise<string[]> {

@@ -997,7 +997,8 @@ def checklist(config: dict, points: list[Point], sorts: list[BaseSort]) -> list[
     items += [
         "The access block (a land manager's status page), if the mountain has one; otherwise leave it out.",
         "The written sources to summarize, each with its row in `docs/Data-sources.md`, approved by Peter.",
-        "The terrain files (`public/terrain/<id>/`, `pipeline/terrain/<id>/`), skyline, viewpoint and routes.",
+        "The terrain files (`r2/terrain/<id>/`, `r2/ground/<id>/`, uploaded to the R2 bucket, never "
+        "committed), skyline, viewpoint and routes.",
         "Run `python3 -I scripts/mountain-setup.py --check <id>` until it passes.",
     ]
     return items
@@ -1091,7 +1092,7 @@ ALWAYS_FETCHED = (
 )
 STATIONS_SOURCE = ("SNOTEL depths (stations)", "USDA NRCS SNOTEL")
 NOHRSC_SOURCE = ("NOHRSC fallback (stations[].nohrsc_id)", "NOAA NOHRSC")
-TERRAIN_SOURCE = ("terrain files (public/terrain/<id>/)", "USGS 3DEP")
+TERRAIN_SOURCE = ("terrain files (r2/terrain/<id>/)", "USGS 3DEP")
 FOREST_SERVICE_HOST = "www.fs.usda.gov"
 FOREST_PATH_INDEX = 1  # /r06/<forest>/...
 PATH_LIKE = re.compile(r"^[\w.-]+(/[\w.-]+)+\.[a-z0-9]+$")
@@ -1197,7 +1198,7 @@ def run_check(mountain_id: str, out_dir: Path) -> int:
     problems += [f"file: {p}" for p in check_files(config, REPO)]
     problems += [
         f"source: {p}"
-        for p in check_sources(config, read_source_rows(DATA_SOURCES), REPO / "public" / "terrain" / mountain_id)
+        for p in check_sources(config, read_source_rows(DATA_SOURCES), REPO / "r2" / "terrain" / mountain_id)
     ]
     if problems:
         print(f"{config_path}: {len(problems)} problem(s)")

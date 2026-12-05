@@ -8,7 +8,10 @@
 #
 #   state    environment `r2`, no repository access. Downloads state/ from R2
 #            and fails the run if any file is missing, so nothing starts over
-#            from empty. Hands the files on as the `state` artifact.
+#            from empty. Hands the files on as the `state` artifact. Also
+#            downloads the mountain's kept elevation (ground/<id>/, made once
+#            by scripts/msh-terrain.py; plan 08, stage B2) for the satellite
+#            job, as the `ground` artifact.
 #   notes    environment `notes`; the only job that sees the Claude API key, on
 #            one step. Read-only token. Summarizes changed written sources into
 #            state/notes.json and state/forecasters.json. A failure keeps the old
@@ -17,7 +20,7 @@
 #            live forecast.json), the sno-park estimate and the sanity checks,
 #            which refuse a forecast log shorter than the one downloaded. Hands
 #            this run's state on as the `new-state` artifact.
-#   satellite  no key, read-only token, beside the other two. Renders the
+#   satellite  no key, read-only token, after state, beside notes and data. Renders the
 #            mountain from recent Sentinel-2 passes (plan 02), and the same
 #            passes seen from straight above for the 3D view, in two widths
 #            (plan 03). A failure, or too little clear ground, keeps the live
@@ -26,7 +29,9 @@
 #            site and screenshots its share page (plan 07) with this run's
 #            data in headless Chromium, as share.jpg: the picture a link to
 #            the site shows. A run with no new satellite view uses the live
-#            one. A failure keeps the live image; the run goes on.
+#            one. The 3D view's ground and past seasons come from the live
+#            site, where the Worker serves them from the bucket (plan 08, B2).
+#            A failure keeps the live image; the run goes on.
 #   publish  environment `r2`; with `state`, the only jobs that see the R2 key
 #            pair, each on one step. Uploads data.json and forecast.json, the
 #            satellite images and their JSON when this run made them, the
@@ -57,10 +62,17 @@ env:
   UV_VERSION: "0.13.12"
   UV_PYTHON_DOWNLOADS: never
   SITE_FORECAST_URL: https://msh-weather.nodecreek.com/data/forecast.json
+  SITE_ORIGIN: https://msh-weather.nodecreek.com
   SITE_DATA_URL: https://msh-weather.nodecreek.com/data
   USER_AGENT: msh-weather (+https://msh-weather.nodecreek.com)
   R2_BUCKET: msh-weather-data
   STATE_FILES: forecast_log.json notes.json forecasters.json source_hashes.json
+  # The mountain this refresh is for: its config is mountains/$MOUNTAIN_ID.json
+  # and its ground data sits under its id in the bucket. One mountain until
+  # plan 08's stage D runs a matrix of them.
+  MOUNTAIN_ID: mt-st-helens
+  ELEVATION_FILES: elevation-10m.u16.gz elevation-10m.json
+  TERRAIN_FILES: terrain.json heightmap.u16 routes.json
 
 jobs:
   state:
@@ -84,10 +96,32 @@ jobs:
             test -s "state/$name"
             echo "downloaded state/$name ($(wc -c < "state/$name") bytes)"
           done
+      - name: Download the kept elevation from R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        # For the satellite job, which holds no key. A missing file fails only
+        # that job (the live images stay), so this step may fail alone.
+        continue-on-error: true
+        run: |
+          mkdir -p ground
+          for name in $ELEVATION_FILES; do
+            aws s3 cp "s3://$R2_BUCKET/ground/$MOUNTAIN_ID/$name" "ground/$name" \
+              --endpoint-url "$R2_ENDPOINT" --region auto --only-show-errors
+            test -s "ground/$name"
+            echo "downloaded ground/$MOUNTAIN_ID/$name ($(wc -c < "ground/$name") bytes)"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: state
           path: state/
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ground
+          path: ground/
+          if-no-files-found: ignore
+          retention-days: 1
           if-no-files-found: error
           retention-days: 5
 
@@ -207,6 +241,7 @@ jobs:
           retention-days: 5
 
   satellite:
+    needs: state
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -225,11 +260,15 @@ jobs:
           cache-dependency-glob: pipeline/uv.lock
       - name: Install (with numpy and rasterio)
         run: uv sync --project pipeline --locked --no-default-groups --group satellite
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ground
+          path: ground
       - name: Render the satellite view
         # Too little clear ground, or a source down, writes nothing; the live
         # image stays and the run goes on.
         continue-on-error: true
-        run: uv run --project pipeline --no-sync msh-satellite --out out
+        run: uv run --project pipeline --no-sync msh-satellite --out out --elevation ground
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: satellite
@@ -281,6 +320,20 @@ jobs:
             curl -fsS -A "$USER_AGENT" "$SITE_DATA_URL/$name" -o "out/$name"
             echo "took the live $name"
           done
+      - name: Take the 3D view's ground and past seasons from the live site
+        # Kept in the bucket, not in git (plan 08, B2); the Worker serves them.
+        # Without them the share page cannot draw, and the step below fails
+        # alone, keeping the live image.
+        continue-on-error: true
+        run: |
+          mkdir -p "public/terrain/$MOUNTAIN_ID"
+          for name in $TERRAIN_FILES; do
+            curl -fsS -A "$USER_AGENT" "$SITE_ORIGIN/terrain/$MOUNTAIN_ID/$name" \
+              -o "public/terrain/$MOUNTAIN_ID/$name"
+            echo "took the live terrain/$MOUNTAIN_ID/$name"
+          done
+          curl -fsS -A "$USER_AGENT" "$SITE_DATA_URL/climo.json" -o out/climo.json
+          echo "took the live climo.json"
       - name: Build the site
         run: npm run build
       - name: Make the share image

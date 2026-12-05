@@ -1,0 +1,25 @@
+{
+  "source": "A made-up cone for the tests (src/scripts/ground/makeTestTerrain.ts), not real ground",
+  "bounds": {
+    "west": 552978,
+    "south": 5106635,
+    "east": 572178,
+    "north": 5125835
+  },
+  "center": {
+    "east": 562578,
+    "north": 5116235
+  },
+  "viewpoint": {
+    "east": 568001,
+    "north": 5094422,
+    "eye_m": 1000
+  },
+  "circle_radius_m": 9000,
+  "heightmap": {
+    "file": "heightmap.u16",
+    "columns": 160,
+    "rows": 160,
+    "cell_m": 120
+  }
+}

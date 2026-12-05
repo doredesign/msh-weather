@@ -5,14 +5,15 @@ Fetches the named trails and roads from the USDA Forest Service EDW map
 services (public domain, CC0; docs/Data-sources.md), in UTM zone 10 north, and
 reads Peter's own lines (msh-routes-peter.geojson, where the Forest Service has
 none). Nothing from OpenStreetMap (Q-0008). Keeps only the parts inside the 3D
-view's circle (public/terrain/terrain.json), cuts the Toutle Trail to its
+view's circle (r2/terrain/mt-st-helens/terrain.json), cuts the Toutle Trail to its
 stretch from Red Rock Pass to Butte Camp, ends each climbing route at its top,
 simplifies each line, adds points every heightmap cell so it follows the
 ground, and gives each point its height from the same heightmap the 3D view
-draws (public/terrain/heightmap.u16, from scripts/msh-terrain.py, which runs
+draws (r2/terrain/mt-st-helens/heightmap.u16, from scripts/msh-terrain.py, which runs
 first).
 
-Writes public/terrain/routes.json: the sources, the date, and each route's
+Writes r2/terrain/mt-st-helens/routes.json (r2/ mirrors the R2 bucket, where
+the ground data is kept instead of git; plan 08, stage B2): the sources, the date, and each route's
 layer (ROUTE_LAYER in src/lib/settings.ts), name and lines, each point
 [x, z, y] whole meters in the 3D view's model space (x east and z south of the
 mountain's fitted center, y up). Rebuild by hand when a trail moves.
@@ -33,7 +34,7 @@ from pathlib import Path
 import numpy as np
 
 HERE = Path(__file__).resolve().parent
-TERRAIN_DIR = HERE.parent / "public" / "terrain"
+TERRAIN_DIR = HERE.parent / "r2" / "terrain" / "mt-st-helens"
 OUT_FILE = TERRAIN_DIR / "routes.json"
 USER_AGENT = "msh-weather (+https://msh-weather.nodecreek.com)"
 TRAILS_URL = "https://apps.fs.usda.gov/arcx/rest/services/EDW/EDW_TrailNFSPublish_01/MapServer/0/query"

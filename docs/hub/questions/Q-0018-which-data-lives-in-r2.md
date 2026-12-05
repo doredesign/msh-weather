@@ -1,10 +1,12 @@
 ---
 id: Q-0018
 title: Which data lives in R2 and which in git, now that each mountain brings its own ground data?
-status: open
+status: answered
 ask: [peter]
 raised: 2026-12-04
 topics: [architecture, hosting, pipeline]
+answered: 2026-12-04
+answer: Ground data moves to R2 under each mountain's id; test fixtures stay in git (Peter, 2026-12-04). Built as plan 08 stage B2. ADR-0022.
 ---
 
 Peter, 2026-12-04: "why do we keep committing data to the repo? seems like the data would be better in R2, right?" His lean: data belongs in R2, not the repo.

@@ -91,5 +91,5 @@ Stations within 15 miles of the base:
 - [ ] timberline: keep Mt Hood Test Site in `stations`; the config has no field yet that says a base's snow is nearest-station (plan 08).
 - [ ] The access block (a land manager's status page), if the mountain has one; otherwise leave it out.
 - [ ] The written sources to summarize, each with its row in `docs/Data-sources.md`, approved by Peter.
-- [ ] The terrain files (`public/terrain/<id>/`, `pipeline/terrain/<id>/`), skyline, viewpoint and routes.
+- [ ] The terrain files (`r2/terrain/<id>/`, `r2/ground/<id>/`, uploaded to the R2 bucket, never committed), skyline, viewpoint and routes.
 - [ ] Run `python3 -I scripts/mountain-setup.py --check <id>` until it passes.
