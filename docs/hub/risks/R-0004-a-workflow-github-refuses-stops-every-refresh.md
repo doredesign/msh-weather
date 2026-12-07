@@ -14,4 +14,6 @@ The fix restores the `state` upload's own two lines and gives the `ground` uploa
 
 What it cost: no refresh ran from 2026-12-05 12:52 UTC until the fix (commit 32a82c0) was pushed at 18:37 UTC on 2026-12-07, six cron dispatches in all; `gh run list` shows none, and the live `data.json` stayed at 2026-12-04 23:06 UTC. The page's refreshed line said so ("more than a day old"), but nothing alerted anyone.
 
+Restored: the first run on the fixed workflow (47894165906, started by hand at 18:44 UTC on 2026-12-07) passed, every job.
+
 Left open: a workflow GitHub accepts but that fails at run time is caught only by the run itself. The live page's "refreshed" line grows stale, and R-0002's watch on the cron applies.

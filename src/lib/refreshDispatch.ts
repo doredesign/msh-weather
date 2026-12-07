@@ -2,23 +2,18 @@
 // the refresh workflow. The times live in wrangler.jsonc ("triggers"), in UTC.
 // The network comes in from src/worker.ts, so this file is pure and tested.
 //
-// GitHub's "Create a workflow dispatch event" endpoint. From API version
-// 2026-03-10 it answers 200 with the run it started (it answered 204 before);
-// the version is pinned so that answer can't change under us. The token is a
-// fine-grained one for this repository only, with Actions: write.
+// GitHub's "Create a workflow dispatch event" endpoint; its settings live in
+// refreshSettings.ts.
 
-import { SITE_URL } from "./settings";
+import {
+  DISPATCH_URL,
+  DISPATCH_USER_AGENT,
+  GITHUB_API_VERSION,
+  REFRESH_REF,
+  TOKEN_SECRET_NAME,
+} from "./refreshSettings";
 
-const GITHUB_API_URL = "https://api.github.com";
-const GITHUB_REPOSITORY = "doredesign/msh-weather";
-const REFRESH_WORKFLOW_FILE = "refresh.yml";
-export const REFRESH_REF = "main";
-export const GITHUB_API_VERSION = "2026-03-10";
-export const DISPATCH_URL = `${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions/workflows/${REFRESH_WORKFLOW_FILE}/dispatches`;
-// GitHub refuses requests without a User-Agent. The site's own, never a person.
-const USER_AGENT = `msh-weather (+${SITE_URL})`;
 const GITHUB_JSON = "application/vnd.github+json";
-const TOKEN_SECRET_NAME = "GITHUB_DISPATCH_TOKEN";
 
 const HEADER = {
   ACCEPT: "Accept",
@@ -42,7 +37,7 @@ export function refreshDispatchRequest(token: string): Request {
       [HEADER.ACCEPT]: GITHUB_JSON,
       [HEADER.API_VERSION]: GITHUB_API_VERSION,
       [HEADER.AUTHORIZATION]: `Bearer ${token}`,
-      [HEADER.USER_AGENT]: USER_AGENT,
+      [HEADER.USER_AGENT]: DISPATCH_USER_AGENT,
     },
     body: JSON.stringify({ ref: REFRESH_REF }),
   });

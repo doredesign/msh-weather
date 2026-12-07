@@ -116,7 +116,10 @@ const PATCH = "--patch";
 const args = process.argv.slice(2);
 const patchAt = args.indexOf(PATCH);
 const patchFile = patchAt === -1 ? null : resolve(args[patchAt + 1]);
-const named = args.filter((arg, at) => arg !== ALL_CHANGES && at !== patchAt && at !== patchAt + 1);
+// Without --patch, patchAt is -1: only the patch's own two arguments are
+// left out, never the first file.
+const patchArgs = patchAt === -1 ? [] : [patchAt, patchAt + 1];
+const named = args.filter((arg, at) => arg !== ALL_CHANGES && !patchArgs.includes(at));
 const toAdd = args.includes(ALL_CHANGES) ? everyChange() : named;
 const folder = mkdtempSync(join(tmpdir(), "check-commit-"));
 let failures = 0;

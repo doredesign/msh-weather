@@ -1,12 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  DISPATCH_URL,
-  GITHUB_API_VERSION,
-  REFRESH_REF,
-  refreshDispatchRequest,
-  startRefresh,
-} from "./refreshDispatch";
+import { refreshDispatchRequest, startRefresh } from "./refreshDispatch";
+import { DISPATCH_URL, GITHUB_API_VERSION, REFRESH_REF } from "./refreshSettings";
 import { SITE_URL } from "./settings";
 
 const TOKEN = "github_pat_test";
