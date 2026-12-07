@@ -77,3 +77,7 @@ e2e/.results/
 # Satellite test output, rebuilt by scripts/satellite-test.py
 mockups/satellite-test/*.png
 mockups/satellite-test/summary.json
+
+# Year of snow test videos, rebuilt by scripts/msh-year.py
+mockups/year-of-snow/*.mp4
+mockups/year-of-snow/*.dates.txt
