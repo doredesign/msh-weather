@@ -3,8 +3,15 @@
 // elevation picker, the freezing level, the old page's mountain chart in the
 // look's colors, the table for the picked day or night, the model runs and
 // ECMWF's required credit. The page script fills every container.
+import { ecmwfTail, profileCaption } from "../lib/mountainWords";
+import type { PageMountain } from "../lib/pageMountain";
 import { CC_BY_URL, ECMWF_CREDIT, ECMWF_URL } from "../lib/settings";
 import SectionTitle from "./SectionTitle.astro";
+
+interface Props {
+  mountain: PageMountain;
+}
+const { mountain } = Astro.props;
 
 const LINK = "text-cyan-dim underline underline-offset-3";
 ---
@@ -25,8 +32,7 @@ const LINK = "text-cyan-dim underline underline-offset-3";
     <figure class="px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
       <div id="peak"></div>
       <figcaption class="mt-2 text-xs leading-snug text-mute">
-        Mount St. Helens from the south-southeast, from USGS elevation data in true proportion, with
-        each forecast level where it is on the mountain. Tap a level to see its forecast.
+        {profileCaption(mountain)}
       </figcaption>
     </figure>
     <div
@@ -61,6 +67,6 @@ const LINK = "text-cyan-dim underline underline-offset-3";
     <a class={LINK} href={CC_BY_URL} target="_blank" rel="noopener">
       {ECMWF_CREDIT.LICENSE_TEXT}
     </a>
-    {ECMWF_CREDIT.TAIL}
+    {ecmwfTail(mountain)}
   </p>
 </section>

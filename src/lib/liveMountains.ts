@@ -6,11 +6,18 @@
 // finds each one's config, and a test holds the two together.
 
 import stHelens from "../../mountains/mt-st-helens.json" with { type: "json" };
+import stHelensSkyline from "../../mountains/mt-st-helens/skyline.json" with { type: "json" };
 import type { MountainConfig } from "./mountainConfig";
 import { toMountainConfig } from "./mountainConfig";
+import type { PageMountain, SkylineDrawing } from "./pageMountain";
+import { shortName, toPageMountain } from "./pageMountain";
 
 const CONFIG_FILES: Readonly<Record<string, unknown>> = {
   "mt-st-helens": stHelens,
+};
+// Each live mountain's header skyline, mountains/<id>/skyline.json.
+const SKYLINE_FILES: Readonly<Record<string, { viewBox: string; d: string; landmarks: object }>> = {
+  "mt-st-helens": stHelensSkyline,
 };
 
 export const LIVE_MOUNTAINS: readonly MountainConfig[] = Object.entries(CONFIG_FILES).map(
@@ -33,12 +40,6 @@ export function liveMountain(mountainId: string): MountainConfig {
   return found;
 }
 
-// The name a tab or a list has room for: "Mount Hood" is "Hood".
-const MOUNT_PREFIX = /^Mount /;
-export function shortName(mountainName: string): string {
-  return mountainName.replace(MOUNT_PREFIX, "");
-}
-
 export interface PickerEntry {
   id: string;
   name: string;
@@ -52,3 +53,21 @@ export function pickerEntries(): PickerEntry[] {
     .sort((north, south) => south.summit.lat - north.summit.lat)
     .map((mountain) => ({ id: mountain.id, name: mountain.name, short: shortName(mountain.name) }));
 }
+
+export function liveSkyline(mountainId: string): SkylineDrawing {
+  const file = SKYLINE_FILES[mountainId];
+  if (file === undefined) throw new Error(`No skyline for live mountain ${mountainId}`);
+  return {
+    viewBox: file.viewBox,
+    path: file.d,
+    landmarks: file.landmarks as SkylineDrawing["landmarks"],
+  };
+}
+
+// What the page's browser script needs about its mountain (pageMountain.ts).
+export function livePageMountain(mountainId: string): PageMountain {
+  return toPageMountain(liveMountain(mountainId), liveSkyline(mountainId));
+}
+
+// The front door shows only once two or more mountains are live (ADR-0024).
+export const HAS_FRONT_DOOR = LIVE_MOUNTAINS.length > 1;

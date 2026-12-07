@@ -6,7 +6,6 @@ import { CHART_COLOR } from "./chartColors";
 import type { LevelSeries } from "./dataShapes";
 import { firstOf, lastOf } from "./dataShapes";
 import { addDays, DATE_STYLE, formatDate } from "./format";
-import { SUN_PLACE } from "./settings";
 import { pacificDate, pacificMoment, sunTimes } from "./sunAndClock";
 import type { SvgNode } from "./svgNode";
 import { svg, svgText } from "./svgNode";
@@ -17,6 +16,8 @@ const MS_PER_HOUR = 3_600_000;
 const MS_PER_DAY = 86_400_000;
 
 export interface MeteogramLayout {
+  // Where sunrise and sunset are worked out for the nights: the summit.
+  sun: { lat: number; lon: number };
   width: number;
   height: number;
   isNarrow: boolean;
@@ -34,7 +35,11 @@ export interface MeteogramLayout {
   snowHeight: number;
 }
 
-export function meteogramLayout(series: LevelSeries, boxWidth: number): MeteogramLayout {
+export function meteogramLayout(
+  series: LevelSeries,
+  boxWidth: number,
+  sun: MeteogramLayout["sun"],
+): MeteogramLayout {
   const width = Math.max(MIN_WIDTH, boxWidth);
   const isNarrow = width < NARROW_BELOW;
   const times = series.times.map((time) => Date.parse(time));
@@ -46,6 +51,7 @@ export function meteogramLayout(series: LevelSeries, boxWidth: number): Meteogra
   const windTop = tempTop + tempHeight + gap + 34;
   const snowTop = windTop + windHeight + gap + 4;
   return {
+    sun,
     width,
     height: snowTop + snowHeight + 8,
     isNarrow,
@@ -91,8 +97,9 @@ export type Span = [number, number];
 // Night runs from the previous day's sunset to this day's sunrise, then from this day's sunset on.
 function nightsOf(layout: MeteogramLayout, date: string): Span[] {
   const noon = pacificMoment(date, 12);
-  const [rise, set] = sunTimes(noon, SUN_PLACE.LAT, SUN_PLACE.LON);
-  const previousSet = sunTimes(noon - MS_PER_DAY, SUN_PLACE.LAT, SUN_PLACE.LON)[1];
+  const { lat, lon } = layout.sun;
+  const [rise, set] = sunTimes(noon, lat, lon);
+  const previousSet = sunTimes(noon - MS_PER_DAY, lat, lon)[1];
   const candidates: Span[] = [
     [previousSet, rise],
     [set, pacificMoment(date, 24)],

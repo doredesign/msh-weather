@@ -4,7 +4,9 @@
 
 import type { ParkModelDay } from "./dataShapes";
 import { formatInches, formatSnow, sum } from "./format";
-import { LONE_BUTTE_HASH, SNOW_COMING_DAYS } from "./settings";
+import type { PageMountain, PagePark } from "./pageMountain";
+import { parkSlug } from "./peakPaths";
+import { SNOW_COMING_DAYS } from "./settings";
 import type { Verdict } from "./verdict";
 import { VERDICT_SHORT } from "./verdict";
 
@@ -64,14 +66,17 @@ export const sectionAnchor = (section: Section): string => `sec-${section}`;
 
 const CLIMBING_HASH = `#${MODE.CLIMBING}`;
 
-// "#climbing" opens the climbing-season view.
-export function readHash(hash: string): Mode {
-  return hash === CLIMBING_HASH ? MODE.CLIMBING : MODE.WINTER;
+// "#climbing" opens the climbing-season view, on a mountain that has one.
+export function readHash(hash: string, mountain: PageMountain): Mode {
+  return hash === CLIMBING_HASH && mountain.seasonal !== null ? MODE.CLIMBING : MODE.WINTER;
 }
 
-// The old page's "#lone-butte" now means Lone Butte's own page.
-export function isLoneButteHash(hash: string): boolean {
-  return hash === `#${LONE_BUTTE_HASH}`;
+// The old page's "#lone-butte" now means Lone Butte's own page: a fragment
+// naming a sno-park's slug is that sno-park's page, if it has one.
+export function parkForHash(mountain: PageMountain, hash: string): PagePark | null {
+  return (
+    mountain.parks.find((park) => park.path !== null && hash === `#${parkSlug(park.name)}`) ?? null
+  );
 }
 
 export function hashForMode(mode: Mode): string {

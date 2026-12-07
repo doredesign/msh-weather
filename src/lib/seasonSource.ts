@@ -2,11 +2,12 @@
 // SNOTEL station's measured depth, as on the old page's "Show" picker. The
 // estimate's readout also lists what its stations measured that day.
 
-import type { DatedValue, PageData, SiteData } from "./dataShapes";
-import { formatNumber, shortParkName } from "./format";
+import type { ClimoSeries, DatedValue, PageData, SiteData } from "./dataShapes";
+import { keyed } from "./dataShapes";
+import { formatNumber } from "./format";
+import { SNOW_KIND } from "./mountainConfigShape";
+import type { PageMountain, PagePark } from "./pageMountain";
 import type { SeasonChartInput } from "./seasonLayout";
-import type { ParkKey, StationKey } from "./settings";
-import { PARK_STATIONS, SNO_PARK_SUFFIX, STATION_ORDER } from "./settings";
 
 export const DEPTH_KIND = { ESTIMATE: "estimate", MEASURED: "measured" } as const;
 export type DepthKind = (typeof DEPTH_KIND)[keyof typeof DEPTH_KIND];
@@ -26,7 +27,7 @@ export interface StationDepths {
 
 export interface SeasonSource {
   kind: DepthKind;
-  station: StationKey | null;
+  station: string | null;
   // "Marble Mountain Sno-Park" or "June Lake SNOTEL".
   title: string;
   elev: number;
@@ -35,15 +36,23 @@ export interface SeasonSource {
   stations: StationDepths[];
 }
 
+// The past seasons the base's own line is drawn against: its own (a fitted
+// estimate's), else its station's (a measured base's).
+function baseClimo(page: Pick<PageData, "climo">, park: PagePark): ClimoSeries | undefined {
+  const own = page.climo.parks?.[park.key];
+  if (own !== undefined || park.station === null) return own;
+  return page.climo.stations[park.station];
+}
+
 export function seasonSource(
   page: Pick<PageData, "data" | "climo">,
-  park: ParkKey,
-  station: StationKey | null,
+  park: PagePark,
+  station: string | null,
 ): SeasonSource {
   if (station === null) {
-    const estimate = page.data.parks[park];
+    const estimate = keyed(page.data.parks, park.key, "data.json parks");
     return {
-      kind: DEPTH_KIND.ESTIMATE,
+      kind: park.kind === SNOW_KIND.MEASURED ? DEPTH_KIND.MEASURED : DEPTH_KIND.ESTIMATE,
       station,
       title: estimate.name,
       elev: estimate.elev,
@@ -52,16 +61,16 @@ export function seasonSource(
         series: estimate.series,
         projection: estimate.projection,
         projectionRange: estimate.projection_range,
-        climo: page.climo.parks[park],
+        climo: baseClimo(page, park),
         hasThinLine: true,
       },
-      stations: PARK_STATIONS[park].map((key) => ({
-        name: page.data.stations[key].name,
-        series: page.data.stations[key].series,
-      })),
+      stations: park.estimateStations.map((key) => {
+        const behind = keyed(page.data.stations, key, "data.json stations");
+        return { name: behind.name, series: behind.series };
+      }),
     };
   }
-  const measured = page.data.stations[station];
+  const measured = keyed(page.data.stations, station, "data.json stations");
   const title = `${measured.name}${SNOTEL_SUFFIX}`;
   return {
     kind: DEPTH_KIND.MEASURED,
@@ -88,25 +97,25 @@ export interface SourceOption {
   label: string;
 }
 
-export function estimateOption(data: SiteData, park: ParkKey): SourceOption {
-  const estimate = data.parks[park];
+export function estimateOption(data: SiteData, park: PagePark): SourceOption {
+  const estimate = keyed(data.parks, park.key, "data.json parks");
   return {
     value: ESTIMATE_OPTION,
-    label: `${shortParkName(estimate.name, SNO_PARK_SUFFIX)}, ${formatNumber(estimate.elev)} ft`,
+    label: `${park.shortName}, ${formatNumber(estimate.elev)} ft`,
   };
 }
 
-export function stationOptions(data: SiteData): SourceOption[] {
-  return STATION_ORDER.map((key) => ({
-    value: key,
-    label: `${data.stations[key].name}, ${formatNumber(data.stations[key].elev)} ft`,
-  }));
+export function stationOptions(data: SiteData, mountain: PageMountain): SourceOption[] {
+  return mountain.stations.map(({ key }) => {
+    const station = keyed(data.stations, key, "data.json stations");
+    return { value: key, label: `${station.name}, ${formatNumber(station.elev)} ft` };
+  });
 }
 
 // The picker's value back to a station, or null for the estimate.
-export function stationFromOption(value: string): StationKey | null {
+export function stationFromOption(mountain: PageMountain, value: string): string | null {
   if (value === ESTIMATE_OPTION) return null;
-  const station = STATION_ORDER.find((key) => key === value);
+  const station = mountain.stations.find(({ key }) => key === value);
   if (station === undefined) throw new Error(`The depth picker has no station "${value}"`);
-  return station;
+  return station.key;
 }

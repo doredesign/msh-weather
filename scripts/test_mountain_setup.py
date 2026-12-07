@@ -408,7 +408,8 @@ def test_st_helens_config_passes_the_check() -> None:
 def test_a_source_without_a_row_is_reported() -> None:
     rows = config_check.read_source_rows(config_check.DATA_SOURCES)
     config = json.loads(json.dumps(ST_HELENS))
-    config["access"]["url"] = "https://www.fs.usda.gov/r06/mthood/recreation/timberline-lodge-ski-area"
+    # An address no row covers (Hood's Forest Service pages have rows since 2026-12-07).
+    config["access"]["url"] = "https://status.example.org/road-gate"
     config["parks"][0]["snow"]["fit"] = "Least squares against depths from a ski patrol log."
     missing = config_check.check_sources(config, rows, REPO / "no-such-folder")
     assert len(missing) == 2, missing

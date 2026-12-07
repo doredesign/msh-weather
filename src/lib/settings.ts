@@ -1,20 +1,18 @@
 import site from "../../site.json" with { type: "json" };
-import { MOUNTAIN_ID, TERRAIN_ROOT } from "./groundSettings";
-import { mountainPath, parkPath } from "./peakPaths";
+import { TERRAIN_ROOT } from "./groundSettings";
 
-// The one home of the page's settings: where the data lives, the sno-parks and
-// stations, the thresholds the page shows, the Bivouac rule, the links and the
-// credits. Everything else imports from here (CLAUDE.md, Every setting has one
-// home). docs/Data-sources.md is the source of the credit wording.
+// The one home of the page's settings that are the same for every mountain:
+// where the data lives, the thresholds the page shows, the Bivouac rule, the
+// shared links and the credits. Everything else imports from here (CLAUDE.md,
+// Every setting has one home). What differs between mountains is each one's
+// config (mountains/<id>.json), read at build time (liveMountains.ts,
+// pageMountain.ts). docs/Data-sources.md is the source of the credit wording.
 
 // The site's address has one home, site.json at the repo's root, which the
 // build (astro.config.mjs) and the pipeline's User-Agent read too. The
 // workflow and wrangler.jsonc cannot import it; workflowFiles.test.ts holds
 // them to it.
 export const SITE_URL = site.origin;
-export const SITE_TITLE = "Mount St. Helens snow and weather";
-export const SITE_DESCRIPTION =
-  "Snow at Marble Mountain Sno-Park and weather on Mount St. Helens, refreshed twice a day.";
 
 // ---------------------------------------------------------------------------
 // Data: this run's JSON, fetched by the page at load from beside the site.
@@ -55,8 +53,6 @@ export const SATELLITE_FIELD = {
 // The satellite view's date line: a pass with at least this share of the
 // ground in view is "mostly" the view, and a share under MINOR goes unmentioned.
 export const SATELLITE_SHARE = { MOST: 0.5, MINOR: 0.03 } as const;
-export const SATELLITE_ALT =
-  "Mount St. Helens from the south-southeast, as the latest clear satellite passes show it";
 
 // The data is a day old, and says so, after this many hours.
 export const STALE_AFTER_HOURS = 30;
@@ -66,18 +62,6 @@ export const LOCALE = "en-US";
 // ---------------------------------------------------------------------------
 // The sno-parks and the SNOTEL stations.
 // ---------------------------------------------------------------------------
-export const PARK = { MARBLE: "marble", LONE_BUTTE: "lonebutte" } as const;
-export type ParkKey = (typeof PARK)[keyof typeof PARK];
-export const PARK_KEYS: readonly ParkKey[] = [PARK.MARBLE, PARK.LONE_BUTTE];
-// The main page is Marble Mountain's; Lone Butte has a page of its own (plan 04).
-export const MAIN_PARK: ParkKey = PARK.MARBLE;
-// Each mountain's pages sit at peak/<id>/ (ADR-0017, peakPaths.ts); the old
-// addresses forward there (public/_redirects).
-export const MAIN_PAGE_PATH = mountainPath(MOUNTAIN_ID);
-export const LONE_BUTTE_PATH = parkPath(MOUNTAIN_ID, "Lone Butte Sno-Park");
-export const LONE_BUTTE_TITLE = "Lone Butte Sno-Park snow";
-export const LONE_BUTTE_DESCRIPTION =
-  "Estimated snow depth and the 7-day forecast at Lone Butte Sno-Park, refreshed twice a day.";
 // The header's "snow coming" readout adds up this many days of the middle forecast.
 export const SNOW_COMING_DAYS = 3;
 // When the header's second readout shows a condition instead of the snow
@@ -102,41 +86,8 @@ export const READOUT_RULE = {
   STORM_SNOW_IN: 1,
   STORM_RAIN_IN: 0.1,
 } as const;
-// The old page's link fragment for Lone Butte, still honored: it opens Lone Butte's page.
-export const LONE_BUTTE_HASH = "lone-butte";
 export const SNO_PARK_SUFFIX = " Sno-Park";
 
-export const STATION = {
-  PEPPER_CREEK: "pc",
-  JUNE_LAKE: "jl",
-  SPENCER_MEADOW: "sm",
-  SHEEP_CANYON: "sc",
-  SURPRISE_LAKES: "sl",
-  SWIFT_CREEK: "sw",
-} as const;
-export type StationKey = (typeof STATION)[keyof typeof STATION];
-export const STATION_ORDER: readonly StationKey[] = [
-  STATION.PEPPER_CREEK,
-  STATION.JUNE_LAKE,
-  STATION.SPENCER_MEADOW,
-  STATION.SHEEP_CANYON,
-  STATION.SURPRISE_LAKES,
-  STATION.SWIFT_CREEK,
-];
-export const STATION_USE: Record<StationKey, string> = {
-  [STATION.JUNE_LAKE]: "Marble Mountain",
-  [STATION.PEPPER_CREEK]: "Both sno-parks",
-  [STATION.SPENCER_MEADOW]: "Lone Butte",
-  [STATION.SURPRISE_LAKES]: "Lone Butte",
-  [STATION.SWIFT_CREEK]: "Context",
-  [STATION.SHEEP_CANYON]: "Context, west side",
-};
-// The stations each sno-park's estimate is worked out from, in the order the
-// season chart's readout lists their measured depth (the old page's order).
-export const PARK_STATIONS: Record<ParkKey, readonly StationKey[]> = {
-  [PARK.MARBLE]: [STATION.JUNE_LAKE, STATION.PEPPER_CREEK],
-  [PARK.LONE_BUTTE]: [STATION.SPENCER_MEADOW, STATION.SURPRISE_LAKES, STATION.PEPPER_CREEK],
-};
 export const NRCS_REPORT_URL =
   "https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/daily/";
 export const NRCS_REPORT_QUERY = "/-30,0/WTEQ::value,SNWD::value,TOBS::value";
@@ -177,45 +128,20 @@ export const MID_MONTH_DAY_WIDTH_PX = 4;
 // ---------------------------------------------------------------------------
 // Weather on the mountain.
 // ---------------------------------------------------------------------------
-export const LEVEL = {
-  SUMMIT: "summit",
-  MID: "mid",
-  MARBLE: "marble",
-  BIVOUAC: "bivouac",
-} as const;
-export type LevelId = (typeof LEVEL)[keyof typeof LEVEL];
-export type BaseLevelId = typeof LEVEL.MARBLE | typeof LEVEL.BIVOUAC;
-// The mountain forecast's level at the main page's sno-park (MAIN_PARK).
-export const MAIN_PARK_LEVEL: LevelId = LEVEL.MARBLE;
 // What the elevation picker selects: the base is whichever base level is in use.
 export const PICK = { SUMMIT: "summit", MID: "mid", BASE: "base" } as const;
 export type Pick = (typeof PICK)[keyof typeof PICK];
-// The official elevations the picker's labels show, in feet.
-export const LEVEL_FT: Record<LevelId, number> = {
-  [LEVEL.SUMMIT]: 8363,
-  [LEVEL.MID]: 6000,
-  [LEVEL.BIVOUAC]: 3700,
-  [LEVEL.MARBLE]: 2700,
-};
 // NWAC rates danger above, near and below treeline; each level keeps a slot for it.
 export const TREELINE_BAND: Record<Pick, string> = {
   [PICK.SUMMIT]: "above",
   [PICK.MID]: "near",
   [PICK.BASE]: "below",
 };
-// When the Forest Service status can't be read, the Bivouac counts as closed
-// from this day (December 15) to this day (May 15), as on the old page.
-export const BIVOUAC_USUALLY_CLOSED = {
-  FROM: { MONTH: 12, DAY: 15 },
-  TO: { MONTH: 5, DAY: 15 },
-} as const;
 // The next 24 hours: this many 3-hourly steps and this many 12-hour periods.
 export const NEXT_DAY_STEPS = 9;
 export const NEXT_DAY_PERIODS = 2;
 // Below this elevation the wind is near-ground wind; above, free-air wind.
 export const NEAR_GROUND_WIND_BELOW_FT = 4500;
-// Where sunrise and sunset are worked out for the chart's nights: the summit.
-export const SUN_PLACE = { LAT: 46.1912, LON: -122.1944 } as const;
 
 export const MODEL = { NWS: "nws", IFS: "ifs", AIFS: "aifs", GFS: "gfs", HRRR: "hrrr" } as const;
 export type ModelKey = (typeof MODEL)[keyof typeof MODEL];
@@ -244,75 +170,11 @@ export const NWAC_WEATHER_URL = "https://nwac.us/mountain-weather-forecast/";
 export const NWAC_HOST = "https://nwac.us/";
 export const MOUNTAIN_FORECAST_URL = "https://www.mountain-forecast.com/";
 export const ECMWF_URL = "https://www.ecmwf.int";
+// Each NWS forecast office whose discussion a mountain's page quotes, by its id
+// (the config's nws_office), as the page names it.
+export const NWS_OFFICE_NAME: Readonly<Record<string, string>> = { PQR: "Portland" };
 export const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
 export const NODECREEK_URL = "https://nodecreek.com";
-
-// A source for one sno-park names it; the rest are about the mountain or both.
-export interface SourceLink {
-  url: string;
-  title: string;
-  park: ParkKey | null;
-}
-export const OTHER_SOURCES: readonly SourceLink[] = [
-  {
-    url: "https://www.mshinstitute.org/current-conditions",
-    title: "Mount St. Helens Institute: current conditions",
-    park: null,
-  },
-  {
-    url: "https://nwac.us/avalanche-forecast/#/west-slopes-south",
-    title: "NWAC avalanche forecast, West Slopes South",
-    park: null,
-  },
-  { url: NWAC_WEATHER_URL, title: "NWAC mountain weather forecast", park: null },
-  {
-    url: "https://forecast.weather.gov/MapClick.php?lat=46.1298&lon=-122.1712",
-    title: "NWS point forecast: Marble Mountain",
-    park: PARK.MARBLE,
-  },
-  {
-    url: "https://forecast.weather.gov/MapClick.php?lat=46.0443&lon=-121.8590",
-    title: "NWS point forecast: Lone Butte",
-    park: PARK.LONE_BUTTE,
-  },
-  {
-    url: "https://forecast.weather.gov/product.php?site=PQR&issuedby=PQR&product=AFD",
-    title: "NWS Portland forecast discussion",
-    park: null,
-  },
-  {
-    url: "https://parks.wa.gov/find-sno-parks/marble-mountain-sno-park",
-    title: "WA State Parks: Marble Mountain Sno-Park",
-    park: PARK.MARBLE,
-  },
-  {
-    url: "https://parks.wa.gov/find-sno-parks/lone-butte-sno-park",
-    title: "WA State Parks: Lone Butte grooming log",
-    park: PARK.LONE_BUTTE,
-  },
-  {
-    url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain",
-    title: "Forest Service: Marble Mountain Sno-Park",
-    park: PARK.MARBLE,
-  },
-  {
-    url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-lone-butte",
-    title: "Forest Service: Lone Butte Sno-Park",
-    park: PARK.LONE_BUTTE,
-  },
-  {
-    url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/forest-road-30wind-river-highway",
-    title: "Forest Road 30 plowing to Lone Butte",
-    park: PARK.LONE_BUTTE,
-  },
-  {
-    url: "https://www.nohrsc.noaa.gov/interactive/html/map.html",
-    title: "NOAA interactive snow map",
-    park: null,
-  },
-  { url: MOUNTAIN_FORECAST_URL, title: "Mountain-Forecast", park: null },
-  { url: "https://cliffmass.blogspot.com/", title: "Cliff Mass Weather Blog", park: null },
-];
 
 // ---------------------------------------------------------------------------
 // Credits, worded as docs/Data-sources.md requires.
@@ -325,10 +187,7 @@ export const ECMWF_CREDIT = {
   SOURCE_TEXT: "www.ecmwf.int",
   LICENSE_LEAD: ". Licence: ",
   LICENSE_TEXT: "CC BY 4.0",
-  TAIL: ". ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use. Subset to the Mount St. Helens area and turned into charts.",
 } as const;
-export const CALIBRATION_CREDIT =
-  "Calibrated against Forest Service sno-park depths printed weekly in The Columbian, 2013 to 2017.";
 // Under the satellite view, the Copernicus legal notice's wording with the year
 // or years of the passes shown, then the terrain's.
 export const SATELLITE_CREDIT = {
@@ -343,7 +202,9 @@ export const COPYRIGHT_YEAR = 2026;
 // (groundSettings.ts), and the limits Peter settled by hand in plan 03's
 // prototype.
 // ---------------------------------------------------------------------------
-export const TERRAIN_DIRECTORY = `${TERRAIN_ROOT}${MOUNTAIN_ID}/`;
+export function terrainDirectory(mountainId: string): string {
+  return `${TERRAIN_ROOT}${mountainId}/`;
+}
 export { TERRAIN_FILE } from "./groundSettings";
 // The still's width in degrees, as MSH_SCENE draws it (2 x half_width_deg in
 // pipeline/src/pipeline/satellite_settings.py); the 3D view keeps its scale.

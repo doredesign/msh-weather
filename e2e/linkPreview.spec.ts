@@ -6,8 +6,9 @@ import { expect, test } from "@playwright/test";
 
 import { MOUNTAIN_ID } from "../src/lib/groundSettings";
 import { LINK_PREVIEW_KEY } from "../src/lib/linkPreview";
-import { LONE_BUTTE_PATH, MAIN_PAGE_PATH, SITE_URL } from "../src/lib/settings";
+import { SITE_URL } from "../src/lib/settings";
 import { SHARE_IMAGE } from "../src/lib/shareImageSettings";
+import { LONE_BUTTE_PATH, MAIN_PAGE_PATH } from "./stHelensPage";
 
 const SHARE_IMAGE_URL = `${SITE_URL}/data/${MOUNTAIN_ID}/${SHARE_IMAGE.FILE}`;
 const PAGES = [

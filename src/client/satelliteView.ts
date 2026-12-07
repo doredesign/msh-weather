@@ -6,7 +6,6 @@
 // drawn skyline take its place. A file that fails its check is reported, and
 // the photo stays with its credit's plain wording.
 
-import { MOUNTAIN_ID } from "../lib/groundSettings";
 import { dataUrl } from "../lib/pageText";
 import {
   satelliteCredit,
@@ -32,8 +31,8 @@ function watchForMissingImage(): void {
   else image.addEventListener("error", showDrawingInstead, { once: true });
 }
 
-async function fetchSummary(baseUrl: string): Promise<SatelliteSummary | null> {
-  const response = await fetch(dataUrl(baseUrl, MOUNTAIN_ID, DATA_FILE.SATELLITE), {
+async function fetchSummary(baseUrl: string, mountainId: string): Promise<SatelliteSummary | null> {
+  const response = await fetch(dataUrl(baseUrl, mountainId, DATA_FILE.SATELLITE), {
     cache: "no-store",
   });
   if (response.status === NOT_PUBLISHED_YET) return null;
@@ -44,8 +43,12 @@ async function fetchSummary(baseUrl: string): Promise<SatelliteSummary | null> {
   return toSatelliteSummary(body);
 }
 
-async function describeSatelliteView(baseUrl: string, now: Date): Promise<SatelliteSummary | null> {
-  const summary = await fetchSummary(baseUrl);
+async function describeSatelliteView(
+  baseUrl: string,
+  mountainId: string,
+  now: Date,
+): Promise<SatelliteSummary | null> {
+  const summary = await fetchSummary(baseUrl, mountainId);
   if (summary === null) return null;
   const staleNote = satelliteStaleNote(summary, now);
   const dateLine = satelliteDateLine(summary);
@@ -58,11 +61,12 @@ async function describeSatelliteView(baseUrl: string, now: Date): Promise<Satell
 // there is none or it fails its check (reported).
 export async function loadSatelliteView(
   baseUrl: string,
+  mountainId: string,
   now: Date,
 ): Promise<SatelliteSummary | null> {
   watchForMissingImage();
   try {
-    return await describeSatelliteView(baseUrl, now);
+    return await describeSatelliteView(baseUrl, mountainId, now);
   } catch (error) {
     reportError(error);
     return null;

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { formatMoment, MOMENT_STYLE } from "./format";
-import { SUN_PLACE } from "./settings";
 import { pacificDate, pacificMoment, pacificOffsetHours, sunTimes } from "./sunAndClock";
+import { ST_HELENS } from "./testing/mountains";
 
 describe("Pacific time", () => {
   it("is 8 hours behind UTC in winter and 7 in summer", () => {
@@ -19,7 +19,11 @@ describe("Pacific time", () => {
 
 describe("sunTimes", () => {
   it("puts early-December sunrise and sunset on the mountain near 7:35 AM and 4:25 PM", () => {
-    const [rise, set] = sunTimes(pacificMoment("2026-12-02", 12), SUN_PLACE.LAT, SUN_PLACE.LON);
+    const [rise, set] = sunTimes(
+      pacificMoment("2026-12-02", 12),
+      ST_HELENS.summit.lat,
+      ST_HELENS.summit.lon,
+    );
     expect(formatMoment(rise, MOMENT_STYLE.CLOCK)).toMatch(/^7:3\d AM$/);
     expect(formatMoment(set, MOMENT_STYLE.CLOCK)).toMatch(/^4:2\d PM$/);
   });

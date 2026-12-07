@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
 import { LINK_PREVIEW_KEY, linkPreviewTags } from "./linkPreview";
-import { LONE_BUTTE_PATH, SITE_TITLE, SITE_URL } from "./settings";
+import { siteTitle } from "./mountainWords";
+import { SITE_URL } from "./settings";
 import { SHARE_IMAGE } from "./shareImageSettings";
+import { LONE_BUTTE, ST_HELENS } from "./testing/mountains";
+
+const SITE_TITLE = siteTitle(ST_HELENS);
+const LONE_BUTTE_PATH = LONE_BUTTE.path ?? "";
 
 const TITLE = "Lone Butte Sno-Park snow";
 const DESCRIPTION = "Snow at Lone Butte.";
@@ -12,7 +17,12 @@ function contentOf(tags: ReturnType<typeof linkPreviewTags>, key: string): strin
 }
 
 describe("the link preview tags", () => {
-  const tags = linkPreviewTags({ title: TITLE, description: DESCRIPTION, path: LONE_BUTTE_PATH });
+  const tags = linkPreviewTags({
+    title: TITLE,
+    description: DESCRIPTION,
+    path: LONE_BUTTE_PATH,
+    siteName: SITE_TITLE,
+  });
 
   // A link pasted into a text, Slack or Facebook showed no picture: the page
   // had no Open Graph tags at all (plan 07).
@@ -47,7 +57,12 @@ describe("the link preview tags", () => {
   });
 
   it("give the main page the site's own address", () => {
-    const main = linkPreviewTags({ title: SITE_TITLE, description: DESCRIPTION, path: "" });
+    const main = linkPreviewTags({
+      title: SITE_TITLE,
+      description: DESCRIPTION,
+      path: "",
+      siteName: SITE_TITLE,
+    });
     expect(contentOf(main, LINK_PREVIEW_KEY.URL)).toBe(`${SITE_URL}/`);
   });
 });

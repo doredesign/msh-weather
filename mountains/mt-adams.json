@@ -1,0 +1,176 @@
+{
+  "id": "mt-adams",
+  "name": "Mount Adams",
+  "summit": {
+    "lat": 46.2024372,
+    "lon": -121.4907742,
+    "elev_ft": 12276
+  },
+  "nws_office": "PDT",
+  "nomads": {
+    "gfs_box": {
+      "north": 46.5,
+      "south": 45.75,
+      "west": -121.75,
+      "east": -121.0
+    },
+    "hrrr_box": {
+      "north": 46.3,
+      "south": 46.05,
+      "west": -121.6,
+      "east": -121.4
+    }
+  },
+  "points": [
+    {
+      "key": "summit",
+      "lat": 46.2024372,
+      "lon": -121.4907742,
+      "nws_grid": "PDT/49,141"
+    },
+    {
+      "key": "coldsprings",
+      "lat": 46.135752,
+      "lon": -121.497575,
+      "nws_grid": "PDT/49,137"
+    }
+  ],
+  "levels": [
+    {
+      "id": "summit",
+      "name": "Summit",
+      "place": {
+        "draft": "Name the place at the top, in a climber's words"
+      },
+      "point": "summit",
+      "elev_ft": 12276,
+      "season": null
+    },
+    {
+      "id": "mid",
+      "name": "Mid-mountain",
+      "place": {
+        "draft": "Name the place on the climbing route the mid level stands for"
+      },
+      "point": "summit",
+      "elev_ft": {
+        "draft": "Pick the mid level's height in feet, from the route"
+      },
+      "season": null
+    },
+    {
+      "id": "coldsprings",
+      "name": "Base",
+      "place": {
+        "draft": "Name the base as climbers know it"
+      },
+      "point": "coldsprings",
+      "elev_ft": 5560,
+      "season": null
+    }
+  ],
+  "stations": [
+    {
+      "key": "potato-hill",
+      "name": "Potato Hill",
+      "triplet": "702:WA:SNTL",
+      "lat": 46.3497,
+      "lon": -121.51415,
+      "elev_ft": 4480,
+      "nws_grid": "PDT/51,147",
+      "nohrsc_id": "PTHW1"
+    },
+    {
+      "key": "surprise-lakes",
+      "name": "Surprise Lakes",
+      "triplet": "804:WA:SNTL",
+      "lat": 46.09497,
+      "lon": -121.76345,
+      "elev_ft": 4280,
+      "nws_grid": "PQR/147,124",
+      "nohrsc_id": "SPLW1"
+    },
+    {
+      "key": "spencer-meadow",
+      "name": "Spencer Meadow",
+      "triplet": "776:WA:SNTL",
+      "lat": 46.1795,
+      "lon": -121.92661,
+      "elev_ft": 3400,
+      "nws_grid": "PQR/143,129",
+      "nohrsc_id": "SPMW1"
+    },
+    {
+      "key": "lost-horse",
+      "name": "Lost Horse",
+      "triplet": "599:WA:SNTL",
+      "lat": 46.35754,
+      "lon": -121.0809,
+      "elev_ft": 5100,
+      "nws_grid": "PDT/64,145",
+      "nohrsc_id": "LOHW1"
+    },
+    {
+      "key": "lone-pine",
+      "name": "Lone Pine",
+      "triplet": "591:WA:SNTL",
+      "lat": 46.27143,
+      "lon": -121.96288,
+      "elev_ft": 3940,
+      "nws_grid": "PQR/143,134",
+      "nohrsc_id": "LPSW1"
+    },
+    {
+      "key": "pinto-rock",
+      "name": "Pinto Rock",
+      "triplet": "1263:WA:SNTL",
+      "lat": 46.32318,
+      "lon": -121.94219,
+      "elev_ft": 4450,
+      "nws_grid": "PQR/144,136",
+      "nohrsc_id": "PINW1"
+    },
+    {
+      "key": "pepper-creek",
+      "name": "Pepper Creek",
+      "triplet": "1104:WA:SNTL",
+      "lat": 46.10242,
+      "lon": -121.95555,
+      "elev_ft": 2140,
+      "nws_grid": "PQR/141,126",
+      "nohrsc_id": "PPCW1"
+    }
+  ],
+  "parks": [
+    {
+      "key": "coldsprings",
+      "name": {
+        "draft": "The sno-park's name, or drop this base from parks if it is not one"
+      },
+      "point": "coldsprings",
+      "elev_ft": 5560,
+      "snow": {
+        "kind": "none"
+      }
+    }
+  ],
+  "notes": {
+    "draft": "The written sources to summarize: a Claude session finds them and drafts each one's docs/Data-sources.md row and brief; Peter approves each before any code fetches it"
+  },
+  "ground": {
+    "center": {
+      "lat": 46.201493,
+      "lon": -121.491508
+    },
+    "grid_half_m": 15600,
+    "radius_m": 15000,
+    "view": {
+      "viewpoint": {
+        "lat": 45.8731,
+        "lon": -121.5244
+      },
+      "eye_m": 500,
+      "half_width_deg": 16
+    }
+  }
+}

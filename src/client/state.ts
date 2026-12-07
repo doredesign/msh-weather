@@ -2,21 +2,24 @@
 // on each change, so every view reads the same choices.
 
 import type { PageData } from "../lib/dataShapes";
+import type { PageMountain, PagePark } from "../lib/pageMountain";
 import type { Mode } from "../lib/seasonView";
-import type { BaseLevelId, DepthRange, ParkKey, Pick, StationKey } from "../lib/settings";
+import type { DepthRange, Pick } from "../lib/settings";
 
 export interface PageState {
   page: PageData;
+  // The page's mountain, from its JSON island.
+  mountain: PageMountain;
   mode: Mode;
-  park: ParkKey;
+  park: PagePark;
   pick: Pick;
-  // The base the reader chose over the season's, if any.
-  baseChoice: BaseLevelId | null;
+  // The base level the reader chose over the season's, if any.
+  baseChoice: string | null;
   // The day or night picked in the mountain chart.
   period: number;
   // The snow depth chart: a SNOTEL station in place of the sno-park's
   // estimate (null for the estimate), and its time range.
-  depthStation: StationKey | null;
+  depthStation: string | null;
   depthRange: DepthRange;
   // The date the page compares against (YYYY-MM-DD), and the clock at load.
   today: string;
@@ -42,7 +45,7 @@ export function updateState(patch: Partial<PageState>): PageState {
 
 // What the snow depth chart's controls call; a sno-park's own page has only these.
 export interface DepthActions {
-  pickDepthStation: (station: StationKey | null) => void;
+  pickDepthStation: (station: string | null) => void;
   pickDepthRange: (range: DepthRange) => void;
 }
 
@@ -50,6 +53,6 @@ export interface DepthActions {
 export interface PageActions extends DepthActions {
   setMode: (mode: Mode) => void;
   pickLevel: (pick: Pick) => void;
-  pickBase: (base: BaseLevelId) => void;
+  pickBase: (base: string) => void;
   pickPeriod: (period: number) => void;
 }

@@ -17,10 +17,11 @@ import {
   seasonStep,
   xOf,
 } from "./seasonLayout";
-import { DEPTH_RANGE, LEVEL, MIN_DAY_WIDTH_PX, PICK, RECENT_WINDOW_DAYS } from "./settings";
-import { MARK_PICK, MARK_ROLE, profileChart, profileMarks, ridgeLine, SKYLINE } from "./skyline";
+import { DEPTH_RANGE, MIN_DAY_WIDTH_PX, PICK, RECENT_WINDOW_DAYS } from "./settings";
+import { MARK_PICK, MARK_ROLE, profileChart, profileMarks, ridgeLine } from "./skyline";
 import { bandPath, DATA_ROLE, flatten, linePath } from "./svgNode";
 import { mountainLevel, park } from "./testing/fixtures";
+import { HOOD, MSH_LEVEL as LEVEL, ST_HELENS } from "./testing/mountains";
 
 const texts = (node: Parameters<typeof flatten>[0]): string[] =>
   flatten(node).flatMap((child) => (child.text === undefined ? [] : [child.text]));
@@ -214,17 +215,20 @@ describe("meteogram", () => {
   const level = mountainLevel(LEVEL.SUMMIT);
 
   it("is narrower and shorter below 520 px, and never under 320 px", () => {
-    expect(meteogramLayout(level.series, 400)).toMatchObject({
+    expect(meteogramLayout(level.series, 400, ST_HELENS.summit)).toMatchObject({
       isNarrow: true,
       width: 400,
       left: 30,
     });
-    expect(meteogramLayout(level.series, 900)).toMatchObject({ isNarrow: false, height: 492 });
-    expect(meteogramLayout(level.series, 100).width).toBe(320);
+    expect(meteogramLayout(level.series, 900, ST_HELENS.summit)).toMatchObject({
+      isNarrow: false,
+      height: 492,
+    });
+    expect(meteogramLayout(level.series, 100, ST_HELENS.summit).width).toBe(320);
   });
 
   it("finds the forecast step nearest the pointer", () => {
-    const layout = meteogramLayout(level.series, 900);
+    const layout = meteogramLayout(level.series, 900, ST_HELENS.summit);
     expect(nearestStep(layout, xAt(layout, Date.parse("2026-12-03T03:20:00Z")))).toBe(2);
     expect(forecastDays(layout)).toBe(0);
   });
@@ -236,7 +240,7 @@ describe("meteogram", () => {
   });
 
   it("draws one tappable bar area per day or night, and the hover crosshair", () => {
-    const { tree } = meteogram(level, 900, 1);
+    const { tree } = meteogram(level, 900, 1, ST_HELENS.summit);
     const nodes = flatten(tree);
     const hits = nodes.filter((node) => node.attrs[DATA_ROLE] === PERIOD_ROLE);
     expect(hits.map((node) => node.attrs[PERIOD_INDEX])).toEqual([0, 1]);
@@ -257,23 +261,47 @@ describe("meteogram", () => {
 describe("skyline picker", () => {
   it("strips the skyline's closing edges for its outline", () => {
     expect(ridgeLine("M0,156 L0.5,109.8 1.8,109.5 L1000,156 Z")).toBe("M0.5,109.8 1.8,109.5");
-    expect(SKYLINE.viewBox).toBe("0 0 1000 156");
+    expect(ST_HELENS.skyline.viewBox).toBe("0 0 1000 156");
   });
 
   it("marks the base the season uses, at its official elevation, and presses the picked level", () => {
-    const marks = profileMarks(LEVEL.BIVOUAC, "Base");
+    const marks = profileMarks(ST_HELENS, LEVEL.BIVOUAC, "Base");
     expect(marks.map((mark) => [mark.pick, mark.feet])).toEqual([
       [PICK.SUMMIT, 8363],
       [PICK.MID, 6000],
       [PICK.BASE, 3700],
     ]);
-    const nodes = flatten(profileChart(600, marks, PICK.MID));
+    const nodes = flatten(profileChart(600, marks, PICK.MID, ST_HELENS));
     const buttons = nodes.filter((node) => node.attrs[DATA_ROLE] === MARK_ROLE);
     expect(buttons.map((node) => [node.attrs[MARK_PICK], node.attrs["aria-pressed"]])).toEqual([
       [PICK.SUMMIT, "false"],
       [PICK.MID, "true"],
       [PICK.BASE, "false"],
     ]);
-    expect(texts(profileChart(400, marks, PICK.MID))).toContain("Base 3,700 ft");
+    expect(texts(profileChart(400, marks, PICK.MID, ST_HELENS))).toContain("Base 3,700 ft");
+  });
+});
+
+// Plan 08, stage D: Hood's skyline marks only the summit and Timberline, so
+// the mid level sits between them by its height.
+describe("a skyline with no mark for a level", () => {
+  it("places the level between the marks above and below it, by height", () => {
+    const marks = profileMarks(HOOD, "timberline", "Base");
+    expect(marks.map((mark) => [mark.pick, mark.feet])).toEqual([
+      [PICK.SUMMIT, 11235],
+      [PICK.MID, 8540],
+      [PICK.BASE, 5939],
+    ]);
+    const [summit, mid, base] = marks.map((mark) => mark.landmark);
+    expect(mid?.x).toBeCloseTo(500);
+    const share = (11235 - 8540) / (11235 - 5939);
+    expect(mid?.y).toBeCloseTo((summit?.y ?? 0) + ((base?.y ?? 0) - (summit?.y ?? 0)) * share);
+  });
+
+  it("names the mountain and the side it is seen from", () => {
+    const tree = profileChart(600, profileMarks(HOOD, "timberline", "Base"), PICK.MID, HOOD);
+    expect(tree.attrs["aria-label"]).toBe(
+      "Mount Hood from the south-southwest with the three forecast elevations marked where they are on the mountain",
+    );
   });
 });

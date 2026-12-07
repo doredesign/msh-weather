@@ -106,4 +106,27 @@ export class Reader {
       return new Reader(this.file, path, Reader.recordAt(this.file, path, item));
     });
   }
+
+  // A list of text, as a station order is.
+  strings(field: string): string[] {
+    return this.list(field).map((item, index) => {
+      if (typeof item !== "string") {
+        throw new Error(
+          `Reading ${this.file}: expected ${this.at(field)}[${String(index)}] to be text`,
+        );
+      }
+      return item;
+    });
+  }
+
+  // An object whose every value is text, as [key, text] pairs in file order.
+  textEntries(field: string): [string, string][] {
+    const inner = this.child(field);
+    return Object.keys(inner.record).map((key) => [key, inner.str(key)]);
+  }
+
+  // A whole number, or null.
+  optionalWhole(field: string): number | null {
+    return this.record[field] === null ? null : this.whole(field);
+  }
 }

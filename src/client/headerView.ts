@@ -1,12 +1,13 @@
 // The header's moving parts: when the data was refreshed, the season switch
 // and the two readouts (src/lib/readouts.ts picks the main page's).
 
-import { parkShortName, refreshedText } from "../lib/pageText";
+import { baseReadout } from "../lib/baseSnow";
+import { keyed } from "../lib/dataShapes";
+import { mainPark } from "../lib/pageMountain";
+import { refreshedText } from "../lib/pageText";
 import { pickReadouts, readConditions } from "../lib/readouts";
 import type { Mode, Readout } from "../lib/seasonView";
-import { isHugeReadout, MODES, parkReadout, snowComingReadout } from "../lib/seasonView";
-import { MAIN_PARK } from "../lib/settings";
-import { toVerdict } from "../lib/verdict";
+import { isHugeReadout, MODES, snowComingReadout } from "../lib/seasonView";
 import { byId, make, replaceChildren, setPressed } from "./dom";
 import type { PageActions, PageState } from "./state";
 
@@ -15,18 +16,11 @@ const MODE_ATTRIBUTE = "data-mode";
 // The main page's readouts follow the season and the conditions (plan 05); a
 // sno-park's own page shows its depth and the snow coming there.
 export function headerReadouts(state: PageState): Readout[] {
-  if (state.park === MAIN_PARK) {
-    return pickReadouts(state.mode, readConditions(state.page, state.today));
+  if (state.park.key === mainPark(state.mountain).key) {
+    return pickReadouts(state.mode, readConditions(state.page, state.mountain, state.today));
   }
-  const park = state.page.data.parks[state.park];
-  return [
-    parkReadout({
-      shortName: parkShortName(park),
-      now: park.now,
-      verdict: toVerdict(park.verdict),
-    }),
-    snowComingReadout(state.page.forecast.parks[state.park].days, state.today),
-  ];
+  const parkDays = keyed(state.page.forecast.parks, state.park.key, "forecast.json parks").days;
+  return [baseReadout(state.park, state.page.data), snowComingReadout(parkDays, state.today)];
 }
 
 function readoutElement(readout: Readout, isHuge: boolean): HTMLElement {

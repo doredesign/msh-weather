@@ -260,6 +260,73 @@ def made_up_fetch(url: str) -> bytes:
     return json.dumps({"features": []}).encode()
 
 
+TILE_TEST_CELL_M = 10.0
+TILE_TEST_SIZE = 50
+TILE_TEST_WEST = 600835.382588722  # not a whole number of cells, as a real grid's corner is not
+TILE_TEST_NORTH = 5133247.050958737
+TILE_TEST_MAX = 17  # 50 cells cut into 3 tiles each way
+
+
+def ground_array() -> np.ndarray:
+    """Heights with no pattern a misplaced tile could hide in."""
+    return np.random.default_rng(8).uniform(500.0, 3000.0, (TILE_TEST_SIZE, TILE_TEST_SIZE)).astype(np.float32)
+
+
+def lattice_fetch(heights: np.ndarray, asked: list):
+    """Answers the UTM export from a fixed array, refusing a box whose edges are off its cells."""
+
+    def fetch(url: str) -> bytes:
+        query = dict(urllib.parse.parse_qsl(urllib.parse.urlsplit(url).query))
+        x0, y0, x1, y1 = (float(v) for v in query[BBOX].split(","))
+        cols, rows = (int(v) for v in query[SIZE_PARAM].split(","))
+        asked.append((x0, y0, x1, y1, cols, rows))
+        edges = ((x0 - TILE_TEST_WEST) / TILE_TEST_CELL_M, (TILE_TEST_NORTH - y1) / TILE_TEST_CELL_M)
+        assert all(abs(e - round(e)) < 1e-6 for e in edges), f"tile corner off the grid's cells: {edges}"
+        assert abs((x1 - x0) / cols - TILE_TEST_CELL_M) < 1e-9 and abs((y1 - y0) / rows - TILE_TEST_CELL_M) < 1e-9
+        c0, r0 = (round(e) for e in edges)
+        return geotiff(heights[r0 : r0 + rows, c0 : c0 + cols], x0, y1, TILE_TEST_CELL_M)
+
+    return fetch
+
+
+def tile_test_grid(max_tile_cells: int, asked: list) -> elevation_grid.Grid:
+    half = TILE_TEST_SIZE * TILE_TEST_CELL_M / 2
+    center = (TILE_TEST_WEST + half, TILE_TEST_NORTH - half)
+    fetch = lattice_fetch(ground_array(), asked)
+    return elevation_grid.fetch_utm_grid(fetch, center, half, TILE_TEST_CELL_M, max_tile_cells)
+
+
+def test_a_grid_too_big_for_one_answer_is_fetched_in_tiles_that_stitch_to_the_one_piece_grid() -> None:
+    one_asked, tiled_asked = [], []
+    one = tile_test_grid(TILE_TEST_SIZE, one_asked)
+    tiled = tile_test_grid(TILE_TEST_MAX, tiled_asked)
+    assert len(one_asked) == 1 and len(tiled_asked) == 9
+    assert np.array_equal(tiled.heights, one.heights) and np.array_equal(one.heights, ground_array())
+    assert (tiled.west, tiled.north, tiled.cell_m) == (one.west, one.north, one.cell_m)
+
+
+def test_every_tile_is_asked_on_the_grids_own_cells_and_within_the_size_limit() -> None:
+    asked = []
+    tile_test_grid(TILE_TEST_MAX, asked)  # lattice_fetch refuses an edge off the cells
+    assert all(cols <= TILE_TEST_MAX and rows <= TILE_TEST_MAX for *_, cols, rows in asked)
+    covered = np.zeros((TILE_TEST_SIZE, TILE_TEST_SIZE), dtype=int)
+    for x0, _, _, y1, cols, rows in asked:
+        c0 = round((x0 - TILE_TEST_WEST) / TILE_TEST_CELL_M)
+        r0 = round((TILE_TEST_NORTH - y1) / TILE_TEST_CELL_M)
+        covered[r0 : r0 + rows, c0 : c0 + cols] += 1
+    assert (covered == 1).all(), "the tiles must cover every cell exactly once"
+
+
+def test_tile_spans_cover_a_grid_without_gaps_and_keep_under_the_limit() -> None:
+    limit = elevation_grid.MAX_TILE_CELLS
+    for size in (1920, limit, limit + 1, 2520, 3120):
+        spans = elevation_grid.tile_spans(size, limit)
+        assert len(spans) == math.ceil(size / limit)
+        assert spans[0][0] == 0 and sum(n for _, n in spans) == size
+        assert all(a + n == b for (a, n), (b, _) in zip(spans, spans[1:]))
+        assert max(n for _, n in spans) - min(n for _, n in spans) <= 1 and max(n for _, n in spans) <= limit
+
+
 def made_up_config() -> dict:
     return {
         "summit": {"lat": SUMMIT_LL[0], "lon": SUMMIT_LL[1], "elev_ft": round(PEAK_M * FEET_PER_METER)},

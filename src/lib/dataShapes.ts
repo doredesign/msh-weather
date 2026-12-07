@@ -3,7 +3,7 @@
 // fetched file has them before the page uses it.
 
 import { SNOW_KIND } from "./mountainConfigShape";
-import type { LevelId, ModelKey, ParkKey, StationKey } from "./settings";
+import type { ModelKey } from "./settings";
 
 export type DatedValue = [date: string, inches: number];
 export type DatedRange = [date: string, low: number, high: number];
@@ -80,11 +80,21 @@ export interface StationData {
   projection_range: DatedRange[];
 }
 
+// Stations and sno-parks are keyed as the mountain's config keys them
+// (pageMountain.ts holds the keys a page may ask for; keyed() fails loudly on any other).
 export interface SiteData {
   generated_utc: string;
-  stations: Record<StationKey, StationData>;
-  parks: Record<ParkKey, ParkData>;
-  notes: { checked_utc: string } & Partial<Record<ParkKey, WrittenNote[]>>;
+  stations: Record<string, StationData>;
+  parks: Record<string, ParkData>;
+  // Each sno-park's written reports under its key, beside when they were
+  // checked; no checked_utc until a refresh has read the written sources.
+  notes: { checked_utc?: string; [park: string]: WrittenNote[] | string | undefined };
+}
+
+// A sno-park's written reports, none when the run has none for it.
+export function parkNotes(data: SiteData, park: string): WrittenNote[] {
+  const notes = data.notes[park];
+  return Array.isArray(notes) ? notes : [];
 }
 
 export interface ModelPeriod {
@@ -130,7 +140,7 @@ export interface LevelSeries {
 }
 
 export interface MountainLevel {
-  id: LevelId;
+  id: string;
   name: string;
   place: string;
   elev_ft: number;
@@ -167,10 +177,12 @@ export interface ForecastData {
   runs: Partial<Record<ModelKey, string>>;
   labels: Record<ModelKey, string>;
   mountain: { levels: MountainLevel[] };
-  parks: Record<ParkKey, { elev_ft: number; days: ParkModelDay[] }>;
-  access: { bivouac?: BivouacAccess };
+  parks: Record<string, { elev_ft: number; days: ParkModelDay[] }>;
+  // Keyed by the config's access key (St. Helens' "bivouac"); a mountain
+  // without an access page has none (Mount Hood).
+  access?: Partial<Record<string, BivouacAccess>>;
   afd: ForecastDiscussion;
-  forecasters: { checked_utc: string; items: WrittenNote[] };
+  forecasters: { checked_utc?: string; items: WrittenNote[] };
 }
 
 export interface CalibrationPoint {
@@ -185,9 +197,12 @@ export interface ClimoSeries {
   seasons: Record<string, SeasonReadings>;
 }
 
+// Only a fitted estimate has past seasons and a calibration of its own; a
+// mountain with none (Mount Hood) has no "parks" at all.
+export type ParkClimo = ClimoSeries & { calibration: CalibrationPoint[]; fit_mae: number };
 export interface ClimoData {
-  parks: Record<ParkKey, ClimoSeries & { calibration: CalibrationPoint[]; fit_mae: number }>;
-  stations: Partial<Record<StationKey, ClimoSeries>>;
+  parks?: Partial<Record<string, ParkClimo>>;
+  stations: Partial<Record<string, ClimoSeries>>;
 }
 
 export interface PageData {
@@ -200,8 +215,8 @@ export interface PageData {
 // run's data, and the page says so rather than drawing half a page.
 const REQUIRED_FIELDS = {
   data: ["generated_utc", "stations", "parks", "notes"],
-  forecast: ["generated_utc", "runs", "labels", "mountain", "parks", "access", "afd"],
-  climo: ["parks", "stations"],
+  forecast: ["generated_utc", "runs", "labels", "mountain", "parks", "afd"],
+  climo: ["stations"],
 } as const;
 
 function checkFields(raw: unknown, file: string, fields: readonly string[]): void {
@@ -212,6 +227,12 @@ function checkFields(raw: unknown, file: string, fields: readonly string[]): voi
   if (missing.length > 0) {
     throw new Error(`Reading ${file}: missing ${missing.join(", ")}`);
   }
+}
+
+// data.json alone, checked, then typed (the front door reads only it).
+export function toSiteData(raw: unknown): SiteData {
+  checkFields(raw, "data.json", REQUIRED_FIELDS.data);
+  return raw as SiteData;
 }
 
 // The external boundary: the three fetched files, checked, then typed.
@@ -241,4 +262,12 @@ export function firstOf<T>(items: readonly T[], what: string): T {
     throw new Error(`Expected at least one ${what}, found none`);
   }
   return item;
+}
+
+// One entry of a record keyed by the config's keys; fails loudly naming the
+// file when the run's data lacks it.
+export function keyed<T>(record: Readonly<Record<string, T>>, key: string, where: string): T {
+  const value = record[key];
+  if (value === undefined) throw new Error(`Reading ${where}: no "${key}"`);
+  return value;
 }

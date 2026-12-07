@@ -201,3 +201,59 @@ describe("toMountainConfig", () => {
     expect(() => toMountainConfig([], FILE)).toThrow("expected the file to be an object");
   });
 });
+
+// The page block and the access page's usual closed days (plan 08, stage D),
+// read as the pipeline's mountain_page.py reads them.
+describe("the page's words in the config", () => {
+  const page = (raw: Record<string, unknown>): Record<string, unknown> =>
+    raw["page"] as Record<string, unknown>;
+
+  it("reads when the Bivouac is usually closed", () => {
+    expect(toMountainConfig(config(), FILE).access?.usuallyClosed).toEqual({
+      from: { month: 12, day: 15 },
+      to: { month: 5, day: 15 },
+    });
+  });
+
+  it("refuses a usually closed day that does not exist", () => {
+    const raw = config();
+    const access = raw["access"] as { usually_closed: Record<string, unknown> };
+    access.usually_closed["to"] = { month: 13, day: 1 };
+    expect(() => toMountainConfig(raw, FILE)).toThrow("access.usually_closed: no such day");
+  });
+
+  it("reads St. Helens' page words in file order", () => {
+    const words = toMountainConfig(config(), FILE).page;
+    expect(words.stationOrder).toEqual(["pc", "jl", "sm", "sc", "sl", "sw"]);
+    expect(words.coarseModelFt).toBe(3300);
+    expect(words.aboutEstimate.map(([park]) => park)).toEqual(["marble", "lonebutte"]);
+    expect(words.routeLayers.map((text) => text.layer)).toEqual([
+      "climbing",
+      "loowit",
+      "roads",
+      "trails",
+    ]);
+    expect(words.links.filter((link) => link.park === "lonebutte")).toHaveLength(4);
+  });
+
+  it("refuses a station order that misses a station", () => {
+    const raw = config();
+    page(raw)["station_order"] = ["pc", "jl"];
+    expect(() => toMountainConfig(raw, FILE)).toThrow("station_order: must list each station once");
+  });
+
+  it("refuses a link or a paragraph for an unknown sno-park", () => {
+    const raw = config();
+    (page(raw)["about_estimate"] as Record<string, unknown>)["paradise"] = "Measured.";
+    expect(() => toMountainConfig(raw, FILE)).toThrow("unknown sno-parks paradise");
+  });
+
+  it("refuses an unknown or repeated route layer", () => {
+    const raw = config();
+    const layers = page(raw)["route_layers"] as Record<string, unknown>[];
+    layers[1] = { ...layers[0] };
+    expect(() => toMountainConfig(raw, FILE)).toThrow("layers repeat");
+    layers[1] = { ...layers[0], layer: "ski_lifts" };
+    expect(() => toMountainConfig(raw, FILE)).toThrow("to be one of climbing");
+  });
+});

@@ -6,4 +6,4 @@
 
 `share.astro`: the share image's page (plan 07), exactly 1200 by 630, linked from nowhere and kept out of search. `scripts/share-image.mjs` screenshots it each refresh as `share.jpg`; `src/client/sharePage.ts` fills it and sets `<html data-share>` to ready or failed.
 
-The old addresses (`/` and `/lone-butte/`) forward by `public/_redirects` (ADR-0024), which `src/lib/peakPaths.test.ts` holds to the page paths.
+`[...frontDoor].astro`: the front door at `/` (ADR-0020, layout 4), built only once two or more mountains are live (`HAS_FRONT_DOOR`). The old addresses (`/` while one mountain is live, and `/lone-butte/`) forward by `public/_redirects` (ADR-0024), which `src/lib/peakPaths.test.ts` holds to the page paths.

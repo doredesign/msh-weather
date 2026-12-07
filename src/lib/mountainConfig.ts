@@ -5,6 +5,7 @@
 
 import { Reader } from "./configReader";
 import { checkNotes, readGround, readNoteSource } from "./mountainConfigNotes";
+import { checkPage, readAccess, readPage } from "./mountainConfigPage";
 import type {
   BaseSnow,
   Box,
@@ -144,7 +145,6 @@ export function toMountainConfig(raw: unknown, file: string): MountainConfig {
   const top = Reader.of(file, raw);
   const summit = top.child(KEY.SUMMIT);
   const nomads = top.child(KEY.NOMADS);
-  const access = top.has(KEY.ACCESS) ? top.child(KEY.ACCESS) : null;
   const config: MountainConfig = {
     id: top.str(KEY.ID),
     name: top.str(KEY.NAME),
@@ -173,12 +173,14 @@ export function toMountainConfig(raw: unknown, file: string): MountainConfig {
       elevFt: park.whole(KEY.ELEV_FT),
       snow: readSnow(park.child(KEY.SNOW)),
     })),
-    access: access && { key: access.str(KEY.KEY), url: access.str(KEY.URL) },
+    access: readAccess(top, file),
     notes: top.children(KEY.NOTES).map(readNoteSource),
     ground: readGround(top.child(KEY.GROUND), file),
+    page: readPage(top),
   };
   checkPointsExist(config, file);
   checkSnowStations(config, file);
   checkNotes(config, file);
+  checkPage(config, file);
   return config;
 }

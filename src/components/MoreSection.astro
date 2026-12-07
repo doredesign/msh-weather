@@ -1,16 +1,28 @@
 ---
 // More about this page: background for checking the numbers, all closed at first.
-// Each sno-park's page shows how its own estimate works and its own links.
+// Each sno-park's page shows how its own estimate works and its own links. A
+// base with no estimate (a station at it, the nearest station, or none) has
+// no estimate to explain, no calibration and no verdicts: the card explains
+// the forecast alone.
+import { hasOwnDepth } from "../lib/baseSnow";
+import { formatNumber } from "../lib/format";
+import type { PageCopyConfig } from "../lib/mountainConfigShape";
+import { SNOW_KIND } from "../lib/mountainConfigShape";
+import { coarseModelText, forecastLevelsText } from "../lib/mountainWords";
+import type { PageMountain, PagePark } from "../lib/pageMountain";
 import { sourcesFor } from "../lib/pageText";
-import type { ParkKey } from "../lib/settings";
-import { CALIBRATION_CREDIT, PARK, VERDICT_THRESHOLD_IN as LIMIT } from "../lib/settings";
+import { VERDICT_THRESHOLD_IN as LIMIT } from "../lib/settings";
 import MoreItem from "./MoreItem.astro";
 import SectionTitle from "./SectionTitle.astro";
 
 interface Props {
-  park: ParkKey;
+  mountain: PageMountain;
+  park: PagePark;
+  words: PageCopyConfig;
 }
-const { park } = Astro.props;
+const { mountain, park, words } = Astro.props;
+const isEstimate = park.kind === SNOW_KIND.ESTIMATE;
+const about = words.aboutEstimate.find(([key]) => key === park.key)?.[1];
 
 const LINK = "underline decoration-line underline-offset-3 hover:decoration-cyan-dim";
 ---
@@ -32,7 +44,10 @@ const LINK = "underline decoration-line underline-offset-3 hover:decoration-cyan
         <div class="relative mt-4 max-w-3xl" id="past"></div>
       </div>
     </MoreItem>
-    <MoreItem title="SNOTEL stations behind the estimate" peekId="st-peek">
+    <MoreItem
+      title={isEstimate ? "SNOTEL stations behind the estimate" : "SNOTEL stations nearby"}
+      peekId="st-peek"
+    >
       <div class="px-5 pb-6">
         <p class="leading-relaxed text-mute">
           Snow depth measured at NRCS SNOTEL sites, latest hourly reading. To see one station's
@@ -55,30 +70,32 @@ const LINK = "underline decoration-line underline-offset-3 hover:decoration-cyan
       </div>
     </MoreItem>
     <MoreItem
-      title="How the estimate works"
-      peek="No snow gauge at the sno-park, so nearby stations stand in"
+      title={isEstimate ? "How the estimate works" : "How the forecast works"}
+      peek={
+        isEstimate
+          ? "No snow gauge at the sno-park, so nearby stations stand in"
+          : "Five forecasts, and a rough projection of the snow"
+      }
     >
-      <div class="grid gap-8 px-5 pb-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+      <div
+        class:list={[
+          "grid gap-8 px-5 pb-6",
+          isEstimate && "lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]",
+        ]}
+      >
         <div class="max-w-[40rem] space-y-4 leading-relaxed">
-          <p>
-            The sno-park has no snow gauge, so the depth is worked out from nearby SNOTEL stations.{" "}
-            {CALIBRATION_CREDIT}
-          </p>
-          {park === PARK.MARBLE && (
+          {isEstimate && (
             <p>
-              <b class="font-semibold">Marble Mountain (2,700 ft).</b> June Lake (3,440 ft) is the
-              closest station, but it sits about 750 ft higher, so it often has deep snow when the
-              sno-park is bare. Adding Pepper Creek (2,140 ft, below the sno-park) fixes most of
-              that: if Pepper Creek has snow, the sno-park almost certainly does too. Estimate =
-              0.14 × June Lake + 1.55 × Pepper Creek. June Lake alone gave about 13 in of error;
-              adding Pepper Creek brought it down to about 7 to 8 in.
+              The sno-park has no snow gauge, so the depth is worked out from nearby SNOTEL
+              stations. {words.calibrationCredit}
             </p>
           )}
-          {park === PARK.LONE_BUTTE && (
+          {isEstimate && about !== undefined && (
             <p>
-              <b class="font-semibold">Lone Butte (3,160 ft).</b> The average of two estimates: 0.78
-              × Spencer Meadow (3,400 ft), and 0.35 × Surprise Lakes (4,290 ft) + 0.83 × Pepper
-              Creek. Typical error is about 6 to 7 in.
+              <b class="font-semibold">
+                {park.shortName} ({formatNumber(park.elevFt)} ft).
+              </b>{" "}
+              {about}
             </p>
           )}
           <p>
@@ -88,45 +105,44 @@ const LINK = "underline decoration-line underline-offset-3 hover:decoration-cyan
             atmospheric rivers.
           </p>
           <p>
-            <b class="font-semibold">Model forecast.</b> Five forecasts are worked out for the
-            summit (8,363 ft), mid-mountain (6,000 ft), the base (Marble Mountain Sno-Park at 2,700
-            ft from mid-December to mid-May, Climbers Bivouac at 3,700 ft the rest of the year) and
-            each sno-park: NOAA's GFS and 3 km HRRR, ECMWF's European model and its AI model, and
-            the NWS gridpoint forecast. Temperature and wind come from each model's upper-air data
-            at the right height. Rain or snow is decided by the model's temperature at that
-            elevation, and snow depth uses a ratio that gets fluffier as the air gets colder (the
-            Kuchera method) instead of a fixed 10 to 1. The large number is the middle forecast; the
-            range runs from the lowest to the highest, left wide on purpose so disagreement isn't
-            hidden behind one confident number. Coarse models smooth the mountain down to roughly
-            3,300 ft, so they tend to under-forecast snow near the summit. Each refresh also saves
-            the forecasts next to SNOTEL readings, so the snow amounts can later be checked against
-            what fell.
+            <b class="font-semibold">Model forecast.</b> Five forecasts are worked out for{" "}
+            {forecastLevelsText(mountain)}: NOAA's GFS and 3 km HRRR, ECMWF's European model and its
+            AI model, and the NWS gridpoint forecast. Temperature and wind come from each model's
+            upper-air data at the right height. Rain or snow is decided by the model's temperature
+            at that elevation, and snow depth uses a ratio that gets fluffier as the air gets colder
+            (the Kuchera method) instead of a fixed 10 to 1. The large number is the middle
+            forecast; the range runs from the lowest to the highest, left wide on purpose so
+            disagreement isn't hidden behind one confident number.
+            {coarseModelText(words.coarseModelFt)}
+            Each refresh also saves the forecasts next to SNOTEL readings, so the snow amounts can
+            later be checked against what fell.
           </p>
-          <p>
-            <b class="font-semibold">Verdicts</b> are a rule of thumb: good is {LIMIT.GOOD} in or
-            more, fair {LIMIT.FAIR} to {LIMIT.GOOD}, thin {LIMIT.THIN} to {LIMIT.FAIR}, and under{" "}
-            {LIMIT.THIN} in is not enough.
-          </p>
+          {hasOwnDepth(park) && (
+            <p>
+              <b class="font-semibold">Verdicts</b> are a rule of thumb: good is {LIMIT.GOOD} in or
+              more, fair {LIMIT.FAIR} to {LIMIT.GOOD}, thin {LIMIT.THIN} to {LIMIT.FAIR}, and under{" "}
+              {LIMIT.THIN} in is not enough.
+            </p>
+          )}
           <p>
             <b class="font-semibold">Refresh.</b> Twice a day, each update pulls SNOTEL depths from
-            NRCS (the whole season since October 1), the five forecasts, and the written reports
-            (Mount St. Helens Institute, WA State Parks grooming logs, the Cliff Mass Weather Blog),
-            which AI summarizes. The time at the top shows when it last ran.
+            NRCS (the whole season since October 1), the five forecasts, and the written reports (
+            {words.writtenSources}), which AI summarizes. The time at the top shows when it last
+            ran.
           </p>
         </div>
-        <figure class="min-w-0">
-          <figcaption class="mb-3 font-semibold">Reported against estimated</figcaption>
-          <div class="relative max-w-md" id="cal"></div>
-          <p class="mt-3 max-w-md text-sm leading-relaxed text-mute" id="cal-caption"></p>
-        </figure>
+        {isEstimate && (
+          <figure class="min-w-0">
+            <figcaption class="mb-3 font-semibold">Reported against estimated</figcaption>
+            <div class="relative max-w-md" id="cal"></div>
+            <p class="mt-3 max-w-md text-sm leading-relaxed text-mute" id="cal-caption"></p>
+          </figure>
+        )}
       </div>
     </MoreItem>
-    <MoreItem
-      title="Other sources worth checking"
-      peek="Forest Service, State Parks, NWS, NWAC and more"
-    >
+    <MoreItem title="Other sources worth checking" peek={words.linksPeek}>
       <ul class="grid gap-x-10 gap-y-2.5 px-5 pb-6 sm:grid-cols-2">
-        {sourcesFor(park).map((source) => (
+        {sourcesFor(words.links, park.key).map((source) => (
           <li>
             <a class={LINK} href={source.url} target="_blank" rel="noopener">
               {source.title}

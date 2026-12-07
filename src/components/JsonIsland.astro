@@ -1,0 +1,14 @@
+---
+// The one way a page hands its browser script what the build worked out
+// (plan 08, stage D): a JSON island, read once at load (src/client/island.ts).
+// A mountain's page carries its mountain (src/lib/pageMountain.ts); the front
+// door carries each live mountain's main sno-park. Astro escapes the
+// attribute, and the values are the configs' own.
+interface Props {
+  id: string;
+  value: unknown;
+}
+const { id, value } = Astro.props;
+---
+
+<div id={id} data-json={JSON.stringify(value)} hidden></div>

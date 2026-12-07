@@ -4,9 +4,6 @@
 - A test that checks nothing: no assert, pytest.raises or pytest.warns.
 - A test that asserts inside an if, loop, try or match, where the assert can
   be skipped without the test noticing.
-
-forecast.py and update.py are skipped: they moved unchanged from the artifact
-and are refactored under golden-output tests later (see pyproject.toml).
 """
 
 import ast
@@ -16,12 +13,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CHECKED_DIRS = ("src", "tests", "scripts")
-MOVED_UNCHANGED = frozenset(
-    {
-        ROOT / "src" / "pipeline" / "forecast.py",
-        ROOT / "src" / "pipeline" / "update.py",
-    }
-)
 MAX_CODE_LINES = 300
 TEST_PREFIX = "test_"
 CHECKING_CALLS = frozenset({"raises", "warns"})
@@ -84,12 +75,7 @@ def file_problems(path: Path) -> list[str]:
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
-    paths = sorted(
-        path
-        for folder in CHECKED_DIRS
-        for path in (ROOT / folder).rglob("*.py")
-        if path not in MOVED_UNCHANGED
-    )
+    paths = sorted(path for folder in CHECKED_DIRS for path in (ROOT / folder).rglob("*.py"))
     problems = [problem for path in paths for problem in file_problems(path)]
     for problem in problems:
         log.error("%s", problem)

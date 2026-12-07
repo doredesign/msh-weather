@@ -20,6 +20,7 @@ from pipeline.mountain import (
     Formula,
     Level,
     MeasuredAtBase,
+    MonthDay,
     Mountain,
     NearestStation,
     Nomads,
@@ -43,10 +44,13 @@ from pipeline.mountain_fields import (
     optional_str_at,
     str_at,
 )
+from pipeline.mountain_page import check_page, page_from
 from pipeline.mountain_read_notes import check_notes, ground_from, note_source_from
 
 MOUNTAINS_DIR = Path(__file__).resolve().parents[3] / "mountains"
 CONFIG_SUFFIX = ".json"
+MONTHS = 12
+DAYS_IN_A_MONTH = 31
 
 
 def config_path(mountain_id: str, folder: Path = MOUNTAINS_DIR) -> Path:
@@ -201,7 +205,21 @@ def _access(container: JsonObject, where: str) -> Access | None:
         return None
     value = object_at(container, Key.ACCESS, where)
     at = f"{where}.{Key.ACCESS}"
-    return Access(key=str_at(value, Key.KEY, at), url=str_at(value, Key.URL, at))
+    closed = object_at(value, Key.USUALLY_CLOSED, at)
+    closed_at = f"{at}.{Key.USUALLY_CLOSED}"
+    return Access(
+        key=str_at(value, Key.KEY, at),
+        url=str_at(value, Key.URL, at),
+        usually_closed_from=_month_day(object_at(closed, Key.FROM, closed_at), closed_at),
+        usually_closed_to=_month_day(object_at(closed, Key.TO, closed_at), closed_at),
+    )
+
+
+def _month_day(value: JsonObject, where: str) -> MonthDay:
+    month_day = MonthDay(month=int_at(value, Key.MONTH, where), day=int_at(value, Key.DAY, where))
+    if not 1 <= month_day.month <= MONTHS or not 1 <= month_day.day <= DAYS_IN_A_MONTH:
+        raise ShapeError(f"{where}: no such day as {month_day}")
+    return month_day
 
 
 def to_mountain(value: object, where: str) -> Mountain:
@@ -230,9 +248,16 @@ def to_mountain(value: object, where: str) -> Mountain:
             note_source_from(item, at) for item, at in objects_at(config, Key.NOTES, where)
         ),
         ground=ground_from(object_at(config, Key.GROUND, where), f"{where}.{Key.GROUND}"),
+        page=page_from(config, where),
     )
     _check_references(mountain, where)
     check_notes(mountain, where)
+    check_page(
+        mountain.page,
+        [station.key for station in mountain.stations],
+        [park.key for park in mountain.parks],
+        where,
+    )
     return mountain
 
 

@@ -4,8 +4,8 @@
 // Helens. The main page is about the mountain and Marble Mountain, and Lone
 // Butte sits far from it, so it is one bookmark away rather than woven
 // through. The same sections as the main page, with the sno-park fixed; the
-// page script is src/client/parkPage.ts. Its title and description are still
-// Lone Butte's own until a second mountain goes live (plan 08, stage D).
+// page script is src/client/parkPage.ts, which finds the sno-park in the
+// page's JSON island by the key in its header.
 import type { GetStaticPaths } from "astro";
 
 import MoreSection from "../../../components/MoreSection.astro";
@@ -14,11 +14,12 @@ import ReportsSection from "../../../components/ReportsSection.astro";
 import SevenDaySection from "../../../components/SevenDaySection.astro";
 import SiteFooter from "../../../components/SiteFooter.astro";
 import SnowDepthSection from "../../../components/SnowDepthSection.astro";
+import JsonIsland from "../../../components/JsonIsland.astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import { LIVE_MOUNTAINS } from "../../../lib/liveMountains";
+import { LIVE_MOUNTAINS, liveMountain, livePageMountain } from "../../../lib/liveMountains";
+import { parkPageDescription, parkPageTitle, siteTitle } from "../../../lib/mountainWords";
+import { PAGE_MOUNTAIN_ID, parkByKey } from "../../../lib/pageMountain";
 import { mountainPath, parkPath, parkSlug } from "../../../lib/peakPaths";
-import type { ParkKey } from "../../../lib/settings";
-import { LONE_BUTTE_DESCRIPTION, LONE_BUTTE_TITLE, PARK_KEYS } from "../../../lib/settings";
 
 export const getStaticPaths = (() =>
   LIVE_MOUNTAINS.flatMap((mountain) =>
@@ -30,24 +31,30 @@ export const getStaticPaths = (() =>
 
 const { mountain } = Astro.params;
 const { parkKey, parkName } = Astro.props;
-const park: ParkKey | undefined = PARK_KEYS.find((key) => key === parkKey);
-if (park === undefined) {
-  throw new Error(`The page knows no sno-park ${parkKey} (src/lib/settings.ts, PARK_KEYS)`);
-}
+const config = liveMountain(mountain);
+const page = livePageMountain(mountain);
+const park = parkByKey(page, parkKey);
 ---
 
 <BaseLayout
-  title={LONE_BUTTE_TITLE}
-  description={LONE_BUTTE_DESCRIPTION}
+  title={parkPageTitle(park)}
+  description={parkPageDescription(park)}
+  siteName={siteTitle(page)}
   path={parkPath(mountain, parkName)}
 >
-  <ParkHeader title={parkName} mountainPath={mountainPath(mountain)} />
+  <JsonIsland id={PAGE_MOUNTAIN_ID} value={page} />
+  <ParkHeader
+    title={parkName}
+    parkKey={park.key}
+    mountainTitle={siteTitle(page)}
+    mountainPath={mountainPath(mountain)}
+  />
   <div class="mx-auto max-w-[78rem] px-5 sm:px-8">
     <main>
       <SevenDaySection />
       <SnowDepthSection />
-      <ReportsSection />
-      <MoreSection park={park} />
+      <ReportsSection intro={config.page.reportsIntro} />
+      <MoreSection mountain={page} park={park} words={config.page} />
     </main>
     <SiteFooter />
   </div>

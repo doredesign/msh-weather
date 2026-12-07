@@ -3,6 +3,7 @@
 // and the climbing-season sno-park line. Every fetched or AI-written string is
 // set as text.
 
+import { keyed } from "../lib/dataShapes";
 import { formatInches } from "../lib/format";
 import type { NoteCard } from "../lib/pageText";
 import {
@@ -44,7 +45,7 @@ export function renderForecasters(state: PageState): void {
 }
 
 export function renderReports(state: PageState): void {
-  const cards = reportCards(state.page.data, state.park);
+  const cards = reportCards(state.page.data, state.park.key);
   replaceChildren(
     byId("reports"),
     cards.length === 0
@@ -55,7 +56,7 @@ export function renderReports(state: PageState): void {
 }
 
 export function renderStations(state: PageState): void {
-  const rows = stationRows(state.page.data);
+  const rows = stationRows(state.page.data, state.mountain);
   byId("st-peek").textContent = stationsPeek(rows);
   replaceChildren(
     byId("stations"),
@@ -76,5 +77,7 @@ export function renderStations(state: PageState): void {
 }
 
 export function renderParksLine(state: PageState): void {
-  byId("parks-line").textContent = parkOneLine(state.page.data.parks[state.park]);
+  byId("parks-line").textContent = parkOneLine(
+    keyed(state.page.data.parks, state.park.key, "data.json parks"),
+  );
 }

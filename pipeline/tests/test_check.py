@@ -130,7 +130,7 @@ def test_a_log_that_gained_an_entry_passes() -> None:
 
 
 def test_a_log_reset_to_empty_fails() -> None:
-    # What update_log in forecast.py does when it cannot read the log: start
+    # What update_log (forecast_log.py) does when it cannot read the log: start
     # over. Uploading that would erase the calibration history in R2.
     before = forecast_log("2026-12-01", "2026-12-02")
     problems = check_log_kept(before, forecast_log())

@@ -25,7 +25,8 @@ const KEY_SPACE = " ";
 export function drawPeak(state: PageState, actions: PageActions, width: number): void {
   const baseId = baseLevel(state);
   const base = levelById(state.page.forecast, baseId);
-  const chart = renderSvg(profileChart(width, profileMarks(baseId, levelTitle(base)), state.pick));
+  const marks = profileMarks(state.mountain, baseId, levelTitle(state.mountain, base));
+  const chart = renderSvg(profileChart(width, marks, state.pick, state.mountain));
   replaceChildren(byId("peak"), [chart]);
   for (const mark of chart.querySelectorAll<SVGGElement>(`[${DATA_ROLE}="${MARK_ROLE}"]`)) {
     const pick = Object.values(PICK).find(
@@ -126,7 +127,7 @@ export function drawMeteogram(state: PageState, actions: PageActions, width: num
     replaceChildren(host, [make("p", "text-sm text-mute", ["Not enough model data."])]);
     return;
   }
-  const { layout, tree } = meteogram(level, width, state.period);
+  const { layout, tree } = meteogram(level, width, state.period, state.mountain.summit);
   const chart = renderSvg(tree);
   const tip = makeTooltip(host);
   replaceChildren(host, [chart, tip.element]);

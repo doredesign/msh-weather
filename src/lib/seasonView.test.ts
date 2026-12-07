@@ -4,14 +4,15 @@ import type { ParkModelDay } from "./dataShapes";
 import {
   hashForMode,
   isHugeReadout,
-  isLoneButteHash,
   MODE,
+  parkForHash,
   parkReadout,
   readHash,
   SECTION,
   SECTION_ORDER,
   snowComingReadout,
 } from "./seasonView";
+import { HOOD, LONE_BUTTE, ST_HELENS } from "./testing/mountains";
 import { VERDICT } from "./verdict";
 
 describe("section order", () => {
@@ -36,13 +37,20 @@ describe("section order", () => {
 
 describe("readHash and hashForMode", () => {
   it("opens climbing season from #climbing, and knows the old #lone-butte link", () => {
-    expect(readHash("#climbing")).toBe(MODE.CLIMBING);
-    expect(readHash("#lone-butte")).toBe(MODE.WINTER);
-    expect(readHash("")).toBe(MODE.WINTER);
-    expect(isLoneButteHash("#lone-butte")).toBe(true);
-    expect(isLoneButteHash("#climbing")).toBe(false);
+    expect(readHash("#climbing", ST_HELENS)).toBe(MODE.CLIMBING);
+    expect(readHash("#lone-butte", ST_HELENS)).toBe(MODE.WINTER);
+    expect(readHash("", ST_HELENS)).toBe(MODE.WINTER);
+    expect(parkForHash(ST_HELENS, "#lone-butte")).toBe(LONE_BUTTE);
+    expect(parkForHash(ST_HELENS, "#climbing")).toBeNull();
     expect(hashForMode(MODE.CLIMBING)).toBe("#climbing");
     expect(hashForMode(MODE.WINTER)).toBe("");
+  });
+});
+
+// Plan 08, stage D: a mountain with no climbing season's base has no climbing view.
+describe("a mountain with one base all year", () => {
+  it("stays in the winter view whatever the link says", () => {
+    expect(readHash("#climbing", HOOD)).toBe(MODE.WINTER);
   });
 });
 

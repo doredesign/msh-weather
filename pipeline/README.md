@@ -6,14 +6,14 @@ Everything runs through the uv already on this Mac. The project, its lockfile (`
 
 ## The steps
 
-| Command                    | Module                        | Reads                                                           | Writes                                                                                                                |
-| -------------------------- | ----------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| `msh-notes`                | `notes.py`                    | the mountain's written sources, `state/`                        | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`                                              |
-| `msh-forecast`             | `forecast.py` (moved, pinned) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL    | `forecast.json`, appends to `state/forecast_log.json`                                                                 |
-| `msh-update`               | `update.py` (moved, pinned)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov            | `data.json`                                                                                                           |
-| `msh-check`                | `check.py`                    | `data.json`, `forecast.json`, the forecast log before and after | nothing; exits 1 naming each failed check                                                                             |
-| `msh-satellite`            | `satellite.py`                | Earth Search, the Sentinel-2 bucket                             | `satellite.webp`, the two top-down photos, `satellite.json`; exits 1 and writes nothing on failure                    |
-| `python -m pipeline.climo` | `climo.py`                    | SNOTEL (NRCS AWDB)                                              | the stations' past seasons in `climo.json`, keeping the rest of the file; run by hand once a year, not by the refresh |
+| Command                    | Module                 | Reads                                                           | Writes                                                                                                                |
+| -------------------------- | ---------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `msh-notes`                | `notes.py`             | the mountain's written sources, `state/`                        | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`                                              |
+| `msh-forecast`             | `forecast.py` (pinned) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL    | `forecast.json`, appends to `state/forecast_log.json`                                                                 |
+| `msh-update`               | `update.py` (pinned)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov            | `data.json`                                                                                                           |
+| `msh-check`                | `check.py`             | `data.json`, `forecast.json`, the forecast log before and after | nothing; exits 1 naming each failed check                                                                             |
+| `msh-satellite`            | `satellite.py`         | Earth Search, the Sentinel-2 bucket                             | `satellite.webp`, the two top-down photos, `satellite.json`; exits 1 and writes nothing on failure                    |
+| `python -m pipeline.climo` | `climo.py`             | SNOTEL (NRCS AWDB)                                              | the stations' past seasons in `climo.json`, keeping the rest of the file; run by hand once a year, not by the refresh |
 
 `state/` (the forecast log, both notes files and the source hashes) is the refresh's working memory. It lives in the R2 bucket under `state/`, never in git (ADR-0016): the workflow's `state` job downloads it, refuses to go on if a file is missing, and `publish` uploads it back once the run's data is live. `msh-check` refuses a forecast log with fewer issued forecasts than the one downloaded, because `forecast.py` starts an empty log when it cannot read one.
 
@@ -67,9 +67,9 @@ sh pipeline/scripts/check.sh
 
 It stops at the first stage that fails and prints each stage's name: `uv lock --check`, `uv sync`, `ruff format --check`, `ruff check` (every rule, with the complexity ceilings), `basedpyright` (`typeCheckingMode = "all"`), `scripts/check_structure.py` (no module over 300 lines of code, no test that checks nothing or asserts inside an if, loop, try or match), and pytest under coverage (branch coverage, 90% floor). The tests never touch the network or Claude: the network is faked with fixtures in `tests/fixtures/` and the SDK's client gets a mock transport.
 
-## What the checks skip, and why
+## The forecast and estimate code, and its golden tests
 
-`forecast.py` and `update.py` moved from `reference/artifact-2026-12-02/tools/`. They hold the forecast and sno-park estimate math, which changes only through a plan (`CLAUDE.md`). Their edits since are listed in each file's header: the site's User-Agent, the 10 second spacing of grib filter requests, the GRIB download folder, the usage lines, closing every file they open, a wind direction tie that no longer depends on chance (ADR-0019), and (plan 08) reading the mountain's points, stations, levels, sno-parks, boxes and office from its config in `mountains/` with the clock passed in. The estimate formulas now live in the config and are applied by `park_estimate.py`, which is checked in full. `pyproject.toml` still excludes exactly these two files from Ruff, basedpyright, coverage and `check_structure.py`; bringing them under the strict checks is plan 08's next step, now safe because the golden tests below pin their output. Everything else passes the checks in full.
+`forecast.py` and `update.py` moved from `reference/artifact-2026-12-02/tools/` and hold the forecast and sno-park estimate math, which changes only through a plan (`CLAUDE.md`). Plan 08 split them into typed modules under the same strict checks as the rest (Ruff, basedpyright, coverage and `check_structure.py`), with every byte they write unchanged: `forecast.py` and `update.py` are now the entry points, and the work is in `forecast_*.py`, `grib_read.py` (the only module that imports pygrib), `point_weather.py`, `period_summary.py`, `model_steps.py`, `snow_history.py`, `snow_data.py`, `nws_daily.py` and `depth_projection.py`. Their edits since the move: the site's User-Agent, the 10 second spacing of grib filter requests, the GRIB download folder, closing every file they open, a wind direction tie that no longer depends on chance (ADR-0019), reading each mountain's settings from its config, one model download shared by every mountain (`shared_models.py`), every kind of base (`park_estimate.py`), and their console lines going through logging. Nothing is excluded from the checks.
 
 ### The golden tests
 
@@ -84,8 +84,15 @@ A change that is meant to move a number goes through a plan and makes the golden
 - `src/pipeline/check.py`: the sanity checks.
 - `src/pipeline/web.py`, `json_shape.py`, `request_spacing.py`: fetching, narrowing JSON, and the NOMADS spacing.
 - `src/pipeline/satellite.py`, `satellite_settings.py`, `satellite_search.py`, `satellite_composite.py`, `satellite_render.py`, `satellite_map.py`, `satellite_files.py`: the satellite step.
-- `typings/rasterio/`: type stubs for the rasterio calls `satellite_files.py` makes.
-- `src/pipeline/forecast.py`, `update.py`: moved from the artifact, pinned by the golden tests (above).
+- `typings/rasterio/`, `typings/pygrib/`: type stubs for the rasterio calls `satellite_files.py` makes and the pygrib calls `grib_read.py` makes.
+- `src/pipeline/forecast.py`: the `msh-forecast` command. Moved from the artifact and split into the modules below without changing a byte (the golden tests, above):
+  - `forecast_settings.py`: the forecast's settings (models, hours, addresses, units, thresholds).
+  - `forecast_fetch.py`: its fetches, with retries and the NOMADS spacing. `grib_read.py`: GRIB fields read at points, the only module that imports pygrib.
+  - `forecast_gfs.py`, `forecast_ecmwf.py`, `forecast_hrrr.py`, `forecast_nws.py`: each source read at every point. `model_steps.py`: the shape of what they return. `forecast_download.py`: every model's latest run in one download.
+  - `point_weather.py`: a model's steps as weather at one elevation. `period_summary.py`: one model's numbers for a period, the range across models and how much they agree. `forecast_periods.py`: the summit's day and night periods and the sno-parks' days. `forecast_series.py`: the 3-hourly chart series.
+  - `forecast_document.py`: forecast.json's numbers from one download. `forecast_text.py`: the forecast discussion and whether a base is open. `forecast_log.py`: the forecast log and its SNOTEL observations.
+- `src/pipeline/update.py`: the `msh-update` command, moved and split the same way:
+  - `update_fetch.py`: its fetches. `snow_history.py`: SNOTEL depths for the season and each station's latest. `nws_daily.py`: the NWS gridpoint forecast by day. `depth_projection.py`: a depth projected through the forecast, its range and its verdict. `snow_data.py`: data.json's stations and sno-parks.
 - `src/pipeline/mountain.py`, `mountain_fields.py`, `mountain_read.py`, `mountain_read_notes.py`: one mountain's config (`mountains/<id>.json`), its types, its field names and the check of its shape.
 - `src/pipeline/climo.py`: the stations' past seasons for `climo.json`, moved from the old page's `tools/climo_stations.py`. Run once a year after the season ends: `uv run --project pipeline python -m pipeline.climo --out r2/data/mt-st-helens/climo.json`, then upload it with `npx tsx src/scripts/ground/uploadGround.ts` (Peter runs that).
 - `src/pipeline/shared_models.py`: one model download for every live mountain, and each mountain's share of it.

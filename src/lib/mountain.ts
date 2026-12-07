@@ -20,8 +20,9 @@ import {
   present,
   sum,
 } from "./format";
-import type { BaseLevelId, LevelId, Pick } from "./settings";
-import { BIVOUAC_USUALLY_CLOSED, LEVEL, NEXT_DAY_PERIODS, NEXT_DAY_STEPS, PICK } from "./settings";
+import type { PageMountain, UsuallyClosed } from "./pageMountain";
+import type { Pick } from "./settings";
+import { NEXT_DAY_PERIODS, NEXT_DAY_STEPS, PICK } from "./settings";
 
 export const PERIOD_TYPE = { SNOW: "snow", MIX: "mix", RAIN: "rain", NONE: "none" } as const;
 export const PERIOD_HALF = { DAY: "Day", NIGHT: "Night" } as const;
@@ -44,45 +45,66 @@ export const MODEL_FALLS_LABEL: Record<ModelFalls, string> = {
 // New snow under this much (inches) counts as none.
 export const TRACE_IN = 0.05;
 
-export function levelById(forecast: ForecastData, id: LevelId): MountainLevel {
+export function levelById(forecast: ForecastData, id: string): MountainLevel {
   const level = forecast.mountain.levels.find((candidate) => candidate.id === id);
   if (level === undefined) throw new Error(`Reading forecast.json: no mountain level "${id}"`);
   return level;
 }
 
-function usuallyClosed(today: string): boolean {
+// The access page's status in this run, for a mountain that has one.
+export function accessStatus(
+  mountain: PageMountain,
+  forecast: ForecastData,
+): BivouacAccess | undefined {
+  // As before plan 08, a run without the status falls back to the usual season.
+  return mountain.access === null ? undefined : forecast.access?.[mountain.access.key];
+}
+
+// Closed from `from` to `to`, both days included, across the new year.
+function isUsuallyClosed(closed: UsuallyClosed, today: string): boolean {
   const [, month = 1, day = 1] = today.split("-").map(Number);
-  const { FROM: from, TO: until } = BIVOUAC_USUALLY_CLOSED;
+  const { from, to } = closed;
   return (
-    (month === from.MONTH && day >= from.DAY) ||
-    month < until.MONTH ||
-    (month === until.MONTH && day <= until.DAY)
+    (month === from.month && day >= from.day) ||
+    month < to.month ||
+    (month === to.month && day <= to.day)
   );
 }
 
-// The base is Climbers Bivouac whenever the Forest Service lists it open and
-// Marble Mountain Sno-Park otherwise; if the status couldn't be read, the usual season decides.
-export function seasonBase(access: BivouacAccess | undefined, today: string): BaseLevelId {
+// A mountain with one base uses it all year. St. Helens' base is Climbers
+// Bivouac whenever the Forest Service lists it open and Marble Mountain
+// Sno-Park otherwise; if the status couldn't be read, the usual season decides.
+export function seasonBase(
+  mountain: PageMountain,
+  access: BivouacAccess | undefined,
+  today: string,
+): string {
+  const { seasonal } = mountain;
+  const [allYear] = mountain.baseLevels;
+  if (seasonal === null || mountain.access === null) {
+    if (allYear === undefined) throw new Error(`${mountain.id} has no base level`);
+    return allYear;
+  }
   if (access !== undefined && access.open !== null)
-    return access.open ? LEVEL.BIVOUAC : LEVEL.MARBLE;
-  return usuallyClosed(today) ? LEVEL.MARBLE : LEVEL.BIVOUAC;
+    return access.open ? seasonal.summer : seasonal.winter;
+  return isUsuallyClosed(mountain.access.usuallyClosed, today) ? seasonal.winter : seasonal.summer;
 }
 
-export function otherBase(base: BaseLevelId): BaseLevelId {
-  return base === LEVEL.MARBLE ? LEVEL.BIVOUAC : LEVEL.MARBLE;
+// The other season's base, or null for a mountain with one base.
+export function otherBase(mountain: PageMountain, base: string): string | null {
+  const { seasonal } = mountain;
+  if (seasonal === null) return null;
+  return base === seasonal.winter ? seasonal.summer : seasonal.winter;
 }
 
-export function pickedLevelId(pick: Pick, base: BaseLevelId): LevelId {
+export function pickedLevelId(mountain: PageMountain, pick: Pick, base: string): string {
   if (pick === PICK.BASE) return base;
-  return pick === PICK.SUMMIT ? LEVEL.SUMMIT : LEVEL.MID;
+  return pick === PICK.SUMMIT ? mountain.summitLevel : mountain.midLevel;
 }
 
-export function isBaseLevel(id: LevelId): boolean {
-  return id === LEVEL.MARBLE || id === LEVEL.BIVOUAC;
-}
-
-export function levelTitle(level: MountainLevel): string {
-  return isBaseLevel(level.id) ? "Base" : level.name;
+// "Base" for every base level, the level's own name for the rest.
+export function levelTitle(mountain: PageMountain, level: MountainLevel): string {
+  return mountain.baseLevels.includes(level.id) ? "Base" : level.name;
 }
 
 export interface NextDay {
@@ -140,7 +162,10 @@ export function freezingText(summit: MountainLevel): string | null {
   return freezing === null ? null : formatFeet(freezing);
 }
 
-export function chartHeading(level: MountainLevel): { title: string; detail: string } {
+export function chartHeading(
+  mountain: PageMountain,
+  level: MountainLevel,
+): { title: string; detail: string } {
   const day = nextDay(level);
   const snow =
     day.snowHigh < TRACE_IN
@@ -148,7 +173,7 @@ export function chartHeading(level: MountainLevel): { title: string; detail: str
       : `the models give ${formatSnow(day.snowLow)} to ${formatSnow(day.snowHigh)} in of new snow`;
   const rain = day.rain >= TRACE_IN ? `, plus about ${day.rain.toFixed(2)} in of rain` : "";
   return {
-    title: `${levelTitle(level)}, ${formatNumber(level.elev_ft)} ft`,
+    title: `${levelTitle(mountain, level)}, ${formatNumber(level.elev_ft)} ft`,
     detail: `Next 24 hours: ${snow}${rain}.`,
   };
 }

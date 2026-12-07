@@ -1,0 +1,227 @@
+{
+  "id": "mt-rainier",
+  "name": "Mount Rainier",
+  "summit": {
+    "lat": 46.8528267,
+    "lon": -121.7604408,
+    "elev_ft": 14406
+  },
+  "nws_office": "SEW",
+  "nomads": {
+    "gfs_box": {
+      "north": 47.25,
+      "south": 46.5,
+      "west": -122.25,
+      "east": -121.25
+    },
+    "hrrr_box": {
+      "north": 46.95,
+      "south": 46.7,
+      "west": -121.85,
+      "east": -121.65
+    }
+  },
+  "points": [
+    {
+      "key": "summit",
+      "lat": 46.8528267,
+      "lon": -121.7604408,
+      "nws_grid": "SEW/136,29"
+    },
+    {
+      "key": "paradise",
+      "lat": 46.78622,
+      "lon": -121.7353718,
+      "nws_grid": "SEW/136,26"
+    }
+  ],
+  "levels": [
+    {
+      "id": "summit",
+      "name": "Summit",
+      "place": {
+        "draft": "Name the place at the top, in a climber's words"
+      },
+      "point": "summit",
+      "elev_ft": 14406,
+      "season": null
+    },
+    {
+      "id": "mid",
+      "name": "Mid-mountain",
+      "place": {
+        "draft": "Name the place on the climbing route the mid level stands for"
+      },
+      "point": "summit",
+      "elev_ft": {
+        "draft": "Pick the mid level's height in feet, from the route"
+      },
+      "season": null
+    },
+    {
+      "id": "paradise",
+      "name": "Base",
+      "place": {
+        "draft": "Name the base as climbers know it"
+      },
+      "point": "paradise",
+      "elev_ft": 5425,
+      "season": null
+    }
+  ],
+  "stations": [
+    {
+      "key": "paradise",
+      "name": "Paradise",
+      "triplet": "679:WA:SNTL",
+      "lat": 46.78266,
+      "lon": -121.74767,
+      "elev_ft": 5150,
+      "nws_grid": "SEW/136,26",
+      "nohrsc_id": "AFSW1"
+    },
+    {
+      "key": "mowich",
+      "name": "Mowich",
+      "triplet": "941:WA:SNTL",
+      "lat": 46.92833,
+      "lon": -121.95232,
+      "elev_ft": 3170,
+      "nws_grid": "SEW/129,33",
+      "nohrsc_id": "MHSW1"
+    },
+    {
+      "key": "cayuse-pass",
+      "name": "Cayuse Pass",
+      "triplet": "1085:WA:SNTL",
+      "lat": 46.86956,
+      "lon": -121.53434,
+      "elev_ft": 5260,
+      "nws_grid": "SEW/143,30",
+      "nohrsc_id": null
+    },
+    {
+      "key": "morse-lake",
+      "name": "Morse Lake",
+      "triplet": "642:WA:SNTL",
+      "lat": 46.90585,
+      "lon": -121.4827,
+      "elev_ft": 5400,
+      "nws_grid": "PDT/56,173",
+      "nohrsc_id": "MRSW1"
+    },
+    {
+      "key": "skate-creek",
+      "name": "Skate Creek",
+      "triplet": "1257:WA:SNTL",
+      "lat": 46.64336,
+      "lon": -121.83044,
+      "elev_ft": 3770,
+      "nws_grid": "SEW/131,20",
+      "nohrsc_id": "SKTW1"
+    },
+    {
+      "key": "burnt-mountain",
+      "name": "Burnt Mountain",
+      "triplet": "942:WA:SNTL",
+      "lat": 47.0444,
+      "lon": -121.94032,
+      "elev_ft": 4160,
+      "nws_grid": "SEW/132,39",
+      "nohrsc_id": "BUSW1"
+    },
+    {
+      "key": "huckleberry-creek",
+      "name": "Huckleberry Creek",
+      "triplet": "928:WA:SNTL",
+      "lat": 47.06565,
+      "lon": -121.58778,
+      "elev_ft": 2250,
+      "nws_grid": "SEW/143,39",
+      "nohrsc_id": "HKSW1"
+    },
+    {
+      "key": "corral-pass",
+      "name": "Corral Pass",
+      "triplet": "418:WA:SNTL",
+      "lat": 47.01872,
+      "lon": -121.46464,
+      "elev_ft": 5810,
+      "nws_grid": "SEW/148,35",
+      "nohrsc_id": "COPW1"
+    },
+    {
+      "key": "bumping-ridge",
+      "name": "Bumping Ridge",
+      "triplet": "375:WA:SNTL",
+      "lat": 46.81003,
+      "lon": -121.33058,
+      "elev_ft": 4600,
+      "nws_grid": "PDT/60,168",
+      "nohrsc_id": "BMPW1"
+    },
+    {
+      "key": "white-pass-e-s",
+      "name": "White Pass E.S.",
+      "triplet": "863:WA:SNTL",
+      "lat": 46.64142,
+      "lon": -121.38153,
+      "elev_ft": 4440,
+      "nws_grid": "PDT/57,160",
+      "nohrsc_id": "WHPW1"
+    },
+    {
+      "key": "pigtail-peak",
+      "name": "Pigtail Peak",
+      "triplet": "692:WA:SNTL",
+      "lat": 46.62153,
+      "lon": -121.38643,
+      "elev_ft": 5800,
+      "nws_grid": "PDT/56,159",
+      "nohrsc_id": "PGPW1"
+    },
+    {
+      "key": "lynn-lake",
+      "name": "Lynn Lake",
+      "triplet": "1069:WA:SNTL",
+      "lat": 47.20172,
+      "lon": -121.77972,
+      "elev_ft": 3900,
+      "nws_grid": "SEW/139,45",
+      "nohrsc_id": "LAKW1"
+    }
+  ],
+  "parks": [
+    {
+      "key": "paradise",
+      "name": {
+        "draft": "The sno-park's name, or drop this base from parks if it is not one"
+      },
+      "point": "paradise",
+      "elev_ft": 5425,
+      "snow": {
+        "kind": "measured",
+        "station": "paradise"
+      }
+    }
+  ],
+  "notes": {
+    "draft": "The written sources to summarize: a Claude session finds them and drafts each one's docs/Data-sources.md row and brief; Peter approves each before any code fetches it"
+  },
+  "ground": {
+    "center": {
+      "lat": 46.85397,
+      "lon": -121.764991
+    },
+    "grid_half_m": 12600,
+    "radius_m": 12000,
+    "view": {
+      "viewpoint": {
+        "lat": 46.5971,
+        "lon": -121.6642
+      },
+      "eye_m": 400,
+      "half_width_deg": 16
+    }
+  }
+}

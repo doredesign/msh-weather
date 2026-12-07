@@ -37,6 +37,15 @@ TIFF_TIEPOINT_TAG = 33922
 TIFF_PIXEL_SCALE_TAG = 33550
 DECIMETERS_PER_METER = 10
 UINT16_MAX = np.iinfo(np.uint16).max
+# The most cells a side one exportImage answer is asked for. Measured 2026-12-07:
+# 2,160 cell squares (Mount Hood's grid) came back in 12 s and 2,520 (Mount
+# Rainier's) in about 20 s, while 3,120 failed with 500 and 504 every time,
+# though the service states 8,000. A tiled grid is not byte for byte the one
+# piece answer (the service's reprojection depends on the box asked: St. Helens
+# in 4 tiles differed by at most 1.5 mm, 58 of 3.7 million cells by 1 dm once
+# rounded), so the limit is the largest size seen to work, which keeps every
+# mountain set up so far in one piece; a bigger grid is fetched in tiles.
+MAX_TILE_CELLS = 2520
 SOURCE = "USGS 3DEP via The National Map elevation service (public domain); scripts/mountain-setup.py"
 
 # The heightmap and the elevation file's names and fields, as the site
@@ -82,16 +91,52 @@ def tiff_extent(image: Image.Image) -> tuple[float, float, float, float]:
     return west, north - scale_y * image.size[1], west + scale_x * image.size[0], north
 
 
-def fetch_utm_grid(fetch: Fetch, center: tuple[float, float], half_m: float, cell_m: float) -> Grid:
-    """The square of ground half_m each way from a UTM center, at cell_m."""
+def tile_spans(size: int, max_cells: int) -> list[tuple[int, int]]:
+    """(first cell, cell count) of each tile along one side: as few as fit max_cells, sizes within one cell."""
+    count = -(-size // max_cells)
+    edges = [size * i // count for i in range(count + 1)]
+    return [(a, b - a) for a, b in zip(edges, edges[1:])]
+
+
+def fetch_utm_box(fetch: Fetch, bounds: tuple[float, float, float, float], cols: int, rows: int, cell_m: float):
+    """cols x rows cells over bounds (west, south, east, north), checked to cover exactly that."""
+    image = Image.open(io.BytesIO(fetch(EXPORT_URL.format(*bounds, cols, rows, wkid=UTM_ZONE10_WKID))))
+    got = tiff_extent(image)
+    if image.size != (cols, rows) or any(abs(a - b) > cell_m / 2 for a, b in zip(got, bounds)):
+        raise ValueError(f"elevation grid is {image.size} over {got}, expected {(cols, rows)} over {bounds}")
+    return np.asarray(image, dtype=np.float32)
+
+
+def fetch_utm_grid(
+    fetch: Fetch, center: tuple[float, float], half_m: float, cell_m: float, max_tile_cells: int = MAX_TILE_CELLS
+) -> Grid:
+    """The square of ground half_m each way from a UTM center, at cell_m.
+
+    A grid wider than max_tile_cells is asked for in tiles on the grid's own
+    cells (each tile's edges a whole number of cells from the grid's corner),
+    so the tiles meet with no gap, overlap or shift. The service's heights in a
+    tile can differ from a single answer's by millimeters (MAX_TILE_CELLS).
+    """
     size = round(2 * half_m / cell_m)
     bounds = square_bounds(center, half_m)
-    log(f"USGS 3DEP elevation, {size} x {size} at {cell_m:.0f} m")
-    image = Image.open(io.BytesIO(fetch(EXPORT_URL.format(*bounds, size, size, wkid=UTM_ZONE10_WKID))))
-    got = tiff_extent(image)
-    if image.size != (size, size) or any(abs(a - b) > cell_m / 2 for a, b in zip(got, bounds)):
-        raise ValueError(f"elevation grid is {image.size} over {got}, expected {size} over {bounds}")
-    return Grid(np.asarray(image, dtype=np.float32), bounds[0], bounds[3], cell_m)
+    west, north = bounds[0], bounds[3]
+    if size <= max_tile_cells:
+        log(f"USGS 3DEP elevation, {size} x {size} at {cell_m:.0f} m")
+        return Grid(fetch_utm_box(fetch, bounds, size, size, cell_m), west, north, cell_m)
+    spans = tile_spans(size, max_tile_cells)
+    log(f"USGS 3DEP elevation, {size} x {size} at {cell_m:.0f} m, in {len(spans) ** 2} tiles")
+    heights = np.empty((size, size), dtype=np.float32)
+    for r0, rows in spans:
+        for c0, cols in spans:
+            log(f"  tile at row {r0}, column {c0}: {cols} x {rows}")
+            tile_bounds = (
+                west + c0 * cell_m,
+                north - (r0 + rows) * cell_m,
+                west + (c0 + cols) * cell_m,
+                north - r0 * cell_m,
+            )
+            heights[r0 : r0 + rows, c0 : c0 + cols] = fetch_utm_box(fetch, tile_bounds, cols, rows, cell_m)
+    return Grid(heights, west, north, cell_m)
 
 
 def fetch_degree_grid(fetch: Fetch, box: tuple[float, float, float, float], cell_deg: float) -> Image.Image:

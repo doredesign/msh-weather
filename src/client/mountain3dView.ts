@@ -19,7 +19,7 @@ import {
   viewBetween,
 } from "../lib/mountain3d";
 import type { RouteLayer } from "../lib/settings";
-import { MOUNTAIN_3D, STILL_WIDE_DEG, TERRAIN_DIRECTORY, TERRAIN_FILE } from "../lib/settings";
+import { MOUNTAIN_3D, STILL_WIDE_DEG, TERRAIN_FILE, terrainDirectory } from "../lib/settings";
 import { decodeHeights, parseRoutes, parseTerrainInfo, type Route } from "../lib/terrainFiles";
 import { wireGestures } from "./mountain3dGestures";
 import { buildScene, type Scene3d } from "./mountain3dScene";
@@ -32,6 +32,8 @@ export interface Mountain3dOptions {
   host: HTMLElement; // the canvas's box: HEADROOM taller than the slot, its bottom on the slot's
   slot: HTMLElement; // the still's box
   baseUrl: string;
+  // Whose terrain to draw: terrain/<id>/ under the base.
+  mountainId: string;
   photoUrl: string;
   stillAspect: number; // the still's width over its height
   colors: Map<RouteLayer, string>;
@@ -59,7 +61,8 @@ async function fetchOk(url: string): Promise<Response> {
 }
 
 async function loadFiles(options: Mountain3dOptions): Promise<Files> {
-  const terrainUrl = (name: string): string => `${options.baseUrl}${TERRAIN_DIRECTORY}${name}`;
+  const terrainUrl = (name: string): string =>
+    `${options.baseUrl}${terrainDirectory(options.mountainId)}${name}`;
   const fetchJson = async (name: string): Promise<unknown> => {
     const response = await fetchOk(terrainUrl(name));
     return (await response.json()) as unknown;

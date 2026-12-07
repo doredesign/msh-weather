@@ -43,20 +43,17 @@ required-version = ">=0.13.1"
 default-groups = ["dev", "forecast", "satellite"]
 
 # ---------------------------------------------------------------------------
-# Moved unchanged from the artifact (reference/artifact-2026-12-02/tools/):
-# src/pipeline/forecast.py and src/pipeline/update.py. They carry the forecast
-# and sno-park estimate math, which changes only through a plan (CLAUDE.md).
-# Refactoring them under the strict checks is a later step with golden-output
-# tests; until then Ruff, basedpyright, coverage and check_structure.py skip
-# exactly these two files, and everything else in the package passes in full.
+# The forecast and sno-park estimate math (forecast.py, update.py and the
+# modules plan 08 split them into) changes only through a plan (CLAUDE.md).
+# tests/test_golden.py pins their output byte for byte, and every module in
+# the package passes the checks below in full.
 # ---------------------------------------------------------------------------
 
 [tool.ruff]
 target-version = "py312"
 line-length = 100
 src = ["src", "tests"]
-extend-exclude = ["src/pipeline/forecast.py", "src/pipeline/update.py"]
-# Holds the exclusion when a file is named on the command line too, as the
+# Holds any exclusion when a file is named on the command line too, as the
 # commit hook names each staged file (tests/test_commit_hook_paths.py).
 force-exclude = true
 
@@ -99,7 +96,7 @@ ban-relative-imports = "all"
 "unittest.skipIf".msg = "A skipped test hides a failing one."
 "unittest.skipUnless".msg = "A skipped test hides a failing one."
 "unittest.expectedFailure".msg = "An expected failure is a failing test that reports green."
-"pygrib".msg = "GRIB files are read only in src/pipeline/forecast.py, moved unchanged from the artifact."
+"pygrib".msg = "GRIB files are read only in src/pipeline/grib_read.py."
 "bs4".msg = "HTML is read only in src/pipeline/scrape.py."
 "anthropic".msg = "The Claude API is called only from src/pipeline/llm.py, which takes the client as an argument."
 "rasterio".msg = "Raster files are read and written only in src/pipeline/satellite_files.py."
@@ -121,8 +118,6 @@ docstring-code-format = true
 typeCheckingMode = "all"
 pythonVersion = "3.12"
 include = ["src", "tests", "scripts"]
-# The two modules moved unchanged from the artifact (see the note above).
-exclude = ["src/pipeline/forecast.py", "src/pipeline/update.py"]
 
 [tool.pytest]
 minversion = "9.2"
@@ -135,8 +130,6 @@ empty_parameter_set_mark = "fail_at_collect"
 [tool.coverage.run]
 branch = true
 source = ["src"]
-# The two modules moved unchanged from the artifact (see the note above).
-omit = ["src/pipeline/forecast.py", "src/pipeline/update.py"]
 
 [tool.coverage.report]
 fail_under = 90

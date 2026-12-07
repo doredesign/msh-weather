@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ForecastData, SiteData } from "./dataShapes";
 import { firstOf, lastOf, toPageData } from "./dataShapes";
+import { liveMountain } from "./liveMountains";
 import { momentTip, periodTable, periodTip } from "./meteogramTips";
 import {
   calibrationCaption,
@@ -11,6 +12,7 @@ import {
   pastIntro,
   refreshedText,
   reportCards,
+  reportsChecked,
   snowDepthIntro,
   sourcesFor,
   stationDepthIntro,
@@ -18,9 +20,11 @@ import {
   stationRows,
   stationsPeek,
 } from "./pageText";
-import { LEVEL, PARK } from "./settings";
 import { levelPeriod, modelPeriod, mountainLevel, park, spread } from "./testing/fixtures";
+import { MSH_LEVEL as LEVEL, MSH_PARK as PARK, ST_HELENS } from "./testing/mountains";
 import { toVerdict, VERDICT } from "./verdict";
+
+const ST_HELENS_LINKS = liveMountain("mt-st-helens").page.links;
 
 const NOTE = {
   source: "Mount St. Helens Institute",
@@ -80,7 +84,7 @@ describe("refreshedText", () => {
 
 describe("stations", () => {
   it("lists the six stations in order with depth and the week's change", () => {
-    const rows = stationRows(siteData());
+    const rows = stationRows(siteData(), ST_HELENS);
     expect(rows.map((row) => row.name)).toEqual([
       "Pepper Creek",
       "June Lake",
@@ -143,7 +147,9 @@ describe("notes", () => {
 
 describe("parkOneLine", () => {
   it("gives the sno-park's depth, or its last snow day when it has none", () => {
-    expect(parkOneLine(siteData().parks.marble)).toBe("Snow at Marble Mountain: about 2 in.");
+    expect(parkOneLine(firstOf(Object.values(siteData().parks), "sno-park"))).toBe(
+      "Snow at Marble Mountain: about 2 in.",
+    );
     expect(parkOneLine(park({ now: 0 }))).toBe("No snow at Marble Mountain since December 2.");
     expect(parkOneLine(park({ now: 0, series: [] }))).toBe(
       "No snow at Marble Mountain this season.",
@@ -153,8 +159,8 @@ describe("parkOneLine", () => {
 
 describe("sourcesFor", () => {
   it("lists a sno-park's own links and the general ones, never the other sno-park's", () => {
-    const marble = sourcesFor(PARK.MARBLE).map((source) => source.title);
-    const loneButte = sourcesFor(PARK.LONE_BUTTE).map((source) => source.title);
+    const marble = sourcesFor(ST_HELENS_LINKS, PARK.MARBLE).map((source) => source.title);
+    const loneButte = sourcesFor(ST_HELENS_LINKS, PARK.LONE_BUTTE).map((source) => source.title);
     expect(marble).toContain("WA State Parks: Marble Mountain Sno-Park");
     expect(marble).toContain("NWS Portland forecast discussion");
     expect(marble.some((title) => title.includes("Lone Butte"))).toBe(false);
@@ -249,3 +255,22 @@ describe("the snow depth chart's words", () => {
     );
   });
 });
+
+// Mount Hood's first runs (plan 08, stage D): until a refresh has read the
+// written sources, data.json has no checked_utc, and the page says nothing
+// about when they were checked rather than failing.
+describe("reportsChecked", () => {
+  it("says nothing until the written sources have been read", () => {
+    expect(reportsChecked({ ...siteDataForChecked(), notes: {} })).toBe("");
+    expect(reportsChecked(siteDataForChecked())).toMatch(/^Reports checked Dec 2, /);
+  });
+});
+
+function siteDataForChecked(): SiteData {
+  return {
+    generated_utc: "2026-12-02T22:56:58+00:00",
+    stations: {},
+    parks: {},
+    notes: { checked_utc: "2026-12-02T22:54:22Z" },
+  };
+}

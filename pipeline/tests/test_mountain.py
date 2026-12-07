@@ -10,6 +10,7 @@ from pipeline.mountain import (
     Estimate,
     LatLon,
     MeasuredAtBase,
+    MonthDay,
     NearestStation,
     NoSnowNumber,
     NoteFor,
@@ -17,6 +18,7 @@ from pipeline.mountain import (
     SourceKind,
     TextWindow,
 )
+from pipeline.mountain_page import RouteLayer
 from pipeline.mountain_read import config_path, read_mountain, to_mountain
 
 type Json = dict[str, object]
@@ -232,4 +234,81 @@ def test_a_view_wider_than_its_grid_fails() -> None:
     config = st_helens()
     cast("Json", config["ground"])["radius_m"] = 9700
     with pytest.raises(ShapeError, match="within the grid's grid_half_m"):
+        _ = to_mountain(config, "test")
+
+
+def test_the_access_page_says_when_the_base_is_usually_closed() -> None:
+    access = read_mountain(ST_HELENS_PATH).access
+    assert access is not None
+    assert (access.usually_closed_from, access.usually_closed_to) == (
+        MonthDay(12, 15),
+        MonthDay(5, 15),
+    )
+
+
+def test_a_usually_closed_day_that_does_not_exist_fails() -> None:
+    config = st_helens()
+    access = cast("Json", config["access"])
+    cast("Json", access["usually_closed"])["to"] = {"month": 13, "day": 1}
+    with pytest.raises(ShapeError, match=r"test\.access\.usually_closed: no such day"):
+        _ = to_mountain(config, "test")
+
+
+def page_of(config: Json) -> Json:
+    return cast("Json", config["page"])
+
+
+def test_the_page_words_read_as_written() -> None:
+    page = read_mountain(ST_HELENS_PATH).page
+    assert page.station_order == ("pc", "jl", "sm", "sc", "sl", "sw")
+    assert page.coarse_model_ft == 3300
+    assert [park for park, _ in page.about_estimate] == ["marble", "lonebutte"]
+    assert [text.layer for text in page.route_layers] == [
+        RouteLayer.CLIMBING,
+        RouteLayer.LOOWIT,
+        RouteLayer.ROADS,
+        RouteLayer.TRAILS,
+    ]
+    assert [link.park for link in page.links].count("lonebutte") == 4
+
+
+def test_hood_has_no_estimate_words_and_two_route_layers() -> None:
+    page = read_mountain(config_path("mt-hood")).page
+    assert (page.coarse_model_ft, page.calibration_credit, page.about_estimate) == (None, None, ())
+    assert [text.layer for text in page.route_layers] == [RouteLayer.CLIMBING, RouteLayer.LOOWIT]
+
+
+def test_a_station_order_missing_a_station_fails() -> None:
+    config = st_helens()
+    page_of(config)["station_order"] = ["pc", "jl"]
+    with pytest.raises(ShapeError, match=r"test\.page\.station_order: must list each station once"):
+        _ = to_mountain(config, "test")
+
+
+def test_a_link_for_an_unknown_sno_park_fails() -> None:
+    config = st_helens()
+    cast("list[Json]", page_of(config)["links"])[0]["park"] = "paradise"
+    with pytest.raises(ShapeError, match="names unknown sno-park paradise"):
+        _ = to_mountain(config, "test")
+
+
+def test_estimate_words_for_an_unknown_sno_park_fail() -> None:
+    config = st_helens()
+    cast("Json", page_of(config)["about_estimate"])["paradise"] = "Measured at the base."
+    with pytest.raises(ShapeError, match="paradise is not a sno-park"):
+        _ = to_mountain(config, "test")
+
+
+def test_an_unknown_route_layer_fails() -> None:
+    config = st_helens()
+    cast("list[Json]", page_of(config)["route_layers"])[0]["layer"] = "ski_lifts"
+    with pytest.raises(ShapeError, match=r"route_layers\[0\]\.layer: expected one of"):
+        _ = to_mountain(config, "test")
+
+
+def test_a_route_layer_named_twice_fails() -> None:
+    config = st_helens()
+    layers = cast("list[Json]", page_of(config)["route_layers"])
+    layers[1]["layer"] = "climbing"
+    with pytest.raises(ShapeError, match="layers repeat"):
         _ = to_mountain(config, "test")

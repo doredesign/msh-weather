@@ -4,9 +4,12 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { MOUNTAIN_ID, MOUNTAIN_IDS } from "./groundSettings";
-import { LIVE_MOUNTAINS, liveMountain, pickerEntries } from "./liveMountains";
+import { HAS_FRONT_DOOR, LIVE_MOUNTAINS, liveMountain, pickerEntries } from "./liveMountains";
 import { mountainPath, parkPath, parkSlug } from "./peakPaths";
-import { LONE_BUTTE_PATH, MAIN_PAGE_PATH } from "./settings";
+import { LONE_BUTTE } from "./testing/mountains";
+
+const MAIN_PAGE_PATH = mountainPath(MOUNTAIN_ID);
+const LONE_BUTTE_PATH = LONE_BUTTE.path ?? "";
 
 describe("page paths", () => {
   it("puts a mountain's page at peak/<id>/", () => {
@@ -48,6 +51,19 @@ describe("live mountains", () => {
   });
 });
 
+// The front door forwards to the one live mountain until there are two
+// (ADR-0024); from then on / is layout 4's front door and has no rule.
+function expectedRules(): string[][] {
+  const loneButte = [
+    ["/lone-butte", `/${LONE_BUTTE_PATH}`, "301"],
+    ["/lone-butte/", `/${LONE_BUTTE_PATH}`, "301"],
+  ];
+  const [only] = MOUNTAIN_IDS;
+  return HAS_FRONT_DOOR || only === undefined
+    ? loneButte
+    : [...loneButte, ["/", `/${mountainPath(only)}`, "302"]];
+}
+
 // public/_redirects cannot import the settings, so this holds it to them: the
 // old addresses must land on the pages that exist.
 describe("the old addresses' redirects", () => {
@@ -56,11 +72,7 @@ describe("the old addresses' redirects", () => {
     .filter((line) => line.trim() !== "" && !line.startsWith("#"))
     .map((line) => line.split(/\s+/));
 
-  it("forward Lone Butte's old page for good, and the front door for now", () => {
-    expect(rules).toEqual([
-      ["/lone-butte", `/${LONE_BUTTE_PATH}`, "301"],
-      ["/lone-butte/", `/${LONE_BUTTE_PATH}`, "301"],
-      ["/", `/${MAIN_PAGE_PATH}`, "302"],
-    ]);
+  it("forward Lone Butte's old page for good, and the front door while one mountain is live", () => {
+    expect(rules).toEqual(expectedRules());
   });
 });

@@ -68,7 +68,8 @@ function sheetTab(icon: SvgNode, label: string, sheetId: string): HTMLButtonElem
   return tab;
 }
 
-export function renderMenus(mode: Mode): void {
+// `mountainName` is the tab's short name for the page's mountain ("St. Helens").
+export function renderMenus(mode: Mode, mountainName: string): void {
   const order = SECTION_ORDER[mode];
   replaceChildren(
     byId("toc"),
@@ -77,12 +78,8 @@ export function renderMenus(mode: Mode): void {
     ),
   );
   const tabs = byId("tabs");
-  const mountainTab = sheetTab(
-    tabIcon(SWITCH_MOUNTAIN_ICON),
-    tabs.dataset["mountain"] ?? "",
-    MOUNTAIN_SHEET,
-  );
-  mountainTab.setAttribute("aria-label", `Mountains, on ${tabs.dataset["mountain"] ?? ""}`);
+  const mountainTab = sheetTab(tabIcon(SWITCH_MOUNTAIN_ICON), mountainName, MOUNTAIN_SHEET);
+  mountainTab.setAttribute("aria-label", `Mountains, on ${mountainName}`);
   const moreTab = sheetTab(tabIcon(MORE_ICON), "More", MORE_SHEET);
   moreTab.id = "more-tab";
   replaceChildren(tabs, [

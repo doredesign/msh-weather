@@ -279,7 +279,17 @@
   ],
   "access": {
     "key": "bivouac",
-    "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/trailhead-climbers-bivouac-summer-climbing-route"
+    "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/trailhead-climbers-bivouac-summer-climbing-route",
+    "usually_closed": {
+      "from": {
+        "month": 12,
+        "day": 15
+      },
+      "to": {
+        "month": 5,
+        "day": 15
+      }
+    }
   },
   "notes": [
     {
@@ -349,5 +359,111 @@
       "eye_m": 1000,
       "half_width_deg": 16
     }
+  },
+  "page": {
+    "station_order": ["pc", "jl", "sm", "sc", "sl", "sw"],
+    "reports_intro": "Grooming, road and sno-park conditions, read each time the data refreshes.",
+    "written_sources": "Mount St. Helens Institute, WA State Parks grooming logs, the Cliff Mass Weather Blog",
+    "coarse_model_ft": 3300,
+    "calibration_credit": "Calibrated against Forest Service sno-park depths printed weekly in The Columbian, 2013 to 2017.",
+    "about_estimate": {
+      "marble": "June Lake (3,440 ft) is the closest station, but it sits about 750 ft higher, so it often has deep snow when the sno-park is bare. Adding Pepper Creek (2,140 ft, below the sno-park) fixes most of that: if Pepper Creek has snow, the sno-park almost certainly does too. Estimate = 0.14 × June Lake + 1.55 × Pepper Creek. June Lake alone gave about 13 in of error; adding Pepper Creek brought it down to about 7 to 8 in.",
+      "lonebutte": "The average of two estimates: 0.78 × Spencer Meadow (3,400 ft), and 0.35 × Surprise Lakes (4,290 ft) + 0.83 × Pepper Creek. Typical error is about 6 to 7 in."
+    },
+    "route_layers": [
+      {
+        "layer": "climbing",
+        "name": "Climbing routes",
+        "note": "Monitor Ridge, and the Worm Flows from Marble Mountain"
+      },
+      {
+        "layer": "loowit",
+        "name": "Loowit Trail",
+        "note": "Round the mountain"
+      },
+      {
+        "layer": "roads",
+        "name": "Roads",
+        "note": "Forest roads 83, 830 and 8123"
+      },
+      {
+        "layer": "trails",
+        "name": "Other trails",
+        "note": "Ape Canyon, Blue Lake, Butte Camp from Red Rock Pass, June Lake, Sheep Canyon, and the West Fork snowmobile trail"
+      }
+    ],
+    "links_peek": "Forest Service, State Parks, NWS, NWAC and more",
+    "links": [
+      {
+        "title": "Mount St. Helens Institute: current conditions",
+        "url": "https://www.mshinstitute.org/current-conditions",
+        "park": null
+      },
+      {
+        "title": "NWAC avalanche forecast, West Slopes South",
+        "url": "https://nwac.us/avalanche-forecast/#/west-slopes-south",
+        "park": null
+      },
+      {
+        "title": "NWAC mountain weather forecast",
+        "url": "https://nwac.us/mountain-weather-forecast/",
+        "park": null
+      },
+      {
+        "title": "NWS point forecast: Marble Mountain",
+        "url": "https://forecast.weather.gov/MapClick.php?lat=46.1298&lon=-122.1712",
+        "park": "marble"
+      },
+      {
+        "title": "NWS point forecast: Lone Butte",
+        "url": "https://forecast.weather.gov/MapClick.php?lat=46.0443&lon=-121.8590",
+        "park": "lonebutte"
+      },
+      {
+        "title": "NWS Portland forecast discussion",
+        "url": "https://forecast.weather.gov/product.php?site=PQR&issuedby=PQR&product=AFD",
+        "park": null
+      },
+      {
+        "title": "WA State Parks: Marble Mountain Sno-Park",
+        "url": "https://parks.wa.gov/find-sno-parks/marble-mountain-sno-park",
+        "park": "marble"
+      },
+      {
+        "title": "WA State Parks: Lone Butte grooming log",
+        "url": "https://parks.wa.gov/find-sno-parks/lone-butte-sno-park",
+        "park": "lonebutte"
+      },
+      {
+        "title": "Forest Service: Marble Mountain Sno-Park",
+        "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain",
+        "park": "marble"
+      },
+      {
+        "title": "Forest Service: Lone Butte Sno-Park",
+        "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-lone-butte",
+        "park": "lonebutte"
+      },
+      {
+        "title": "Forest Road 30 plowing to Lone Butte",
+        "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/forest-road-30wind-river-highway",
+        "park": "lonebutte"
+      },
+      {
+        "title": "NOAA interactive snow map",
+        "url": "https://www.nohrsc.noaa.gov/interactive/html/map.html",
+        "park": null
+      },
+      {
+        "title": "Mountain-Forecast",
+        "url": "https://www.mountain-forecast.com/",
+        "park": null
+      },
+      {
+        "title": "Cliff Mass Weather Blog",
+        "url": "https://cliffmass.blogspot.com/",
+        "park": null
+      }
+    ]
   }
 }

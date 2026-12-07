@@ -9,12 +9,29 @@
 // The mountain is framed as the header frames it on a 1400 px wide screen:
 // the still-sized box 1400 px wide, centered, its foot on the image's foot, and
 // the canvas HEADROOM above it. Wider would be softer than the photo.
+//
+// The share image is Mount St. Helens' (MOUNTAIN_ID) until each mountain has
+// its own (plan 08, left out on purpose).
+import JsonIsland from "../components/JsonIsland.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { SITE_TITLE } from "../lib/settings";
+import { MOUNTAIN_ID } from "../lib/groundSettings";
+import { livePageMountain } from "../lib/liveMountains";
+import { siteDescription, siteTitle } from "../lib/mountainWords";
+import { PAGE_MOUNTAIN_ID } from "../lib/pageMountain";
 import { SHARE_IMAGE } from "../lib/shareImageSettings";
+
+const mountain = livePageMountain(MOUNTAIN_ID);
+const title = siteTitle(mountain);
 ---
 
-<BaseLayout title={SITE_TITLE} path={SHARE_IMAGE.PATH} isHiddenFromSearch>
+<BaseLayout
+  title={title}
+  description={siteDescription(mountain)}
+  siteName={title}
+  path={SHARE_IMAGE.PATH}
+  isHiddenFromSearch
+>
+  <JsonIsland id={PAGE_MOUNTAIN_ID} value={mountain} />
   <div
     id="share-card"
     class="relative h-[630px] w-[1200px] overflow-hidden bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_62%,var(--color-glow)_78%,var(--color-peach)_92%)] text-white"

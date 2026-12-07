@@ -5,21 +5,25 @@
 // order (safety first, then the good news); when none applies, the season's
 // quiet default. Every threshold is in READOUT_RULE (settings.ts).
 
+import { baseReadout, baseReadoutInput } from "./baseSnow";
 import type { BivouacStatus } from "./bivouac";
 import { bivouacStatus } from "./bivouac";
 import type { DatedValue, LevelPeriod, MountainLevel, PageData, ParkModelDay } from "./dataShapes";
+import { keyed } from "./dataShapes";
 import { DASH, DATE_STYLE, formatDate, formatNumber, formatSnow, sum } from "./format";
 import type { NextDay } from "./mountain";
-import { levelById, nextDay, PERIOD_TYPE, rainSpread, TRACE_IN } from "./mountain";
-import { parkShortName } from "./pageText";
+import { accessStatus, levelById, nextDay, PERIOD_TYPE, rainSpread, TRACE_IN } from "./mountain";
+import type { PageMountain } from "./pageMountain";
+import { mainPark } from "./pageMountain";
 import type { Mode, ParkReadoutInput, Readout } from "./seasonView";
-import { MODE, parkReadout, snowComingInches, snowComingReadout } from "./seasonView";
-import { LEVEL, MAIN_PARK, MAIN_PARK_LEVEL, READOUT_RULE as RULE } from "./settings";
-import { toVerdict } from "./verdict";
+import { MODE, snowComingInches, snowComingReadout } from "./seasonView";
+import { READOUT_RULE as RULE } from "./settings";
 
 // What the rules look at, worked out from this run's data.
 export interface Conditions {
   park: ParkReadoutInput;
+  // The winter view's first readout: the base's depth, or the nearest station's (ADR-0018).
+  baseReadout: Readout;
   // The estimate's daily series at the sno-park, oldest first.
   series: readonly DatedValue[];
   parkDays: readonly ParkModelDay[];
@@ -191,7 +195,7 @@ export const CLIMBING_RULES: readonly Rule[] = [stormUpHigh, warmUp, summitWindo
 export function pickReadouts(mode: Mode, conditions: Conditions): [Readout, Readout] {
   if (mode === MODE.WINTER) {
     return [
-      parkReadout(conditions.park),
+      conditions.baseReadout,
       firstThatApplies(WINTER_RULES, conditions) ??
         snowComingReadout(conditions.parkDays, conditions.today),
     ];
@@ -211,20 +215,19 @@ export function pickReadouts(mode: Mode, conditions: Conditions): [Readout, Read
 }
 
 // The conditions at the main page's sno-park and on the mountain, from this run's data.
-export function readConditions(page: PageData, today: string): Conditions {
+export function readConditions(page: PageData, mountain: PageMountain, today: string): Conditions {
   const { data, forecast } = page;
-  const estimate = data.parks[MAIN_PARK];
-  const summit = levelById(forecast, LEVEL.SUMMIT);
-  const access = forecast.access.bivouac;
+  const park = mainPark(mountain);
+  const estimate = keyed(data.parks, park.key, "data.json parks");
+  const summit = levelById(forecast, mountain.summitLevel);
+  const access = accessStatus(mountain, forecast);
+  if (park.level === null) throw new Error(`${mountain.id}: no forecast level at ${park.key}`);
   return {
-    park: {
-      shortName: parkShortName(estimate),
-      now: estimate.now,
-      verdict: toVerdict(estimate.verdict),
-    },
+    park: baseReadoutInput(park, estimate),
+    baseReadout: baseReadout(park, data),
     series: estimate.series,
-    parkDays: forecast.parks[MAIN_PARK].days,
-    parkLevel: levelById(forecast, MAIN_PARK_LEVEL),
+    parkDays: keyed(forecast.parks, park.key, "forecast.json parks").days,
+    parkLevel: levelById(forecast, park.level),
     summit: nextDay(summit),
     summitElevFt: summit.elev_ft,
     bivouac: access === undefined ? null : bivouacStatus(access, today),

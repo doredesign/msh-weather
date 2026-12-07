@@ -1,8 +1,12 @@
+export const ESTIMATED_PAST_LEAD = "Estimated depth";
+export const MEASURED_PAST_LEAD = "Measured depth";
+
 // The sentences and rows around the charts, worked out from this run's data.
 // Fetched and AI-written text passes through as text; the page escapes it.
 
-import type { ForecastData, ParkData, SiteData, WrittenNote } from "./dataShapes";
-import { lastOf } from "./dataShapes";
+import { stationDepthNow } from "./baseSnow";
+import type { ForecastData, ParkData, SiteData, StationData, WrittenNote } from "./dataShapes";
+import { keyed, lastOf, parkNotes } from "./dataShapes";
 import {
   DATE_STYLE,
   formatDate,
@@ -13,20 +17,18 @@ import {
   MOMENT_STYLE,
   shortParkName,
 } from "./format";
-import type { ParkKey, SourceLink, StationKey } from "./settings";
+import type { PageLinkConfig } from "./mountainConfigShape";
+import type { PageMountain } from "./pageMountain";
 import {
   DATA_DIRECTORY,
   NEAR_GROUND_WIND_BELOW_FT,
   NRCS_REPORT_QUERY,
   NRCS_REPORT_URL,
   NWAC_HOST,
-  OTHER_SOURCES,
   RUN_MODELS,
   SKIABLE_DEPTH_IN,
   SNO_PARK_SUFFIX,
   STALE_AFTER_HOURS,
-  STATION_ORDER,
-  STATION_USE,
   VERDICT_THRESHOLD_IN,
 } from "./settings";
 
@@ -74,7 +76,7 @@ export function stationReportUrl(triplet: string): string {
 }
 
 export interface StationRow {
-  key: StationKey;
+  key: string;
   name: string;
   url: string;
   elevation: string;
@@ -83,20 +85,17 @@ export interface StationRow {
   use: string;
 }
 
-function weekChange(
-  series: SiteData["stations"][StationKey]["series"],
-  depth: number | null,
-): string {
+function weekChange(series: StationData["series"], depth: number | null): string {
   const weekAgo = series.length > 7 ? series[series.length - 8]?.[1] : undefined;
   if (depth === null || weekAgo === undefined) return "–";
   const change = depth - weekAgo;
   return `${change > 0 ? "+" : ""}${String(Math.round(change))} in`;
 }
 
-export function stationRows(data: SiteData): StationRow[] {
-  return STATION_ORDER.map((key) => {
-    const station = data.stations[key];
-    const depth = station.latest?.depth ?? station.series.at(-1)?.[1] ?? null;
+export function stationRows(data: SiteData, mountain: PageMountain): StationRow[] {
+  return mountain.stations.map(({ key, use }) => {
+    const station = keyed(data.stations, key, "data.json stations");
+    const depth = stationDepthNow(station);
     return {
       key,
       name: station.name,
@@ -104,7 +103,7 @@ export function stationRows(data: SiteData): StationRow[] {
       elevation: `${formatNumber(station.elev)} ft`,
       depth,
       change: weekChange(station.series, depth),
-      use: STATION_USE[key],
+      use,
     };
   });
 }
@@ -143,19 +142,21 @@ function noteCard(note: WrittenNote, heading: string, style: Intl.DateTimeFormat
 }
 
 // The written reports for one sno-park, each titled with its name.
-export function reportCards(data: SiteData, park: ParkKey): NoteCard[] {
-  return (data.notes[park] ?? []).map((note) =>
-    noteCard(note, data.parks[park].name, DATE_STYLE.FULL),
-  );
+export function reportCards(data: SiteData, park: string): NoteCard[] {
+  const name = keyed(data.parks, park, "data.json parks").name;
+  return parkNotes(data, park).map((note) => noteCard(note, name, DATE_STYLE.FULL));
 }
 
 // The links worth checking on a sno-park's page: its own and the general ones.
-export function sourcesFor(park: ParkKey): SourceLink[] {
-  return OTHER_SOURCES.filter((source) => source.park === null || source.park === park);
+export function sourcesFor(links: readonly PageLinkConfig[], park: string): PageLinkConfig[] {
+  return links.filter((source) => source.park === null || source.park === park);
 }
 
+// Empty until a refresh has read the written sources.
 export function reportsChecked(data: SiteData): string {
-  return `Reports checked ${formatMoment(data.notes.checked_utc, MOMENT_STYLE.REFRESHED)}.`;
+  const checked = data.notes.checked_utc;
+  if (checked === undefined) return "";
+  return `Reports checked ${formatMoment(checked, MOMENT_STYLE.REFRESHED)}.`;
 }
 
 export function discussionIssued(forecast: ForecastData): string {
@@ -184,14 +185,17 @@ export function parkOneLine(park: ParkData): string {
   return `Snow at ${name}: about ${formatInches(park.now)} in.`;
 }
 
-export function pastPeek(enough: number, count: number, date: string, park: ParkData): string {
-  return `Around ${date}, ${String(enough)} of ${String(count)} past seasons had ${String(VERDICT_THRESHOLD_IN.THIN)} in or more at ${parkShortName(park)}`;
+// `place` is the sno-park's short name, or the station standing in for it.
+export function pastPeek(enough: number, count: number, date: string, place: string): string {
+  return `Around ${date}, ${String(enough)} of ${String(count)} past seasons had ${String(VERDICT_THRESHOLD_IN.THIN)} in or more at ${place}`;
 }
 
+// `lead` is "Estimated depth", or "Measured depth at <station>" for a station.
 export function pastIntro(
   date: string,
   summary: { count: number; skiable: number; good: number },
+  lead = ESTIMATED_PAST_LEAD,
 ): string {
   const { count, skiable, good } = summary;
-  return `Estimated depth around ${date} in each of ${String(count)} past seasons. At least ${String(SKIABLE_DEPTH_IN)} in: ${String(skiable)} of ${String(count)}. At least ${String(VERDICT_THRESHOLD_IN.GOOD)} in: ${String(good)} of ${String(count)}. The dashed line is ${String(SKIABLE_DEPTH_IN)} in.`;
+  return `${lead} around ${date} in each of ${String(count)} past seasons. At least ${String(SKIABLE_DEPTH_IN)} in: ${String(skiable)} of ${String(count)}. At least ${String(VERDICT_THRESHOLD_IN.GOOD)} in: ${String(good)} of ${String(count)}. The dashed line is ${String(SKIABLE_DEPTH_IN)} in.`;
 }

@@ -4,9 +4,10 @@ Holds a bug seen on 2026-12-03: commits that included forecast.py and update.py
 failed with hundreds of lint errors. Ruff checks a file named on the command
 line even when the config excludes it (fixed by force-exclude), and it ignores
 that exclusion unless it runs from this folder, which the hook's commands in
-package.json must do (`uv run --directory pipeline`). Those two files are moved
-unchanged from the artifact (ADR-0009), so the hook must pass them and must
-never rewrite them. The test reads the hook's commands from package.json and
+package.json must do (`uv run --directory pipeline`). Those two files were then
+excluded as moved from the artifact (ADR-0009); plan 08 brought them under the
+strict checks, and the hook must still pass every staged file. The test reads
+the hook's commands from package.json and
 runs them on copies, so a failure can't touch the real files.
 """
 
@@ -28,6 +29,8 @@ PYTHON_FILES = "pipeline/**/*.py"
 RUNS_HERE = "uv run --directory pipeline --locked ruff "
 CONFIG = "pyproject.toml"
 MOVED_UNCHANGED = ("src/pipeline/forecast.py", "src/pipeline/update.py")
+# The package marker, so Ruff sees the copies inside a package, as in the repo.
+PACKAGE_INIT = "src/pipeline/__init__.py"
 # Ruff from this environment, the one `uv run` gives the hook.
 RUFF = Path(sys.executable).parent / "ruff"
 
@@ -40,7 +43,7 @@ def hook_commands() -> list[str]:
 
 
 def copy_into(folder: Path) -> None:
-    for name in (CONFIG, *MOVED_UNCHANGED):
+    for name in (CONFIG, PACKAGE_INIT, *MOVED_UNCHANGED):
         target = folder / name
         target.parent.mkdir(parents=True, exist_ok=True)
         _ = shutil.copyfile(PIPELINE / name, target)

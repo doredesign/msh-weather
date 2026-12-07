@@ -1,8 +1,8 @@
 ---
 // A mountain's page at /peak/<id>/ (ADR-0017), one for each live mountain
-// (liveMountains.ts). Today that is Mount St. Helens alone, and the sections
-// are still its own, Marble Mountain's in winter; they read the config when a
-// second mountain goes live (plan 08, stage D). Its numbers arrive at load:
+// (liveMountains.ts). Its sections read the mountain's config at build time
+// (plan 08, stage D), and what the browser script needs is in one JSON island
+// (JsonIsland.astro). Its numbers arrive at load:
 // the page script fetches this run's JSON from data/ and fills every section
 // (plan 01, pass 1). Each sno-park after the first has a page of its own
 // ([park].astro, plan 04).
@@ -19,10 +19,12 @@ import SevenDaySection from "../../../components/SevenDaySection.astro";
 import SiteFooter from "../../../components/SiteFooter.astro";
 import SiteHeader from "../../../components/SiteHeader.astro";
 import SnowDepthSection from "../../../components/SnowDepthSection.astro";
+import JsonIsland from "../../../components/JsonIsland.astro";
 import BaseLayout from "../../../layouts/BaseLayout.astro";
-import { LIVE_MOUNTAINS } from "../../../lib/liveMountains";
+import { LIVE_MOUNTAINS, liveMountain, livePageMountain } from "../../../lib/liveMountains";
+import { siteDescription, siteTitle } from "../../../lib/mountainWords";
+import { mainPark, PAGE_MOUNTAIN_ID } from "../../../lib/pageMountain";
 import { mountainPath } from "../../../lib/peakPaths";
-import { LONE_BUTTE_PATH, MAIN_PARK } from "../../../lib/settings";
 
 export const getStaticPaths = (() =>
   LIVE_MOUNTAINS.map((mountain) => ({
@@ -30,30 +32,44 @@ export const getStaticPaths = (() =>
   }))) satisfies GetStaticPaths;
 
 const { mountain } = Astro.params;
+const config = liveMountain(mountain);
+const page = livePageMountain(mountain);
+const otherParks = page.parks.flatMap((park) =>
+  park.path === null ? [] : [{ name: park.name, path: park.path }],
+);
+const title = siteTitle(page);
 ---
 
-<BaseLayout path={mountainPath(mountain)}>
-  <SiteHeader />
+<BaseLayout
+  title={title}
+  description={siteDescription(page)}
+  siteName={title}
+  path={mountainPath(mountain)}
+>
+  <JsonIsland id={PAGE_MOUNTAIN_ID} value={page} />
+  <SiteHeader mountain={page} routeLayers={config.page.routeLayers} />
   <div class="mx-auto max-w-[78rem] px-5 sm:px-8">
     <div class="lg:grid lg:grid-cols-[13rem_1fr] lg:gap-14">
       <SectionMenu mountainId={mountain} />
       <div class="min-w-0">
         <main id="flow">
-          <MountainSection />
+          <MountainSection mountain={page} />
           <SevenDaySection />
           <SnowDepthSection>
-            <a
-              slot="aside"
-              class="text-sm text-cyan-dim underline decoration-line underline-offset-3 hover:decoration-cyan-dim"
-              href={`${import.meta.env.BASE_URL}${LONE_BUTTE_PATH}`}
-            >
-              Lone Butte Sno-Park
-            </a>
+            {otherParks.map((park) => (
+              <a
+                slot="aside"
+                class="text-sm text-cyan-dim underline decoration-line underline-offset-3 hover:decoration-cyan-dim"
+                href={`${import.meta.env.BASE_URL}${park.path}`}
+              >
+                {park.name}
+              </a>
+            ))}
           </SnowDepthSection>
-          <ForecastersSection />
-          <ReportsSection />
+          <ForecastersSection mountain={page} nwsOffice={config.nwsOffice} />
+          <ReportsSection intro={config.page.reportsIntro} />
           <ParksSection />
-          <MoreSection park={MAIN_PARK} />
+          <MoreSection mountain={page} park={mainPark(page)} words={config.page} />
         </main>
       </div>
     </div>

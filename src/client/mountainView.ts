@@ -7,6 +7,7 @@ import { bivouacStatus } from "../lib/bivouac";
 import type { MountainLevel } from "../lib/dataShapes";
 import { formatNumber } from "../lib/format";
 import {
+  accessStatus,
   chartHeading,
   freezingText,
   levelById,
@@ -22,21 +23,27 @@ import {
   windText,
 } from "../lib/mountain";
 import { MODEL_RUNS_TAIL, modelRunsLead } from "../lib/pageText";
-import type { BaseLevelId, Pick } from "../lib/settings";
-import { LEVEL, MOUNTAIN_FORECAST_URL, PICK, TREELINE_BAND } from "../lib/settings";
+import type { Pick } from "../lib/settings";
+import { MOUNTAIN_FORECAST_URL, PICK, TREELINE_BAND } from "../lib/settings";
 import { byId, externalLink, LINK_CLASS, make, replaceChildren } from "./dom";
 import type { PageActions, PageState } from "./state";
 
-export function baseLevel(state: PageState): BaseLevelId {
-  return state.baseChoice ?? seasonBase(state.page.forecast.access.bivouac, state.today);
+const seasonsBase = (state: PageState): string =>
+  seasonBase(state.mountain, accessStatus(state.mountain, state.page.forecast), state.today);
+
+export function baseLevel(state: PageState): string {
+  return state.baseChoice ?? seasonsBase(state);
 }
 
 export function currentLevel(state: PageState): MountainLevel {
-  return levelById(state.page.forecast, pickedLevelId(state.pick, baseLevel(state)));
+  return levelById(
+    state.page.forecast,
+    pickedLevelId(state.mountain, state.pick, baseLevel(state)),
+  );
 }
 
 export function currentBivouac(state: PageState): BivouacStatus | null {
-  const access = state.page.forecast.access.bivouac;
+  const access = accessStatus(state.mountain, state.page.forecast);
   return access === undefined ? null : bivouacStatus(access, state.today);
 }
 
@@ -76,8 +83,8 @@ function pickerLevels(state: PageState): [Pick, MountainLevel][] {
   const forecast = state.page.forecast;
   return [
     [PICK.BASE, levelById(forecast, baseLevel(state))],
-    [PICK.MID, levelById(forecast, LEVEL.MID)],
-    [PICK.SUMMIT, levelById(forecast, LEVEL.SUMMIT)],
+    [PICK.MID, levelById(forecast, state.mountain.midLevel)],
+    [PICK.SUMMIT, levelById(forecast, state.mountain.summitLevel)],
   ];
 }
 
@@ -95,7 +102,7 @@ function pickerButton(
   const button = make("button", PICKER_BUTTON, [
     make("span", "min-w-0", [
       make("span", "block leading-tight", [
-        make("b", "font-display text-lg font-bold", [levelTitle(level)]),
+        make("b", "font-display text-lg font-bold", [levelTitle(state.mountain, level)]),
         " ",
         make("span", "text-sm whitespace-nowrap text-mute", [`${formatNumber(level.elev_ft)} ft`]),
       ]),
@@ -127,7 +134,7 @@ export function renderPicker(state: PageState, actions: PageActions): void {
   );
 }
 
-function baseReason(state: PageState, base: BaseLevelId): (Node | string)[] {
+function baseReason(state: PageState, base: string): (Node | string)[] {
   const status = currentBivouac(state);
   if (status === null)
     return ["Couldn't read the Forest Service status, so the base follows the usual season"];
@@ -136,15 +143,25 @@ function baseReason(state: PageState, base: BaseLevelId): (Node | string)[] {
     status.since === null
       ? []
       : [" (", externalLink(status.url, "Forest Service", LINK_CLASS), `, ${status.since})`];
-  return base === LEVEL.MARBLE
-    ? [`Climbers Bivouac is ${word}`, ...source, ", so the base is Marble Mountain Sno-Park"]
-    : [`The base is Climbers Bivouac, which is ${word}`, ...source];
+  const { seasonal } = state.mountain;
+  if (seasonal === null) return [];
+  const winter = levelById(state.page.forecast, seasonal.winter).place;
+  const summer = levelById(state.page.forecast, seasonal.summer).place;
+  return base === seasonal.winter
+    ? [`${summer} is ${word}`, ...source, `, so the base is ${winter}`]
+    : [`The base is ${summer}, which is ${word}`, ...source];
 }
 
+// Only a mountain with a winter and a climbing season's base says which it
+// uses and offers the other.
 export function renderBaseLine(state: PageState, actions: PageActions): void {
   const base = baseLevel(state);
-  const other = otherBase(base);
-  const isPicked = base !== seasonBase(state.page.forecast.access.bivouac, state.today);
+  const other = otherBase(state.mountain, base);
+  if (other === null) {
+    replaceChildren(byId("basesw"), []);
+    return;
+  }
+  const isPicked = base !== seasonsBase(state);
   const button = make("button", "text-cyan-dim underline underline-offset-3 hover:decoration-2", [
     `Use ${levelById(state.page.forecast, other).place} instead`,
   ]);
@@ -160,7 +177,7 @@ export function renderBaseLine(state: PageState, actions: PageActions): void {
 }
 
 export function renderFreezing(state: PageState): void {
-  const freezing = freezingText(levelById(state.page.forecast, LEVEL.SUMMIT));
+  const freezing = freezingText(levelById(state.page.forecast, state.mountain.summitLevel));
   replaceChildren(
     byId("mtn-frz"),
     freezing === null
@@ -180,8 +197,8 @@ const PRECIP_KEY: [string, string, string][] = [
   [PERIOD_TYPE.RAIN, "bg-precip-rain", "Rain"],
 ];
 
-export function renderChartHead(level: MountainLevel): void {
-  const heading = chartHeading(level);
+export function renderChartHead(state: PageState, level: MountainLevel): void {
+  const heading = chartHeading(state.mountain, level);
   byId("chart-title").textContent = heading.title;
   byId("chart-detail").textContent = heading.detail;
   const types = new Set(level.periods.map((period) => period.type));

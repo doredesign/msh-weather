@@ -18,7 +18,6 @@ import json
 import os
 import subprocess
 import sys
-import types
 from collections.abc import Callable
 from pathlib import Path
 from typing import cast
@@ -26,9 +25,21 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import pytest
 
-from pipeline import forecast, update
+from pipeline import (
+    forecast,
+    forecast_ecmwf,
+    forecast_fetch,
+    forecast_gfs,
+    forecast_hrrr,
+    forecast_nws,
+    grib_read,
+    update,
+    update_fetch,
+)
+from pipeline.forecast_settings import AIFS_PATH, ECMWF_LAST_STEP_H, IFS_PATH
 from pipeline.mountain import Mountain
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.shared_models import ModelDownload, ModelRows, model_points
 
 GOLDEN = Path(__file__).parent / "fixtures" / "golden"
 NOTES = Path(__file__).parent / "fixtures" / "state"
@@ -104,33 +115,35 @@ def st_helens() -> Mountain:
 
 def run_forecast_finish(out: Path, mountain: Mountain) -> None:
     recorded = cast("Json", revive(read_gz("forecast-raw.json.gz")))
-    paths = types.SimpleNamespace(
+    paths = forecast.ForecastPaths(
         out=str(out / "forecast.json"),
         log=str(out / "forecast_log.json"),
         notes=str(NOTES / "forecasters.json"),
     )
-    forecast.finish(
-        paths,
-        mountain,
-        recorded["runs"],
-        recorded["raw"],
-        recorded["nws_meta"],
-        recorded["errors"],
-        frozen(FORECAST_NOW),
+    got = ModelDownload(
+        runs=cast("dict[str, dt.datetime]", recorded["runs"]),
+        raw=cast("dict[str, ModelRows]", recorded["raw"]),
+        nws_meta=cast("dict[str, object]", recorded["nws_meta"]),
+        errors=cast("dict[str, str]", recorded["errors"]),
     )
+    forecast.finish(paths, mountain, got, frozen(FORECAST_NOW))
 
 
 def replay_finish(folder: str) -> None:
     """The finish step on the recorded run, from a fresh process (the hash seed test)."""
     with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(forecast, "get", fake_network("forecast-responses.json.gz", as_text=False))
+        patch.setattr(
+            forecast_fetch, "get", fake_network("forecast-responses.json.gz", as_text=False)
+        )
         run_forecast_finish(Path(folder), read_mountain(config_path("mt-st-helens")))
 
 
 def test_forecast_json_and_the_log_are_unchanged(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, st_helens: Mountain
 ) -> None:
-    monkeypatch.setattr(forecast, "get", fake_network("forecast-responses.json.gz", as_text=False))
+    monkeypatch.setattr(
+        forecast_fetch, "get", fake_network("forecast-responses.json.gz", as_text=False)
+    )
     run_forecast_finish(tmp_path, st_helens)
     assert (tmp_path / "forecast.json").read_bytes() == golden_bytes("forecast.json")
     assert (tmp_path / "forecast_log.json").read_bytes() == golden_bytes("forecast_log.json")
@@ -159,32 +172,34 @@ def test_the_forecast_is_the_same_whatever_the_hash_seed(tmp_path: Path) -> None
 def test_the_fetchers_read_the_same_numbers(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, st_helens: Mountain
 ) -> None:
-    monkeypatch.setattr(forecast, "get", fake_network("forecast-responses.json.gz", as_text=False))
-    monkeypatch.setattr(forecast, "GFS_HOURS", GFS_HOURS)
-    monkeypatch.setattr(forecast, "HRRR_HOURS", HRRR_HOURS)
-    monkeypatch.setattr(forecast, "GRIB_DIR", str(tmp_path))
+    monkeypatch.setattr(
+        forecast_fetch, "get", fake_network("forecast-responses.json.gz", as_text=False)
+    )
+    monkeypatch.setattr(forecast_gfs, "GFS_HOURS", GFS_HOURS)
+    monkeypatch.setattr(forecast_hrrr, "HRRR_HOURS", HRRR_HOURS)
+    monkeypatch.setattr(grib_read, "GRIB_DIR", str(tmp_path))
     mountain = st_helens
-    points = forecast.model_points(mountain)
+    points = model_points(mountain)
     recorded = cast("Json", revive(read_gz("forecast-raw.json.gz")))
     runs = cast("dict[str, dt.datetime]", recorded["runs"])
-    nws_raw, nws_meta = forecast.fetch_nws(points)
+    nws_raw, nws_meta = forecast_nws.fetch_nws(points)
     fetched: Json = {
         "latest": {
-            "gfs": forecast.latest_gfs(FORECAST_NOW),
-            "ifs": forecast.latest_ecmwf("ifs/0p25/oper", 144, FORECAST_NOW),
-            "aifs": forecast.latest_ecmwf("aifs-single/0p25/oper", 144, FORECAST_NOW),
-            "hrrr": forecast.latest_hrrr(FORECAST_NOW),
+            "gfs": forecast_gfs.latest_gfs(FORECAST_NOW),
+            "ifs": forecast_ecmwf.latest_ecmwf(IFS_PATH, ECMWF_LAST_STEP_H, FORECAST_NOW),
+            "aifs": forecast_ecmwf.latest_ecmwf(AIFS_PATH, ECMWF_LAST_STEP_H, FORECAST_NOW),
+            "hrrr": forecast_hrrr.latest_hrrr(FORECAST_NOW),
         },
-        "gfs": forecast.fetch_gfs(runs["gfs"], points, mountain.nomads.gfs_box),
-        "hrrr": forecast.fetch_hrrr(runs["hrrr"], points, mountain.nomads.hrrr_box),
+        "gfs": forecast_gfs.fetch_gfs(runs["gfs"], points, mountain.nomads.gfs_box),
+        "hrrr": forecast_hrrr.fetch_hrrr(runs["hrrr"], points, mountain.nomads.hrrr_box),
         "nws": {"raw": nws_raw, "meta": nws_meta},
-        "ifs": forecast.fetch_ecmwf("ifs/0p25/oper", runs["ifs"], ECMWF_STEPS, points),
+        "ifs": forecast_ecmwf.fetch_ecmwf(IFS_PATH, runs["ifs"], ECMWF_STEPS, points),
     }
     assert fetched == revive(read_gz("forecast-fetched.json.gz"))
 
 
 def test_data_json_is_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(update, "get", fake_network("update-responses.json.gz", as_text=True))
+    monkeypatch.setattr(update_fetch, "get", fake_network("update-responses.json.gz", as_text=True))
     out = tmp_path / "data.json"
     forecast_json = tmp_path / "forecast.json"
     _ = forecast_json.write_bytes(golden_bytes("forecast.json"))

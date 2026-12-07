@@ -1,11 +1,12 @@
 // What a link to a page shows when it is pasted into a text, Slack, Facebook
 // or X (plan 07): the Open Graph tags and X's card tag, all pointing at the
-// one share image the refresh publishes beside the data. BaseLayout.astro
+// one share image the refresh publishes beside the data: Mount St. Helens'
+// (MOUNTAIN_ID) on every page until each mountain has its own (plan 08, left out). BaseLayout.astro
 // writes them into every page's <head>.
 
 import { MOUNTAIN_ID } from "./groundSettings";
 import { dataUrl } from "./pageText";
-import { SITE_TITLE, SITE_URL } from "./settings";
+import { SITE_URL } from "./settings";
 import { SHARE_IMAGE } from "./shareImageSettings";
 
 export const LINK_PREVIEW_KEY = {
@@ -41,6 +42,8 @@ export interface LinkPreviewPage {
   description: string;
   // The page's path under the site, as its canonical address uses it.
   path: string;
+  // The name of the site the page is on: its mountain's title (mountainWords.ts).
+  siteName: string;
 }
 
 export function linkPreviewTags(page: LinkPreviewPage): LinkPreviewTag[] {
@@ -54,7 +57,7 @@ export function linkPreviewTags(page: LinkPreviewPage): LinkPreviewTag[] {
     openGraph(LINK_PREVIEW_KEY.DESCRIPTION, page.description),
     openGraph(LINK_PREVIEW_KEY.URL, `${SITE_URL}/${page.path}`),
     openGraph(LINK_PREVIEW_KEY.TYPE, OG_TYPE_WEBSITE),
-    openGraph(LINK_PREVIEW_KEY.SITE_NAME, SITE_TITLE),
+    openGraph(LINK_PREVIEW_KEY.SITE_NAME, page.siteName),
     openGraph(LINK_PREVIEW_KEY.IMAGE, dataUrl(SITE_URL, MOUNTAIN_ID, SHARE_IMAGE.FILE)),
     openGraph(LINK_PREVIEW_KEY.IMAGE_WIDTH, String(SHARE_IMAGE.WIDTH)),
     openGraph(LINK_PREVIEW_KEY.IMAGE_HEIGHT, String(SHARE_IMAGE.HEIGHT)),

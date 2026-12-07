@@ -5,7 +5,6 @@
 // the sky bar (routes, zoom, back to the start) appears. Routes are off when
 // the page opens (Peter, 2026-12-04).
 
-import { MOUNTAIN_ID } from "../lib/groundSettings";
 import { dataUrl } from "../lib/pageText";
 import type { SatelliteMap, SatelliteSummary } from "../lib/satelliteView";
 import type { RouteLayer } from "../lib/settings";
@@ -83,7 +82,11 @@ function wireSkyBar(mountain: Mountain3d): void {
   byId("mountain-controls").hidden = false;
 }
 
-async function start(baseUrl: string, summary: SatelliteSummary): Promise<void> {
+async function start(
+  baseUrl: string,
+  mountainId: string,
+  summary: SatelliteSummary,
+): Promise<void> {
   const photo = photoFor(summary);
   if (photo === undefined || !hasWebGl2()) return;
   const host = byId("mountain-3d");
@@ -92,7 +95,8 @@ async function start(baseUrl: string, summary: SatelliteSummary): Promise<void> 
     host,
     slot: byId("satellite-slot"),
     baseUrl,
-    photoUrl: dataUrl(baseUrl, MOUNTAIN_ID, photo.image),
+    mountainId,
+    photoUrl: dataUrl(baseUrl, mountainId, photo.image),
     stillAspect: summary.width / summary.height,
     colors: swatchColors(),
     hasRoutes: true,
@@ -105,9 +109,13 @@ async function start(baseUrl: string, summary: SatelliteSummary): Promise<void> 
   wireSkyBar(mountain);
 }
 
-export function startMountain3d(baseUrl: string, summary: SatelliteSummary | null): void {
+export function startMountain3d(
+  baseUrl: string,
+  mountainId: string,
+  summary: SatelliteSummary | null,
+): void {
   if (summary === null) return;
-  start(baseUrl, summary).catch((error: unknown) => {
+  start(baseUrl, mountainId, summary).catch((error: unknown) => {
     byId("mountain-3d").replaceChildren();
     reportError(error);
   });

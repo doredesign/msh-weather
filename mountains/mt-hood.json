@@ -111,56 +111,6 @@
       "elev_ft": 3660,
       "nws_grid": "PQR/139,94",
       "nohrsc_id": "BLAO3"
-    },
-    {
-      "key": "clear-lake",
-      "name": "Clear Lake",
-      "triplet": "401:OR:SNTL",
-      "lat": 45.18832,
-      "lon": -121.6916,
-      "elev_ft": 3810,
-      "nws_grid": "PDT/33,95",
-      "nohrsc_id": "CLKO3"
-    },
-    {
-      "key": "south-fork-bull-run",
-      "name": "South Fork Bull Run",
-      "triplet": "925:OR:SNTL",
-      "lat": 45.44575,
-      "lon": -122.03125,
-      "elev_ft": 2690,
-      "nws_grid": "PQR/133,96",
-      "nohrsc_id": "SFBO3"
-    },
-    {
-      "key": "greenpoint",
-      "name": "Greenpoint",
-      "triplet": "504:OR:SNTL",
-      "lat": 45.62237,
-      "lon": -121.70415,
-      "elev_ft": 3320,
-      "nws_grid": "PQR/145,102",
-      "nohrsc_id": "GRPO3"
-    },
-    {
-      "key": "north-fork",
-      "name": "North Fork",
-      "triplet": "666:OR:SNTL",
-      "lat": 45.5505,
-      "lon": -122.00283,
-      "elev_ft": 3070,
-      "nws_grid": "PQR/135,101",
-      "nohrsc_id": "NFRO3"
-    },
-    {
-      "key": "clackamas-lake",
-      "name": "Clackamas Lake",
-      "triplet": "398:OR:SNTL",
-      "lat": 45.09658,
-      "lon": -121.75443,
-      "elev_ft": 3400,
-      "nws_grid": "PQR/139,78",
-      "nohrsc_id": "CLLO3"
     }
   ],
   "parks": [
@@ -175,9 +125,65 @@
       }
     }
   ],
-  "notes": {
-    "draft": "The written sources to summarize: a Claude session finds them and drafts each one's docs/Data-sources.md row and brief; Peter approves each before any code fetches it"
-  },
+  "notes": [
+    {
+      "key": "cliff_mass",
+      "source": "Cliff Mass Weather Blog",
+      "who": "Cliff Mass, UW atmospheric sciences",
+      "fetch_url": "https://cliffmass.blogspot.com/feeds/posts/default?alt=json&max-results=1",
+      "link_prefix": "https://cliffmass.blogspot.com/",
+      "note_for": "forecasters",
+      "kind": "blog_feed",
+      "brief": "The text is the latest post on Cliff Mass's weather blog. In one sentence say what it is about. Begin with exactly \"Local:\" if it is about Mount Hood or the north Oregon Cascades, otherwise with exactly \"Broader context, not a Mt Hood forecast:\". `date` is the post date.",
+      "max_chars": 320,
+      "window": null
+    },
+    {
+      "key": "hood_climbing_rangers",
+      "source": "Mt. Hood Climbing Rangers",
+      "who": null,
+      "fetch_url": "https://www.fs.usda.gov/r06/mthood/conditions/mt-hood-climbing-conditions-report",
+      "link_prefix": "https://www.fs.usda.gov/r06/mthood/conditions/mt-hood-climbing-conditions-report",
+      "note_for": "timberline",
+      "kind": "page",
+      "brief": "The page is the Mt. Hood Climbing Rangers' climbing conditions report, from the Forest Service. In two to four sentences cover what matters to someone climbing or skiing the south side from Timberline: snow and route conditions on the south side and in the crater, the main hazards the rangers name this week (avalanches, icefall and rockfall, crevasses, long sliding falls), and the weather they expect. If it says regular reports have ended for the season, say so and give what it says about current conditions. Do not repeat any avalanche danger rating. `date` is the date the report was issued.",
+      "max_chars": 700,
+      "window": {
+        "start": "Issued",
+        "ends": ["Remember: You are responsible", "REQUIRED MT. HOOD CLIMBING PERMIT"]
+      }
+    },
+    {
+      "key": "timberline_conditions",
+      "source": "Timberline Lodge",
+      "who": null,
+      "fetch_url": "https://www.timberlinelodge.com/conditions",
+      "link_prefix": "https://timberlinelodge.com/conditions",
+      "note_for": "timberline",
+      "kind": "page",
+      "brief": "The page is Timberline Lodge's current conditions report. In one or two sentences give, as Timberline's own report, its new snow and base depth figures, whether the ski area is open and how much, the road conditions it states, and any closures or rules for uphill travel. Leave out prices, tickets, shops, food and events. Do not copy its wording. `date` is the date after \"Updated\", in this year unless that would be after today, then last year.",
+      "max_chars": 400,
+      "window": {
+        "start": "Current Conditions On the Mountain",
+        "ends": ["Getting Here", "Weather Forecasts and Telemetry"]
+      }
+    },
+    {
+      "key": "hood_snow_report",
+      "source": "Mt. Hood National Forest snow report",
+      "who": null,
+      "fetch_url": "https://www.fs.usda.gov/r06/mthood/conditions/snow-report",
+      "link_prefix": "https://www.fs.usda.gov/r06/mthood/conditions/snow-report",
+      "note_for": "timberline",
+      "kind": "page",
+      "brief": "The page is the Mt. Hood National Forest snow report, the Forest Service's update on sno-park and forest road conditions around Mount Hood. In one or two sentences give the latest update's facts on snow at the sno-parks and on roads and any closures. If it says it is the final update of a season, say so. Do not copy its wording. `date` is the date of the conditions update.",
+      "max_chars": 400,
+      "window": {
+        "start": "CONDITIONS UPDATE",
+        "ends": ["Current Snow Conditions", "Do you have your Sno-Park Permit"]
+      }
+    }
+  ],
   "ground": {
     "center": {
       "lat": 45.370848,
@@ -193,5 +199,83 @@
       "eye_m": 1100,
       "half_width_deg": 16
     }
+  },
+  "page": {
+    "station_order": ["mt-hood-test-site", "mud-ridge", "fifteenmile", "red-hill", "blazed-alder"],
+    "reports_intro": "Climbing, snow and road conditions, read each time the data refreshes.",
+    "written_sources": "the Mt. Hood Climbing Rangers, Timberline Lodge, the Mt. Hood National Forest snow report, the Cliff Mass Weather Blog",
+    "coarse_model_ft": null,
+    "calibration_credit": null,
+    "about_estimate": {},
+    "route_layers": [
+      {
+        "layer": "climbing",
+        "name": "Climbing route",
+        "note": "Mountaineer Trail, Timberline Lodge to Silcox Hut"
+      },
+      {
+        "layer": "loowit",
+        "name": "Timberline Trail",
+        "note": "Round the mountain"
+      }
+    ],
+    "links_peek": "Forest Service, Timberline, NWS, NWAC and more",
+    "links": [
+      {
+        "title": "Mt. Hood Climbing Rangers: climbing conditions",
+        "url": "https://www.fs.usda.gov/r06/mthood/conditions/mt-hood-climbing-conditions-report",
+        "park": null
+      },
+      {
+        "title": "NWAC avalanche forecast, Mt Hood",
+        "url": "https://nwac.us/forecasts/avalanche/mt-hood",
+        "park": null
+      },
+      {
+        "title": "NWAC mountain weather forecast",
+        "url": "https://nwac.us/mountain-weather-forecast/",
+        "park": null
+      },
+      {
+        "title": "NWS point forecast: Timberline",
+        "url": "https://forecast.weather.gov/MapClick.php?lat=45.3309&lon=-121.7113",
+        "park": "timberline"
+      },
+      {
+        "title": "NWS Portland forecast discussion",
+        "url": "https://forecast.weather.gov/product.php?site=PQR&issuedby=PQR&product=AFD",
+        "park": null
+      },
+      {
+        "title": "Timberline Lodge: conditions",
+        "url": "https://www.timberlinelodge.com/conditions",
+        "park": "timberline"
+      },
+      {
+        "title": "Forest Service: Mt. Hood snow report",
+        "url": "https://www.fs.usda.gov/r06/mthood/conditions/snow-report",
+        "park": "timberline"
+      },
+      {
+        "title": "Forest Service: Climbing Mt. Hood",
+        "url": "https://www.fs.usda.gov/r06/mthood/permits/climbing-mt-hood",
+        "park": null
+      },
+      {
+        "title": "NOAA interactive snow map",
+        "url": "https://www.nohrsc.noaa.gov/interactive/html/map.html",
+        "park": null
+      },
+      {
+        "title": "Mountain-Forecast",
+        "url": "https://www.mountain-forecast.com/",
+        "park": null
+      },
+      {
+        "title": "Cliff Mass Weather Blog",
+        "url": "https://cliffmass.blogspot.com/",
+        "park": null
+      }
+    ]
   }
 }

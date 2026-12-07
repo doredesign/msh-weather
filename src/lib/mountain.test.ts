@@ -16,29 +16,41 @@ import {
   rainSpread,
   seasonBase,
 } from "./mountain";
-import { LEVEL, PICK } from "./settings";
+import { PICK } from "./settings";
 import { pacificMoment } from "./sunAndClock";
 import { bivouacAccess, levelPeriod, modelPeriod, mountainLevel, spread } from "./testing/fixtures";
+import { HOOD, MSH_LEVEL as LEVEL, ST_HELENS } from "./testing/mountains";
 
 describe("seasonBase", () => {
   it("follows the Forest Service when it says open or closed", () => {
-    expect(seasonBase(bivouacAccess({ open: true }), "2026-12-20")).toBe(LEVEL.BIVOUAC);
-    expect(seasonBase(bivouacAccess({ open: false }), "2026-07-01")).toBe(LEVEL.MARBLE);
+    expect(seasonBase(ST_HELENS, bivouacAccess({ open: true }), "2026-12-20")).toBe(LEVEL.BIVOUAC);
+    expect(seasonBase(ST_HELENS, bivouacAccess({ open: false }), "2026-07-01")).toBe(LEVEL.MARBLE);
   });
 
   it("falls back to the usual season, December 15 to May 15 at Marble Mountain", () => {
     const unread = bivouacAccess({ open: null });
-    expect(seasonBase(unread, "2026-12-15")).toBe(LEVEL.MARBLE);
-    expect(seasonBase(unread, "2027-05-15")).toBe(LEVEL.MARBLE);
-    expect(seasonBase(unread, "2027-05-16")).toBe(LEVEL.BIVOUAC);
-    expect(seasonBase(undefined, "2026-12-14")).toBe(LEVEL.BIVOUAC);
+    expect(seasonBase(ST_HELENS, unread, "2026-12-15")).toBe(LEVEL.MARBLE);
+    expect(seasonBase(ST_HELENS, unread, "2027-05-15")).toBe(LEVEL.MARBLE);
+    expect(seasonBase(ST_HELENS, unread, "2027-05-16")).toBe(LEVEL.BIVOUAC);
+    expect(seasonBase(ST_HELENS, undefined, "2026-12-14")).toBe(LEVEL.BIVOUAC);
   });
 
   it("swaps between the two bases and maps the picker's base to the one in use", () => {
-    expect(otherBase(LEVEL.MARBLE)).toBe(LEVEL.BIVOUAC);
-    expect(pickedLevelId(PICK.BASE, LEVEL.BIVOUAC)).toBe(LEVEL.BIVOUAC);
-    expect(pickedLevelId(PICK.SUMMIT, LEVEL.MARBLE)).toBe(LEVEL.SUMMIT);
-    expect(pickedLevelId(PICK.MID, LEVEL.MARBLE)).toBe(LEVEL.MID);
+    expect(otherBase(ST_HELENS, LEVEL.MARBLE)).toBe(LEVEL.BIVOUAC);
+    expect(pickedLevelId(ST_HELENS, PICK.BASE, LEVEL.BIVOUAC)).toBe(LEVEL.BIVOUAC);
+    expect(pickedLevelId(ST_HELENS, PICK.SUMMIT, LEVEL.MARBLE)).toBe(LEVEL.SUMMIT);
+    expect(pickedLevelId(ST_HELENS, PICK.MID, LEVEL.MARBLE)).toBe(LEVEL.MID);
+  });
+});
+
+// Plan 08, stage D: a mountain with one base level all year (Hood) has no
+// season to follow and no other base to offer.
+describe("a mountain with one base", () => {
+  it("uses its one base all year, whatever the date", () => {
+    expect(seasonBase(HOOD, undefined, "2026-07-01")).toBe("timberline");
+    expect(seasonBase(HOOD, undefined, "2026-12-20")).toBe("timberline");
+    expect(otherBase(HOOD, "timberline")).toBeNull();
+    expect(pickedLevelId(HOOD, PICK.MID, "timberline")).toBe("mid");
   });
 });
 
@@ -69,7 +81,7 @@ describe("nextDay", () => {
 
 describe("chartHeading and freezingText", () => {
   it("names the level and says the next 24 hours' snow once", () => {
-    expect(chartHeading(mountainLevel(LEVEL.SUMMIT))).toEqual({
+    expect(chartHeading(ST_HELENS, mountainLevel(LEVEL.SUMMIT))).toEqual({
       title: "Summit, 8,363 ft",
       detail: "Next 24 hours: the models give 2 to 5 in of new snow.",
     });
@@ -78,7 +90,7 @@ describe("chartHeading and freezingText", () => {
       elev_ft: 2700,
       periods: [levelPeriod({ snow: spread(0) })],
     });
-    expect(chartHeading(base)).toEqual({
+    expect(chartHeading(ST_HELENS, base)).toEqual({
       title: "Base, 2,700 ft",
       detail: "Next 24 hours: no model has new snow.",
     });

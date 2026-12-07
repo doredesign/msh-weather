@@ -1,0 +1,11 @@
+{
+  "landmarks": [],
+  "terrain_marks": [],
+  "skyline_marks": [{ "level": "summit" }, { "level": "paradise" }],
+  "routes": {
+    "trails": [],
+    "roads": [],
+    "own_lines": null,
+    "stretches": []
+  }
+}

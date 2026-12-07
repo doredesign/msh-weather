@@ -2,13 +2,16 @@
 // last 6 weeks or the whole season), this date in past seasons, and the
 // calibration chart in "How the estimate works", each with its readout.
 
+import { hasOwnDepth, measuredDepthIntro, standInLead } from "../lib/baseSnow";
 import { calibrationChart, calibrationTip } from "../lib/calibrationChart";
 import type { Tip } from "../lib/chartTip";
 import { HIT_INDEX, READOUT_ROLE } from "../lib/chartTip";
 import { pastSeasonValues, pastSummary, seasonDayIndex } from "../lib/climo";
-import type { ClimoSeries } from "../lib/dataShapes";
-import { lastOf } from "../lib/dataShapes";
+import type { CalibrationPoint, ClimoSeries } from "../lib/dataShapes";
+import { keyed, lastOf } from "../lib/dataShapes";
 import { DATE_STYLE, formatDate } from "../lib/format";
+import { SNOW_KIND } from "../lib/mountainConfigShape";
+import type { PagePark } from "../lib/pageMountain";
 import {
   calibrationCaption,
   pastIntro,
@@ -19,6 +22,8 @@ import {
   stationReportUrl,
 } from "../lib/pageText";
 import { pastChart, pastRows, pastTip } from "../lib/pastChart";
+import type { PastSource } from "../lib/pastSource";
+import { calibrationOf, pastSourceOf } from "../lib/pastSource";
 import type { SeasonChart } from "../lib/seasonChart";
 import { seasonChart } from "../lib/seasonChart";
 import { dateAt, scrollsBack, xOf, yOf } from "../lib/seasonLayout";
@@ -43,26 +48,27 @@ import {
   renderSvg,
   replaceChildren,
   setPressed,
+  whenWidthChanges,
 } from "./dom";
 import type { DepthActions, PageState } from "./state";
+import { currentState } from "./state";
 import { isTouch, makeTooltip } from "./tooltip";
 
 const HIDDEN = "hidden";
 const VISIBLE = "visible";
 const SCROLL_HINT = "Scroll the chart back for earlier in the season.";
 
-function pastValues(state: PageState): {
+function pastValues(source: PastSource): {
   date: string;
   values: ReturnType<typeof pastSeasonValues>;
 } {
-  const park = state.page.data.parks[state.park];
-  const today = lastOf(park.series, "snow depth reading")[0];
-  const values = pastSeasonValues(
-    state.page.climo.parks[state.park],
-    Math.max(0, seasonDayIndex(today)),
-  );
+  const today = lastOf(source.series, "snow depth reading")[0];
+  const values = pastSeasonValues(source.climo, Math.max(0, seasonDayIndex(today)));
   return { date: formatDate(today, DATE_STYLE.SHORT), values };
 }
+
+const pastSource = (state: PageState): PastSource =>
+  pastSourceOf(state.page, state.mountain, state.park);
 
 const currentSource = (state: PageState): SeasonSource =>
   seasonSource(state.page, state.park, state.depthStation);
@@ -75,13 +81,18 @@ function pastSeasonCount(climo: ClimoSeries | undefined, today: string): number 
 function renderSeasonIntro(state: PageState, source: SeasonSource): void {
   const sub = byId("season-sub");
   if (source.station === null) {
-    const park = state.page.data.parks[state.park];
-    sub.textContent = snowDepthIntro(park, pastSummary(pastValues(state).values).count);
+    const park = keyed(state.page.data.parks, state.park.key, "data.json parks");
+    const count = pastSummary(pastValues(pastSource(state)).values).count;
+    sub.textContent =
+      state.park.station === null
+        ? snowDepthIntro(park, count)
+        : measuredDepthIntro(park, stationName(state, state.park.station), count);
     return;
   }
   const today = lastOf(source.chart.series, "snow depth reading")[0];
-  const station = state.page.data.stations[source.station];
+  const station = keyed(state.page.data.stations, source.station, "data.json stations");
   replaceChildren(sub, [
+    standInLead(state.park),
     `${stationDepthIntro(source.title, source.elev, pastSeasonCount(source.chart.climo, today))} `,
     externalLink(stationReportUrl(station.triplet), STATION_READINGS_LINK, LINK_CLASS),
     ".",
@@ -94,19 +105,28 @@ function optionOf(option: { value: string; label: string }): HTMLOptionElement {
   return element;
 }
 
+function stationName(state: PageState, key: string): string {
+  return keyed(state.page.data.stations, key, "data.json stations").name;
+}
+
+// The sno-park's own line comes first when it has a depth of its own.
+function parkOptions(state: PageState): HTMLOptGroupElement[] {
+  if (!hasOwnDepth(state.park)) return [];
+  const own = make("optgroup");
+  own.label = state.park.kind === SNOW_KIND.MEASURED ? "Sno-park, measured" : "Sno-park estimate";
+  own.append(optionOf(estimateOption(state.page.data, state.park)));
+  return [own];
+}
+
 function renderSeasonControls(state: PageState, actions: DepthActions): void {
   const picker = byIdOf("season-source", HTMLSelectElement);
-  const estimate = make("optgroup");
-  estimate.label = "Sno-park estimate";
-  estimate.append(optionOf(estimateOption(state.page.data, state.park)));
   const stations = make("optgroup");
   stations.label = "SNOTEL station, measured";
-  stations.append(...stationOptions(state.page.data).map(optionOf));
-  replaceChildren(picker, [estimate, stations]);
-  picker.value = estimateOption(state.page.data, state.park).value;
-  if (state.depthStation !== null) picker.value = state.depthStation;
+  stations.append(...stationOptions(state.page.data, state.mountain).map(optionOf));
+  replaceChildren(picker, [...parkOptions(state), stations]);
+  picker.value = state.depthStation ?? estimateOption(state.page.data, state.park).value;
   picker.onchange = () => {
-    actions.pickDepthStation(stationFromOption(picker.value));
+    actions.pickDepthStation(stationFromOption(state.mountain, picker.value));
   };
   const rangeSwitch = byId("season-range");
   const hadFocus = rangeSwitch.contains(document.activeElement);
@@ -126,19 +146,25 @@ function renderSeasonControls(state: PageState, actions: DepthActions): void {
 }
 
 export function renderSnowDepthText(state: PageState, actions: DepthActions): void {
-  const park = state.page.data.parks[state.park];
   const source = currentSource(state);
-  const { date, values } = pastValues(state);
+  const past = pastSource(state);
+  const { date, values } = pastValues(past);
   const summary = pastSummary(values);
   renderSeasonIntro(state, source);
   renderSeasonControls(state, actions);
   byId("season-key-line").textContent = DEPTH_LINE_LABEL[source.kind];
   byId("season-key-thin").hidden = !source.chart.hasThinLine;
-  byId("past-peek").textContent = pastPeek(summary.enough, summary.count, date, park);
-  byId("past-sub").textContent = pastIntro(date, summary);
-  const calibration = state.page.climo.parks[state.park].calibration;
-  byId("cal-caption").textContent = calibrationCaption(park, calibration.length);
+  byId("past-peek").textContent = pastPeek(summary.enough, summary.count, date, past.place);
+  byId("past-sub").textContent = pastIntro(date, summary, past.lead);
+  const calibration = parkCalibration(state);
+  if (calibration !== null) {
+    const park = keyed(state.page.data.parks, state.park.key, "data.json parks");
+    byId("cal-caption").textContent = calibrationCaption(park, calibration.length);
+  }
 }
+
+const parkCalibration = (state: PageState): CalibrationPoint[] | null =>
+  calibrationOf(state.page, state.park);
 
 function role(chart: SVGElement, name: string): SVGElement {
   const element = chart.querySelector<SVGElement>(`[${DATA_ROLE}="${name}"]`);
@@ -244,8 +270,9 @@ function wireHits(
 
 export function drawPastChart(state: PageState, width: number): void {
   const host = byId("past");
-  const { date, values } = pastValues(state);
-  const rows = pastRows(values, state.page.data.parks[state.park].now);
+  const past = pastSource(state);
+  const { date, values } = pastValues(past);
+  const rows = pastRows(values, past.now);
   const chart = renderSvg(pastChart(rows, width, date));
   replaceChildren(host, [chart]);
   wireHits(
@@ -258,10 +285,11 @@ export function drawPastChart(state: PageState, width: number): void {
   );
 }
 
-export function drawCalibrationChart(state: PageState, width: number): void {
+function drawCalibrationChart(state: PageState, width: number): void {
   const host = byId("cal");
-  const points = state.page.climo.parks[state.park].calibration;
-  const chart = renderSvg(calibrationChart(points, width, state.page.data.parks[state.park].name));
+  const points = parkCalibration(state) ?? [];
+  const name = keyed(state.page.data.parks, state.park.key, "data.json parks").name;
+  const chart = renderSvg(calibrationChart(points, width, name));
   replaceChildren(host, [chart]);
   wireHits(
     chart,
@@ -271,4 +299,13 @@ export function drawCalibrationChart(state: PageState, width: number): void {
     },
     host,
   );
+}
+
+// The calibration chart's redraw: only a fitted estimate's page has the chart
+// (MoreSection.astro), so any other base's redraw does nothing.
+export function watchCalibration(park: PagePark): () => void {
+  if (park.kind !== SNOW_KIND.ESTIMATE) return () => undefined;
+  return whenWidthChanges(byId("cal"), (width) => {
+    drawCalibrationChart(currentState(), width);
+  });
 }

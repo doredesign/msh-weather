@@ -7,41 +7,23 @@
 // down to make room (SiteHeader.astro). Hidden until the 3D view has
 // started (src/client/mountain3dStart.ts). Routes opens the list of layers,
 // all off when the page opens. Each swatch's color is the line's color.
+import type { PageCopyConfig } from "../lib/mountainConfigShape";
 import { ROUTE_LAYER, type RouteLayer } from "../lib/settings";
 
-interface LayerText {
-  layer: RouteLayer;
-  name: string;
-  note: string;
-  swatch: string;
+interface Props {
+  // The layers this mountain's routes have, named in its config (page.route_layers).
+  layers: PageCopyConfig["routeLayers"];
 }
+const { layers } = Astro.props;
 
-const LAYERS: LayerText[] = [
-  {
-    layer: ROUTE_LAYER.CLIMBING,
-    name: "Climbing routes",
-    note: "Monitor Ridge, and the Worm Flows from Marble Mountain",
-    swatch: "bg-rose",
-  },
-  {
-    layer: ROUTE_LAYER.LOOWIT,
-    name: "Loowit Trail",
-    note: "Round the mountain",
-    swatch: "bg-cyan",
-  },
-  {
-    layer: ROUTE_LAYER.ROADS,
-    name: "Roads",
-    note: "Forest roads 83, 830 and 8123",
-    swatch: "bg-sun",
-  },
-  {
-    layer: ROUTE_LAYER.TRAILS,
-    name: "Other trails",
-    note: "Ape Canyon, Blue Lake, Butte Camp from Red Rock Pass, June Lake, Sheep Canyon, and the West Fork snowmobile trail",
-    swatch: "bg-precip-mix",
-  },
-];
+// Each swatch's color is the line's color, the same on every mountain.
+const SWATCH: Record<RouteLayer, string> = {
+  [ROUTE_LAYER.CLIMBING]: "bg-rose",
+  [ROUTE_LAYER.LOOWIT]: "bg-cyan",
+  [ROUTE_LAYER.ROADS]: "bg-sun",
+  [ROUTE_LAYER.TRAILS]: "bg-precip-mix",
+};
+const LAYERS = layers.map((text) => ({ ...text, swatch: SWATCH[text.layer] }));
 
 const ICON_BUTTON =
   "grid size-9 place-items-center rounded-full text-ink-soft hover:bg-ice hover:text-ink sm:text-white/85 sm:hover:bg-white/15 sm:hover:text-white sm:focus-visible:outline-white";

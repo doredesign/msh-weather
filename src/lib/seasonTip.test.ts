@@ -11,8 +11,18 @@ import {
   stationOptions,
 } from "./seasonSource";
 import { depthOn, seasonTip } from "./seasonTip";
-import { PARK, STATION, STATION_ORDER } from "./settings";
 import { park, station } from "./testing/fixtures";
+import { MARBLE, MSH_PARK as PARK, MSH_STATION as STATION, ST_HELENS } from "./testing/mountains";
+
+// St. Helens' stations in the order its page lists them (the old page's order).
+const STATION_ORDER = [
+  STATION.PEPPER_CREEK,
+  STATION.JUNE_LAKE,
+  STATION.SPENCER_MEADOW,
+  STATION.SHEEP_CANYON,
+  STATION.SURPRISE_LAKES,
+  STATION.SWIFT_CREEK,
+];
 
 const climo = {
   seasons: {
@@ -49,14 +59,14 @@ function page(): Pick<PageData, "data" | "climo"> {
 // The old page's picker: the sno-park's estimate, or one station's measured depth.
 describe("the snow depth chart's source", () => {
   it("shows the picked sno-park's estimate, with its stations for the readout", () => {
-    const source = seasonSource(page(), PARK.MARBLE, null);
+    const source = seasonSource(page(), MARBLE, null);
     expect(source.kind).toBe(DEPTH_KIND.ESTIMATE);
     expect(source.chart.hasThinLine).toBe(true);
     expect(source.stations.map((item) => item.name)).toEqual(["June Lake", "Station pc"]);
   });
 
   it("shows a station's own measured depth and past seasons, without the sno-park line", () => {
-    const source = seasonSource(page(), PARK.MARBLE, STATION.JUNE_LAKE);
+    const source = seasonSource(page(), MARBLE, STATION.JUNE_LAKE);
     expect(source).toMatchObject({ kind: DEPTH_KIND.MEASURED, title: "June Lake SNOTEL" });
     expect(source.chart.series.at(-1)).toEqual(["2026-12-02", 5]);
     expect(source.chart.climo).toBe(climo);
@@ -65,19 +75,21 @@ describe("the snow depth chart's source", () => {
   });
 
   it("offers the sno-park first, then every station, and reads the choice back", () => {
-    expect(estimateOption(page().data, PARK.MARBLE)).toEqual({
+    expect(estimateOption(page().data, MARBLE)).toEqual({
       value: ESTIMATE_OPTION,
       label: "Marble Mountain, 2,700 ft",
     });
-    expect(stationOptions(page().data).map((option) => option.value)).toEqual(STATION_ORDER);
-    expect(stationFromOption(ESTIMATE_OPTION)).toBeNull();
-    expect(stationFromOption(STATION.SURPRISE_LAKES)).toBe(STATION.SURPRISE_LAKES);
-    expect(() => stationFromOption("nowhere")).toThrow('no station "nowhere"');
+    expect(stationOptions(page().data, ST_HELENS).map((option) => option.value)).toEqual(
+      STATION_ORDER,
+    );
+    expect(stationFromOption(ST_HELENS, ESTIMATE_OPTION)).toBeNull();
+    expect(stationFromOption(ST_HELENS, STATION.SURPRISE_LAKES)).toBe(STATION.SURPRISE_LAKES);
+    expect(() => stationFromOption(ST_HELENS, "nowhere")).toThrow('no station "nowhere"');
   });
 });
 
 describe("the snow depth chart's readout", () => {
-  const source = seasonSource(page(), PARK.MARBLE, null);
+  const source = seasonSource(page(), MARBLE, null);
   const lines = seasonLines(source.chart);
 
   it("reads a past day's estimate, past seasons, and what the stations measured", () => {
@@ -104,7 +116,7 @@ describe("the snow depth chart's readout", () => {
   });
 
   it("calls a station's reading measured", () => {
-    const measured = seasonSource(page(), PARK.MARBLE, STATION.JUNE_LAKE);
+    const measured = seasonSource(page(), MARBLE, STATION.JUNE_LAKE);
     const tip = seasonTip(seasonLines(measured.chart), "2026-12-02", measured.kind, []);
     expect(tip.rows[0]).toEqual({ label: "Measured", value: "5 in" });
   });

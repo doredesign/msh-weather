@@ -1,0 +1,105 @@
+{
+  "id": "mt-shasta",
+  "name": "Mount Shasta",
+  "summit": {
+    "lat": 41.40917,
+    "lon": -122.1948451,
+    "elev_ft": 14159
+  },
+  "nws_office": "MFR",
+  "nomads": {
+    "gfs_box": {
+      "north": 41.75,
+      "south": 41.0,
+      "west": -122.5,
+      "east": -121.75
+    },
+    "hrrr_box": {
+      "north": 41.5,
+      "south": 41.3,
+      "west": -122.35,
+      "east": -122.1
+    }
+  },
+  "points": [
+    {
+      "key": "summit",
+      "lat": 41.40917,
+      "lon": -122.1948451,
+      "nws_grid": "MFR/119,27"
+    },
+    {
+      "key": "bunnyflat",
+      "lat": 41.3551534,
+      "lon": -122.2330647,
+      "nws_grid": "MFR/117,25"
+    }
+  ],
+  "levels": [
+    {
+      "id": "summit",
+      "name": "Summit",
+      "place": {
+        "draft": "Name the place at the top, in a climber's words"
+      },
+      "point": "summit",
+      "elev_ft": 14159,
+      "season": null
+    },
+    {
+      "id": "mid",
+      "name": "Mid-mountain",
+      "place": {
+        "draft": "Name the place on the climbing route the mid level stands for"
+      },
+      "point": "summit",
+      "elev_ft": {
+        "draft": "Pick the mid level's height in feet, from the route"
+      },
+      "season": null
+    },
+    {
+      "id": "bunnyflat",
+      "name": "Base",
+      "place": {
+        "draft": "Name the base as climbers know it"
+      },
+      "point": "bunnyflat",
+      "elev_ft": 6981,
+      "season": null
+    }
+  ],
+  "stations": [],
+  "parks": [
+    {
+      "key": "bunnyflat",
+      "name": {
+        "draft": "The sno-park's name, or drop this base from parks if it is not one"
+      },
+      "point": "bunnyflat",
+      "elev_ft": 6981,
+      "snow": {
+        "kind": "none"
+      }
+    }
+  ],
+  "notes": {
+    "draft": "The written sources to summarize: a Claude session finds them and drafts each one's docs/Data-sources.md row and brief; Peter approves each before any code fetches it"
+  },
+  "ground": {
+    "center": {
+      "lat": 41.408346,
+      "lon": -122.201851
+    },
+    "grid_half_m": 15600,
+    "radius_m": 15000,
+    "view": {
+      "viewpoint": {
+        "lat": 41.1176,
+        "lon": -122.4012
+      },
+      "eye_m": 1600,
+      "half_width_deg": 16
+    }
+  }
+}

@@ -1,6 +1,7 @@
 // The 7-day forecast at the picked sno-park: the old page's day cards with the
 // trail-map icons, the NWS text, and the snow forecast from each model.
 
+import { keyed } from "../lib/dataShapes";
 import { formatNumber } from "../lib/format";
 import { FALLS_CHIP, FALLS_ICON } from "../lib/icons";
 import { parkShortName, sevenDayIntro } from "../lib/pageText";
@@ -68,7 +69,7 @@ function cardElement(card: DayCard): HTMLElement {
 }
 
 function modelTableElement(state: PageState): HTMLElement[] {
-  const days = state.page.forecast.parks[state.park];
+  const days = keyed(state.page.forecast.parks, state.park.key, "forecast.json parks");
   const table = modelTable(days.days);
   const labels = state.page.forecast.labels;
   const cell = (text: string, extra = ""): HTMLElement =>
@@ -107,13 +108,16 @@ function modelTableElement(state: PageState): HTMLElement[] {
 }
 
 export function renderSevenDay(state: PageState): void {
-  const park = state.page.data.parks[state.park];
+  const park = keyed(state.page.data.parks, state.park.key, "data.json parks");
   byId("fc-park").textContent = parkShortName(park);
   byId("fc-outlook").textContent = sevenDayOutlook(park);
   byId("fc-sub").textContent = sevenDayIntro(park);
   replaceChildren(
     byId("fc"),
-    dayCards(park, state.page.forecast.parks[state.park].days).map(cardElement),
+    dayCards(
+      park,
+      keyed(state.page.forecast.parks, state.park.key, "forecast.json parks").days,
+    ).map(cardElement),
   );
   const periods = park.forecast.periods ?? [];
   replaceChildren(

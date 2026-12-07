@@ -23,8 +23,9 @@ export function meteogram(
   level: MountainLevel,
   boxWidth: number,
   selectedPeriod: number,
+  sun: MeteogramLayout["sun"],
 ): Meteogram {
-  const layout = meteogramLayout(level.series, boxWidth);
+  const layout = meteogramLayout(level.series, boxWidth, sun);
   const behind = backdrop(layout);
   const snow = snowPanel(layout, level.periods, behind.nights, selectedPeriod);
   const tree = svg(

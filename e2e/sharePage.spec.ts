@@ -10,8 +10,9 @@ import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 
 import { MOUNTAIN_ID } from "../src/lib/groundSettings";
-import { SATELLITE_MAP_FILE, TERRAIN_DIRECTORY } from "../src/lib/settings";
+import { SATELLITE_MAP_FILE } from "../src/lib/settings";
 import { SHARE_IMAGE } from "../src/lib/shareImageSettings";
+import { TERRAIN_DIRECTORY } from "./stHelensPage";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const REFERENCE = join(HERE, "..", "reference", "artifact-2026-12-02");

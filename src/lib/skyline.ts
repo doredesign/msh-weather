@@ -1,34 +1,36 @@
-// Mount St. Helens from USGS 3DEP elevation data (mountains/mt-st-helens/
-// skyline.json, made by scripts/mountain-setup.py): the skyline a camera sees from about 22 km south-southeast, and
-// where the forecast levels sit on it. The header draws the skyline as it is;
-// the elevation picker crops it around the cone at one scale on both axes.
+// The mountain from USGS 3DEP elevation data (mountains/<id>/skyline.json,
+// made by scripts/mountain-setup.py, carried in pageMountain.ts): the skyline
+// a camera sees from the config's viewpoint, and where the forecast levels sit
+// on it. The header draws the skyline as it is; the elevation picker crops it
+// around the summit at one scale on both axes.
 
-import stHelensSkyline from "../../mountains/mt-st-helens/skyline.json";
 import { CHART_COLOR } from "./chartColors";
 import { formatNumber } from "./format";
-import type { BaseLevelId, Pick } from "./settings";
-import { LEVEL_FT, PICK } from "./settings";
+import { profileLabel } from "./mountainWords";
+import type { Landmark, PageMountain, SkylineDrawing } from "./pageMountain";
+import { levelOf } from "./pageMountain";
+import type { Pick } from "./settings";
+import { PICK } from "./settings";
 import type { SvgNode } from "./svgNode";
 import { DATA_ROLE, round, svg, svgText } from "./svgNode";
 
-export interface Landmark {
-  x: number;
-  y: number;
-  ground_ft: number;
+// How much of the skyline the picker shows across, and the sky above it. The
+// crop centers on the summit to the nearest CROP_STEP units of the drawing, so
+// a skyline drawn again a little differently keeps its crop.
+const NARROW_BELOW = 520;
+const CROP_STEP = 10;
+const PAD_TOP = 18;
+
+function viewSize(skyline: SkylineDrawing): { width: number; height: number } {
+  const [, , width = 1000, height = 156] = skyline.viewBox.split(" ").map(Number);
+  return { width, height };
 }
 
-export const SKYLINE = {
-  viewBox: stHelensSkyline.viewBox,
-  path: stHelensSkyline.d,
-  landmarks: stHelensSkyline.landmarks,
-} as const;
-
-const [, , VIEW_WIDTH = 1000, VIEW_HEIGHT = 156] = SKYLINE.viewBox.split(" ").map(Number);
-// The cone's center on the drawing, and how much of the skyline the picker shows across.
-const CONE_CENTER = 490;
-const NARROW_BELOW = 520;
-const PAD_TOP = 18;
-export const SKYLINE_WIDTH = VIEW_WIDTH;
+function landmarkOf(mountain: PageMountain, levelId: string): Landmark {
+  const landmark = mountain.skyline.landmarks[levelId];
+  if (landmark === undefined) throw new Error(`${mountain.id}'s skyline has no ${levelId} mark`);
+  return landmark;
+}
 
 // The skyline's outline without its closing edges, for the stroke.
 export function ridgeLine(path: string): string {
@@ -42,12 +44,21 @@ export interface ProfileMark {
   landmark: Landmark;
 }
 
-export function profileMarks(base: BaseLevelId, baseName: string): ProfileMark[] {
-  const marks = SKYLINE.landmarks;
+export function profileMarks(
+  mountain: PageMountain,
+  base: string,
+  baseName: string,
+): ProfileMark[] {
+  const mark = (pick: Pick, name: string, levelId: string): ProfileMark => ({
+    pick,
+    name,
+    feet: levelOf(mountain, levelId).elevFt,
+    landmark: landmarkOf(mountain, levelId),
+  });
   return [
-    { pick: PICK.SUMMIT, name: "Summit", feet: LEVEL_FT.summit, landmark: marks.summit },
-    { pick: PICK.MID, name: "Mid-mountain", feet: LEVEL_FT.mid, landmark: marks.mid },
-    { pick: PICK.BASE, name: baseName, feet: LEVEL_FT[base], landmark: marks[base] },
+    mark(PICK.SUMMIT, "Summit", mountain.summitLevel),
+    mark(PICK.MID, "Mid-mountain", mountain.midLevel),
+    mark(PICK.BASE, baseName, base),
   ];
 }
 
@@ -116,12 +127,14 @@ export function profileChart(
   width: number,
   marks: readonly ProfileMark[],
   selected: Pick,
+  mountain: PageMountain,
 ): SvgNode {
   const boxWidth = Math.max(260, width);
   const span = boxWidth < NARROW_BELOW ? 420 : 600;
-  const left = CONE_CENTER - span / 2;
+  const center = Math.round(landmarkOf(mountain, mountain.summitLevel).x / CROP_STEP) * CROP_STEP;
+  const left = center - span / 2;
   const scale = boxWidth / span;
-  const height = Math.ceil(PAD_TOP + VIEW_HEIGHT * scale);
+  const height = Math.ceil(PAD_TOP + viewSize(mountain.skyline).height * scale);
   const fontSize = boxWidth < NARROW_BELOW ? 12 : 13;
   const place = (mark: ProfileMark): [number, number] => [
     (mark.landmark.x - left) * scale,
@@ -138,11 +151,10 @@ export function profileChart(
       height,
       class: "block h-auto w-full overflow-visible",
       role: "group",
-      "aria-label":
-        "Mount St. Helens from the south-southeast with the three forecast elevations marked where they are on the mountain",
+      "aria-label": profileLabel(mountain),
     },
     [
-      ...mountainShape({ width: boxWidth, height }, left, scale),
+      ...mountainShape(mountain.skyline.path, { width: boxWidth, height }, left, scale),
       ...labels.map((pair) => pair.label),
       ...labels.map((pair) => pair.button),
     ],
@@ -151,6 +163,7 @@ export function profileChart(
 
 // The skyline filled and outlined, moved and scaled so the cone fills the box.
 function mountainShape(
+  path: string,
   box: { width: number; height: number },
   left: number,
   scale: number,
@@ -166,9 +179,9 @@ function mountainShape(
     ]),
     svg("g", { "clip-path": "url(#peak-clip)" }, [
       svg("g", { transform }, [
-        svg("path", { d: SKYLINE.path, fill: "url(#peak-fill)" }),
+        svg("path", { d: path, fill: "url(#peak-fill)" }),
         svg("path", {
-          d: ridgeLine(SKYLINE.path),
+          d: ridgeLine(path),
           fill: "none",
           stroke: CHART_COLOR.MUTE,
           "stroke-width": round(1.25 / scale),

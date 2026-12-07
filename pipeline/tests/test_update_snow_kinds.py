@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from pipeline import update
+from pipeline import update, update_fetch
 from pipeline.mountain_read import config_path
 
 if TYPE_CHECKING:
@@ -55,7 +55,7 @@ def run_update(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, snow: Json) -> J
         return config_file
 
     monkeypatch.setattr(update, "config_path", config_for)
-    monkeypatch.setattr(update, "get", fake_network("update-responses.json.gz", as_text=True))
+    monkeypatch.setattr(update_fetch, "get", fake_network("update-responses.json.gz", as_text=True))
     forecast_json = tmp_path / "forecast.json"
     _ = forecast_json.write_bytes(golden_bytes("forecast.json"))
     out = tmp_path / "data.json"

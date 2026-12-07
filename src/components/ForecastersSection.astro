@@ -1,9 +1,17 @@
 ---
-// What forecasters are saying: the NWS Portland discussion in its own words,
+// What forecasters are saying: the mountain's NWS office's discussion in its own words,
 // NWAC as a link only (ADR-0002), and AI summaries labeled as such.
+import { nwacWeatherLine, nwsOfficeName } from "../lib/mountainWords";
+import type { PageMountain } from "../lib/pageMountain";
 import { NWAC_WEATHER_URL } from "../lib/settings";
 import Disclosure from "./Disclosure.astro";
 import SectionTitle from "./SectionTitle.astro";
+
+interface Props {
+  mountain: PageMountain;
+  nwsOffice: string;
+}
+const { mountain, nwsOffice } = Astro.props;
 
 const LINK = "text-cyan-dim underline decoration-line underline-offset-3 hover:decoration-cyan-dim";
 ---
@@ -21,7 +29,9 @@ const LINK = "text-cyan-dim underline decoration-line underline-offset-3 hover:d
   </p>
   <div class="mt-6 grid gap-5 xl:grid-cols-[1.35fr_1fr]">
     <article class="rounded-xl border border-line bg-sheet p-5 sm:p-6">
-      <p class="font-display text-lg font-bold">National Weather Service, Portland</p>
+      <p class="font-display text-lg font-bold">
+        National Weather Service, {nwsOfficeName(nwsOffice)}
+      </p>
       <p class="text-sm text-mute" id="afd-issued"></p>
       <p class="mt-4 text-[1.1rem] leading-relaxed" id="afd-synopsis"></p>
       <div class="mt-5 border-t border-line pt-1">
@@ -40,10 +50,7 @@ const LINK = "text-cyan-dim underline decoration-line underline-offset-3 hover:d
     <div class="grid content-start gap-5">
       <div class="rounded-xl border border-line bg-ice/50 p-5">
         <p class="font-display text-lg font-bold">Northwest Avalanche Center</p>
-        <p class="mt-1 leading-relaxed">
-          Their mountain weather forecast has a line for Mount St. Helens, with snow levels and
-          ridge winds.
-        </p>
+        <p class="mt-1 leading-relaxed">{nwacWeatherLine(mountain)}</p>
         <p class="mt-3">
           <a
             class:list={[LINK, "font-medium"]}

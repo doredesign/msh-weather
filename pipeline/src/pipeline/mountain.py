@@ -13,6 +13,8 @@ src/lib/mountainConfig.ts.
 from dataclasses import dataclass
 from enum import StrEnum
 
+from pipeline.mountain_page import PageCopy
+
 
 class Season(StrEnum):
     """When a base level is the one in use: the road's winter gate decides."""
@@ -164,11 +166,23 @@ class Park:
 
 
 @dataclass(frozen=True)
+class MonthDay:
+    month: int
+    day: int
+
+
+@dataclass(frozen=True)
 class Access:
-    """A Forest Service page whose status says whether a base is open."""
+    """A Forest Service page whose status says whether a base is open.
+
+    When the page cannot be read, the base counts as closed from
+    usually_closed_from to usually_closed_to, both days included.
+    """
 
     key: str
     url: str
+    usually_closed_from: MonthDay
+    usually_closed_to: MonthDay
 
 
 @dataclass(frozen=True)
@@ -260,3 +274,4 @@ class Mountain:
     access: Access | None
     notes: tuple[NoteSource, ...]
     ground: Ground
+    page: PageCopy

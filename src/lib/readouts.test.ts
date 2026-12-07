@@ -5,9 +5,9 @@ import type { ParkModelDay } from "./dataShapes";
 import type { NextDay } from "./mountain";
 import type { Conditions } from "./readouts";
 import { freshSnow, pickReadouts, rainAhead, readConditions } from "./readouts";
-import { MODE } from "./seasonView";
-import { LEVEL } from "./settings";
+import { MODE, parkReadout } from "./seasonView";
 import { levelPeriod, modelPeriod, mountainLevel, spread } from "./testing/fixtures";
+import { MSH_LEVEL as LEVEL, ST_HELENS } from "./testing/mountains";
 import { VERDICT } from "./verdict";
 
 const TODAY = "2026-12-04";
@@ -47,9 +47,12 @@ const rainPeriod = (date: string, inches: number) =>
     models: { gfs: modelPeriod({ precip_in: inches, snow_share: 0, snow_in: 0 }) },
   });
 
+// The winter view's first readout follows the sno-park, as readConditions builds it.
 function conditions(overrides: Partial<Conditions> = {}): Conditions {
+  const park = overrides.park ?? { shortName: "Marble Mountain", now: 10, verdict: VERDICT.THIN };
   return {
-    park: { shortName: "Marble Mountain", now: 10, verdict: VERDICT.THIN },
+    park,
+    baseReadout: parkReadout(park),
     series: [
       ["2026-12-02", 10],
       ["2026-12-03", 10],
@@ -205,7 +208,7 @@ describe("the conditions", () => {
         access: {},
       },
     } as unknown as Parameters<typeof readConditions>[0];
-    const read = readConditions(page, TODAY);
+    const read = readConditions(page, ST_HELENS, TODAY);
     expect(read.park).toEqual({ shortName: "Marble Mountain", now: 2, verdict: VERDICT.BARE });
     expect(read.summitElevFt).toBe(8363);
     expect(read.bivouac).toBeNull();

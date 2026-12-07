@@ -3,6 +3,8 @@
 // mountainConfig.ts checks a file against it, as the pipeline's
 // mountain_read.py does.
 
+import type { RouteLayer } from "./settings";
+
 export const SEASON = { WINTER: "winter", SUMMER: "summer" } as const;
 export type Season = (typeof SEASON)[keyof typeof SEASON];
 export const SEASONS: readonly string[] = Object.values(SEASON);
@@ -70,6 +72,25 @@ export const KEY = {
   VIEWPOINT: "viewpoint",
   EYE_M: "eye_m",
   HALF_WIDTH_DEG: "half_width_deg",
+  USUALLY_CLOSED: "usually_closed",
+  FROM: "from",
+  TO: "to",
+  MONTH: "month",
+  DAY: "day",
+  PAGE: "page",
+  STATION_ORDER: "station_order",
+  REPORTS_INTRO: "reports_intro",
+  WRITTEN_SOURCES: "written_sources",
+  COARSE_MODEL_FT: "coarse_model_ft",
+  CALIBRATION_CREDIT: "calibration_credit",
+  ABOUT_ESTIMATE: "about_estimate",
+  PARK: "park",
+  ROUTE_LAYERS: "route_layers",
+  LAYER: "layer",
+  NOTE: "note",
+  LINKS_PEEK: "links_peek",
+  LINKS: "links",
+  TITLE: "title",
 } as const;
 
 // Where a base's snow depth comes from (ADR-0018, Q-0015): a fitted estimate,
@@ -177,6 +198,41 @@ export interface GroundConfig {
   view: { viewpoint: LatLon; eyeM: number; halfWidthDeg: number };
 }
 
+export interface MonthDay {
+  month: number;
+  day: number;
+}
+
+// A Forest Service page whose status says whether the climbing season's base
+// is open, and the days it counts as closed when the page cannot be read.
+export interface AccessConfig {
+  key: string;
+  url: string;
+  usuallyClosed: { from: MonthDay; to: MonthDay };
+}
+
+// A link under "Other sources worth checking": for one sno-park (its key) or all.
+export interface PageLinkConfig {
+  title: string;
+  url: string;
+  park: string | null;
+}
+
+// The page's words and links that no rule over the rest of the config gives
+// (mountainConfigPage.ts). coarseModelFt is null where it has not been looked
+// up; calibrationCredit and aboutEstimate show only with a fitted estimate.
+export interface PageCopyConfig {
+  stationOrder: string[];
+  reportsIntro: string;
+  writtenSources: string;
+  coarseModelFt: number | null;
+  calibrationCredit: string | null;
+  aboutEstimate: [park: string, text: string][];
+  routeLayers: { layer: RouteLayer; name: string; note: string }[];
+  linksPeek: string;
+  links: PageLinkConfig[];
+}
+
 export interface MountainConfig {
   id: string;
   name: string;
@@ -187,7 +243,8 @@ export interface MountainConfig {
   levels: MountainLevelConfig[];
   stations: StationConfig[];
   parks: ParkConfig[];
-  access: { key: string; url: string } | null;
+  access: AccessConfig | null;
   notes: NoteSourceConfig[];
   ground: GroundConfig;
+  page: PageCopyConfig;
 }

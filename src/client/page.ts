@@ -1,12 +1,15 @@
 // The page script: fetches this run's JSON from data/ at load, as the old page
 // did, then fills every section and answers the reader's picks.
 
+import { openingDepthStation } from "../lib/baseSnow";
 import { pageToday } from "../lib/bivouac";
 import type { PageData } from "../lib/dataShapes";
+import type { PageMountain } from "../lib/pageMountain";
+import { mainPark } from "../lib/pageMountain";
 import type { Mode } from "../lib/seasonView";
-import { hashForMode, isLoneButteHash, MODE, readHash } from "../lib/seasonView";
+import { hashForMode, MODE, parkForHash, readHash } from "../lib/seasonView";
 import type { Pick } from "../lib/settings";
-import { DEPTH_RANGE, LONE_BUTTE_PATH, MAIN_PARK, PICK } from "../lib/settings";
+import { DEPTH_RANGE, PICK } from "../lib/settings";
 import { drawMeteogram, drawPeak, renderPeriodTable } from "./chartView";
 import { byId, whenWidthChanges } from "./dom";
 import { renderHeader, renderLoadError, wireModeSwitch } from "./headerView";
@@ -22,14 +25,14 @@ import {
   renderPicker,
 } from "./mountainView";
 import { renderForecasters, renderParksLine, renderReports, renderStations } from "./notesView";
-import { loadPageData } from "./pageData";
+import { loadPageData, readPageMountain } from "./pageData";
 import { loadSatelliteView } from "./satelliteView";
 import { renderSevenDay } from "./sevenDayView";
 import {
-  drawCalibrationChart,
   drawPastChart,
   drawSeasonChart,
   renderSnowDepthText,
+  watchCalibration,
 } from "./snowDepthView";
 import type { PageActions, PageState } from "./state";
 import { currentState, setState, updateState } from "./state";
@@ -49,7 +52,7 @@ function renderMountain(state: PageState, actions: PageActions, redraw: Redraws)
   renderPicker(state, actions);
   renderFreezing(state);
   renderBaseLine(state, actions);
-  renderChartHead(currentLevel(state));
+  renderChartHead(state, currentLevel(state));
   renderPeriodTable(state);
   renderModelRuns(state);
   redraw.peak();
@@ -67,7 +70,7 @@ function renderPark(state: PageState, actions: PageActions, redraw: Redraws): vo
 function renderMode(state: PageState, actions: PageActions, redraw: Redraws): void {
   applyOrder(state.mode);
   renderHeader(state);
-  renderMenus(state.mode);
+  renderMenus(state.mode, state.mountain.shortName);
   renderMountain(state, actions, redraw);
   fitLastSection(state.mode);
   spy(state.mode);
@@ -122,17 +125,19 @@ function watchScroll(): void {
   });
 }
 
-function start(page: PageData): void {
-  const mode = readHash(location.hash);
+function start(page: PageData, mountain: PageMountain): void {
+  const mode = readHash(location.hash, mountain);
   const now = new Date();
+  const park = mainPark(mountain);
   setState({
     page,
+    mountain,
     mode,
-    park: MAIN_PARK,
+    park,
     pick: pickForMode(mode),
     baseChoice: null,
     period: 0,
-    depthStation: null,
+    depthStation: openingDepthStation(mountain, park),
     depthRange: DEPTH_RANGE.RECENT,
     today: pageToday(location.search, now),
     now,
@@ -150,9 +155,7 @@ function start(page: PageData): void {
     past: whenWidthChanges(byId("past"), (width) => {
       drawPastChart(currentState(), width);
     }),
-    calibration: whenWidthChanges(byId("cal"), (width) => {
-      drawCalibrationChart(currentState(), width);
-    }),
+    calibration: watchCalibration(park),
   };
   const actions = makeActions(redraw);
   wireModeSwitch(actions);
@@ -171,17 +174,21 @@ function start(page: PageData): void {
   watchScroll();
 }
 
+const mountain = readPageMountain();
 // The old page's "#lone-butte" link now opens Lone Butte's own page.
-if (isLoneButteHash(location.hash)) {
-  location.replace(`${import.meta.env.BASE_URL}${LONE_BUTTE_PATH}`);
+const hashPark = parkForHash(mountain, location.hash);
+if (hashPark?.path != null) {
+  location.replace(`${import.meta.env.BASE_URL}${hashPark.path}`);
 } else {
-  const satellite = loadSatelliteView(import.meta.env.BASE_URL, new Date());
-  const pageDrawn = loadPageData().then(start);
+  const satellite = loadSatelliteView(import.meta.env.BASE_URL, mountain.id, new Date());
+  const pageDrawn = loadPageData(mountain.id).then((page) => {
+    start(page, mountain);
+  });
   pageDrawn.catch(renderLoadError);
   // The 3D view loads after the page's data has drawn, so it never holds it up.
   Promise.all([satellite, pageDrawn])
     .then(([summary]) => {
-      startMountain3d(import.meta.env.BASE_URL, summary);
+      startMountain3d(import.meta.env.BASE_URL, mountain.id, summary);
     })
     .catch(() => {
       // The page's own failure is shown by renderLoadError; the still stays.

@@ -11,7 +11,6 @@ import type {
   Spread,
   StationData,
 } from "../dataShapes";
-import type { LevelId } from "../settings";
 
 export const spread = (mid: number, low = mid, high = mid, count = 5): Spread => ({
   mid,
@@ -112,7 +111,7 @@ export function levelPeriod(overrides: Partial<LevelPeriod> = {}): LevelPeriod {
 }
 
 // A level with four 3-hourly steps from 2026-12-02 21:00 UTC.
-export function mountainLevel(id: LevelId, overrides: Partial<MountainLevel> = {}): MountainLevel {
+export function mountainLevel(id: string, overrides: Partial<MountainLevel> = {}): MountainLevel {
   return {
     id,
     name: "Summit",

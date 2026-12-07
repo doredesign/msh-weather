@@ -12,8 +12,8 @@ from typing import TYPE_CHECKING, cast
 
 import pytest
 
-from pipeline import forecast
-from pipeline.mountain import Box, Mountain
+from pipeline import forecast_download, forecast_fetch, forecast_gfs, forecast_hrrr, grib_read
+from pipeline.mountain import Box, Mountain, Nomads
 from pipeline.mountain_read import config_path, read_mountain, to_mountain
 from pipeline.shared_models import (
     ModelDownload,
@@ -113,22 +113,20 @@ def test_a_share_holds_one_mountain_under_its_own_keys() -> None:
 def test_a_mountain_s_share_is_what_downloading_for_it_alone_gives(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(forecast, "get", fake_network("forecast-responses.json.gz", as_text=False))
-    monkeypatch.setattr(forecast, "GFS_HOURS", GFS_HOURS)
-    monkeypatch.setattr(forecast, "HRRR_HOURS", HRRR_HOURS)
-    monkeypatch.setattr(forecast, "ECMWF_HOURS", ECMWF_STEPS)
-    monkeypatch.setattr(forecast, "AIFS_HOURS", ECMWF_STEPS)
-    monkeypatch.setattr(forecast, "GRIB_DIR", str(tmp_path))
+    monkeypatch.setattr(
+        forecast_fetch, "get", fake_network("forecast-responses.json.gz", as_text=False)
+    )
+    monkeypatch.setattr(forecast_gfs, "GFS_HOURS", GFS_HOURS)
+    monkeypatch.setattr(forecast_hrrr, "HRRR_HOURS", HRRR_HOURS)
+    monkeypatch.setattr(forecast_download, "ECMWF_HOURS", ECMWF_STEPS)
+    monkeypatch.setattr(forecast_download, "AIFS_HOURS", ECMWF_STEPS)
+    monkeypatch.setattr(grib_read, "GRIB_DIR", str(tmp_path))
     clock = frozen(FORECAST_NOW)
-    download = cast("Callable[..., ModelDownload]", forecast.download)
-    alone = download(
-        model_points(ST_HELENS), ST_HELENS.nomads.gfs_box, ST_HELENS.nomads.hrrr_box, clock
+    alone = forecast_download.download(model_points(ST_HELENS), ST_HELENS.nomads, clock)
+    boxes = Nomads(
+        gfs_box=covering_box([ST_HELENS.nomads.gfs_box]),
+        hrrr_box=covering_box([ST_HELENS.nomads.hrrr_box]),
     )
-    shared = download(
-        shared_points([ST_HELENS]),
-        covering_box([ST_HELENS.nomads.gfs_box]),
-        covering_box([ST_HELENS.nomads.hrrr_box]),
-        clock,
-    )
+    shared = forecast_download.download(shared_points([ST_HELENS]), boxes, clock)
     assert set(alone.raw) >= {"gfs", "hrrr", "ifs", "nws"}
     assert mountain_share(shared, ST_HELENS.id) == alone

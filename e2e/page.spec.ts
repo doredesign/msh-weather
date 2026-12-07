@@ -14,13 +14,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { MOUNTAIN_ID } from "../src/lib/groundSettings";
 import { LIVE_MOUNTAINS } from "../src/lib/liveMountains";
 import { PERIOD_TYPE } from "../src/lib/mountain";
-import {
-  LEVEL,
-  LONE_BUTTE_PATH,
-  MAIN_PAGE_PATH,
-  SATELLITE_MAP_FILE,
-  TERRAIN_DIRECTORY,
-} from "../src/lib/settings";
+import { SATELLITE_MAP_FILE } from "../src/lib/settings";
+import { LEVEL, LONE_BUTTE_PATH, MAIN_PAGE_PATH, TERRAIN_DIRECTORY } from "./stHelensPage";
 
 const REFERENCE = join(
   dirname(fileURLToPath(import.meta.url)),

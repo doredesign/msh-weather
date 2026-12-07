@@ -5,20 +5,23 @@
 // failed with the reason, so scripts/share-image.mjs never publishes a
 // picture of something else.
 
-import { MOUNTAIN_ID } from "../lib/groundSettings";
+import { keyed } from "../lib/dataShapes";
+import { mainPark } from "../lib/pageMountain";
 import { dataUrl } from "../lib/pageText";
 import { type SatelliteSummary, toSatelliteSummary } from "../lib/satelliteView";
-import { DATA_FILE, MAIN_PARK, SATELLITE_MAP_FILE } from "../lib/settings";
+import { DATA_FILE, SATELLITE_MAP_FILE } from "../lib/settings";
 import { shareImageText } from "../lib/shareImage";
 import { SHARE_IMAGE } from "../lib/shareImageSettings";
 import { byId } from "./dom";
-import { loadPageData } from "./pageData";
+import { loadPageData, readPageMountain } from "./pageData";
 
 const WEBGL2 = "webgl2";
 const BASE_URL = import.meta.env.BASE_URL;
+// The share image's mountain, from the page's JSON island (share.astro).
+const MOUNTAIN = readPageMountain();
 
 async function fetchSummary(): Promise<SatelliteSummary> {
-  const response = await fetch(dataUrl(BASE_URL, MOUNTAIN_ID, DATA_FILE.SATELLITE), {
+  const response = await fetch(dataUrl(BASE_URL, MOUNTAIN.id, DATA_FILE.SATELLITE), {
     cache: "no-store",
   });
   if (!response.ok) {
@@ -32,8 +35,9 @@ async function drawShareImage(): Promise<void> {
   if (document.createElement("canvas").getContext(WEBGL2) === null) {
     throw new Error("Drawing the share image: this browser has no WebGL 2");
   }
-  const [page, summary] = await Promise.all([loadPageData(), fetchSummary()]);
-  const text = shareImageText(page.data.parks[MAIN_PARK], page.data.generated_utc, summary);
+  const [page, summary] = await Promise.all([loadPageData(MOUNTAIN.id), fetchSummary()]);
+  const park = keyed(page.data.parks, mainPark(MOUNTAIN).key, "data.json parks");
+  const text = shareImageText(park, page.data.generated_utc, summary);
   byId("share-place").textContent = text.place;
   byId("share-depth").textContent = text.depth;
   byId("share-unit").textContent = text.unit;
@@ -48,7 +52,8 @@ async function drawShareImage(): Promise<void> {
     host: byId("mountain-3d"),
     slot,
     baseUrl: BASE_URL,
-    photoUrl: dataUrl(BASE_URL, MOUNTAIN_ID, SATELLITE_MAP_FILE.LARGE),
+    mountainId: MOUNTAIN.id,
+    photoUrl: dataUrl(BASE_URL, MOUNTAIN.id, SATELLITE_MAP_FILE.LARGE),
     stillAspect: summary.width / summary.height,
     colors: new Map(),
     hasRoutes: false,

@@ -4,8 +4,9 @@
 
 import liveMountainIds from "../../mountains/live.json" with { type: "json" };
 
-// The mountain whose sections the pages hold until each page follows its own
-// mountain (plan 08, stage D); the id names its files in the bucket.
+// The mountain the share image is of (plan 07) and the old /data/ addresses
+// answer for; each page reads its own mountain's id from its config (plan 08,
+// stage D).
 export const MOUNTAIN_ID = "mt-st-helens";
 // Every live mountain, from mountains/live.json, the one list the site, the
 // Worker and the refresh workflow read (plan 08, stage D).
