@@ -89,7 +89,8 @@ const PILL =
   <figure id="satellite" class="group">
     <div class="relative mt-6 sm:mt-5" id="satellite-slot">
       <!-- The render's ragged lower edge is transparent. The forest's dark sits behind it, so the edge reads as more forest and the fade below turns it all to the page's color evenly; the page's white here showed as hill shapes. -->
-      <div class="absolute inset-x-0 top-[66%] bottom-0 bg-ground"></div>
+      <!-- Once the 3D view is drawn it covers the ground itself, and past the far edge of its ground circle there is only sky: the backdrop showed there as a flat gray plane (Rainier's left horizon, 2026-12-07), so it goes. -->
+      <div class="absolute inset-x-0 top-[66%] bottom-0 bg-ground group-data-[mountain3d=ready]:hidden"></div>
       <div
         id="mountain-3d"
         class="absolute inset-x-0 bottom-0 h-[160%] opacity-0 transition-opacity [mask-image:linear-gradient(to_bottom,transparent,black_22%)] motion-reduce:transition-none"

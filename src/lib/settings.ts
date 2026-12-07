@@ -230,7 +230,6 @@ export const MOUNTAIN_3D = {
   HAZE_MAX: 0.3, // how much of the sky's color the farthest ground takes on
   HAZE_NEAR_M: 14_000,
   HAZE_FAR_M: 30_000,
-  OPENING_CLOSER: 0.84, // the opening view's distance, as a share of the still's
   AIM_IN_STILL: 0.5, // where the aim point sits, down the still-sized box
   HEADROOM: 0.6, // canvas height above the still-sized box, as a share of it
   TILT_MIN_DEG: 1,

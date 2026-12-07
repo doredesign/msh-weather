@@ -263,6 +263,7 @@ def test_the_page_words_read_as_written() -> None:
     assert page.station_order == ("pc", "jl", "sm", "sc", "sl", "sw")
     assert page.coarse_model_ft == 3300
     assert page.aim_height_m == 1450
+    assert page.opening_closer == 0.84
     assert page.nwac_weather_line is not None
     assert [park for park, _ in page.about_estimate] == ["marble", "lonebutte"]
     assert [text.layer for text in page.route_layers] == [

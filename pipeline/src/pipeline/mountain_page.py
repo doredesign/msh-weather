@@ -14,6 +14,7 @@ from pipeline.json_shape import JsonObject, ShapeError, as_int, as_list, as_obje
 from pipeline.mountain_fields import (
     Key,
     int_at,
+    number_at,
     object_at,
     objects_at,
     one_of,
@@ -59,6 +60,7 @@ class PageCopy:
     """
 
     aim_height_m: int  # the 3D view circles and aims at this height over the center
+    opening_closer: float  # the 3D view opens this share of the still's distance away
     station_order: tuple[str, ...]
     nwac_weather_line: str | None  # None where NWAC's forecast does not cover the mountain
     reports_intro: str
@@ -93,6 +95,7 @@ def page_from(container: JsonObject, where: str) -> PageCopy:
     at = f"{where}.{Key.PAGE}"
     return PageCopy(
         aim_height_m=int_at(page, Key.AIM_HEIGHT_M, at),
+        opening_closer=number_at(page, Key.OPENING_CLOSER, at),
         station_order=_strings(page, Key.STATION_ORDER, at),
         nwac_weather_line=optional_str_at(page, Key.NWAC_WEATHER_LINE, at),
         reports_intro=str_at(page, Key.REPORTS_INTRO, at),

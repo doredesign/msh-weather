@@ -5,6 +5,7 @@
 // the sky bar (routes, zoom, back to the start) appears. Routes are off when
 // the page opens (Peter, 2026-12-04).
 
+import type { PageMountain } from "../lib/pageMountain";
 import { dataUrl } from "../lib/pageText";
 import type { SatelliteMap, SatelliteSummary } from "../lib/satelliteView";
 import type { RouteLayer } from "../lib/settings";
@@ -82,9 +83,12 @@ function wireSkyBar(mountain: Mountain3d): void {
   byId("mountain-controls").hidden = false;
 }
 
+// Whose ground, and how the 3D view opens on it (pageMountain.ts).
+type Mountain3dFraming = Pick<PageMountain, "id" | "aimHeightM" | "openingCloser">;
+
 async function start(
   baseUrl: string,
-  mountain3d: { id: string; aimHeightM: number },
+  mountain3d: Mountain3dFraming,
   summary: SatelliteSummary,
 ): Promise<void> {
   const photo = photoFor(summary);
@@ -97,6 +101,7 @@ async function start(
     baseUrl,
     mountainId: mountain3d.id,
     aimM: mountain3d.aimHeightM,
+    openingCloser: mountain3d.openingCloser,
     photoUrl: dataUrl(baseUrl, mountain3d.id, photo.image),
     stillAspect: summary.width / summary.height,
     colors: swatchColors(),
@@ -112,7 +117,7 @@ async function start(
 
 export function startMountain3d(
   baseUrl: string,
-  mountain3d: { id: string; aimHeightM: number },
+  mountain3d: Mountain3dFraming,
   summary: SatelliteSummary | null,
 ): void {
   if (summary === null) return;

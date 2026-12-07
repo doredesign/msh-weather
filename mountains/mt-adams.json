@@ -119,7 +119,8 @@
     }
   },
   "page": {
-    "aim_height_m": 2450,
+    "aim_height_m": 1850,
+    "opening_closer": 1.0,
     "nwac_weather_line": "Their mountain weather forecast covers Mount Adams in its West Slopes South zone, with snow levels and ridge winds.",
     "station_order": [],
     "reports_intro": "Climbing and road conditions, read each time the data refreshes.",

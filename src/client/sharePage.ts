@@ -54,6 +54,7 @@ async function drawShareImage(): Promise<void> {
     baseUrl: BASE_URL,
     mountainId: MOUNTAIN.id,
     aimM: MOUNTAIN.aimHeightM,
+    openingCloser: MOUNTAIN.openingCloser,
     photoUrl: dataUrl(BASE_URL, MOUNTAIN.id, SATELLITE_MAP_FILE.LARGE),
     stillAspect: summary.width / summary.height,
     colors: new Map(),

@@ -107,7 +107,8 @@
     }
   },
   "page": {
-    "aim_height_m": 2700,
+    "aim_height_m": 2200,
+    "opening_closer": 1.15,
     "nwac_weather_line": null,
     "station_order": [],
     "reports_intro": "Road and trailhead conditions, read each time the data refreshes.",

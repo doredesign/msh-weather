@@ -36,6 +36,8 @@ export interface Mountain3dOptions {
   mountainId: string;
   // The height the camera circles and aims at over the center (pageMountain.ts).
   aimM: number;
+  // The opening view's distance, as a share of the still's (pageMountain.ts).
+  openingCloser: number;
   photoUrl: string;
   stillAspect: number; // the still's width over its height
   colors: Map<RouteLayer, string>;
@@ -120,7 +122,7 @@ class MountainStage implements Mountain3d {
     const photo = files.photo;
     photo.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     this.scene = buildScene(ground, photo, files.routes, options.colors);
-    this.opening = openingView(ground.info, options.aimM);
+    this.opening = openingView(ground.info, options.aimM, options.openingCloser);
     this.zoom = { closest: this.opening.distance, opening: this.opening.distance };
     this.view = { ...this.opening };
     wireGestures(canvas, {

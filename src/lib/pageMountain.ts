@@ -87,6 +87,8 @@ export interface PageMountain {
   skyline: SkylineDrawing;
   // The 3D view circles and aims at this height over the center (page.aim_height_m).
   aimHeightM: number;
+  // The 3D view opens this share of the still's distance away (page.opening_closer).
+  openingCloser: number;
   // Where the skyline and the satellite still are seen from: "south-southeast".
   viewFrom: string;
 }
@@ -282,6 +284,7 @@ export function toPageMountain(config: MountainConfig, skyline: SkylineDrawing):
     access: config.access && { key: config.access.key, usuallyClosed: config.access.usuallyClosed },
     skyline: withEveryLevel(config, skyline),
     aimHeightM: config.page.aimHeightM,
+    openingCloser: config.page.openingCloser,
     viewFrom: compassWord(bearingDeg(config.summit, config.ground.view.viewpoint)),
   };
 }

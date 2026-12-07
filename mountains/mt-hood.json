@@ -201,7 +201,8 @@
     }
   },
   "page": {
-    "aim_height_m": 2300,
+    "aim_height_m": 1900,
+    "opening_closer": 1.1,
     "station_order": ["mt-hood-test-site", "mud-ridge", "fifteenmile", "red-hill", "blazed-alder"],
     "nwac_weather_line": "Their mountain weather forecast has a line for Mount Hood, with snow levels and ridge winds.",
     "reports_intro": "Climbing, snow and road conditions, read each time the data refreshes.",

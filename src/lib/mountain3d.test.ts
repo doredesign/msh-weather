@@ -97,11 +97,11 @@ describe("the ground's height", () => {
 
 describe("the camera", () => {
   it("opens from the still's direction, a little closer", () => {
-    const view = openingView(flat.info, AIM_M);
+    const view = openingView(flat.info, AIM_M, ST_HELENS.openingCloser);
     expect(view.heading).toBeCloseTo(180); // the viewpoint is due south
     expect(view.tilt).toBe(MOUNTAIN_3D.TILT_MIN_DEG); // the eye is below the aim height
     const still = Math.hypot(20_000, AIM_M - 1000);
-    expect(view.distance).toBeCloseTo(MOUNTAIN_3D.OPENING_CLOSER * still);
+    expect(view.distance).toBeCloseTo(ST_HELENS.openingCloser * still);
   });
 
   it("puts a camera with heading 180 south of the center, which is +z", () => {

@@ -88,6 +88,7 @@ class Key(StrEnum):
     DAY = "day"
     PAGE = "page"
     AIM_HEIGHT_M = "aim_height_m"
+    OPENING_CLOSER = "opening_closer"
     NWAC_WEATHER_LINE = "nwac_weather_line"
     STATION_ORDER = "station_order"
     REPORTS_INTRO = "reports_intro"

@@ -227,6 +227,7 @@ describe("the page's words in the config", () => {
     expect(words.stationOrder).toEqual(["pc", "jl", "sm", "sc", "sl", "sw"]);
     expect(words.coarseModelFt).toBe(3300);
     expect(words.aimHeightM).toBe(1450);
+    expect(words.openingCloser).toBe(0.84);
     expect(words.nwacWeatherLine).toContain("a line for Mount St. Helens");
     expect(words.aboutEstimate.map(([park]) => park)).toEqual(["marble", "lonebutte"]);
     expect(words.routeLayers.map((text) => text.layer)).toEqual([

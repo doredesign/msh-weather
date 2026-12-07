@@ -79,6 +79,7 @@ export const KEY = {
   DAY: "day",
   PAGE: "page",
   AIM_HEIGHT_M: "aim_height_m",
+  OPENING_CLOSER: "opening_closer",
   NWAC_WEATHER_LINE: "nwac_weather_line",
   STATION_ORDER: "station_order",
   REPORTS_INTRO: "reports_intro",
@@ -227,6 +228,8 @@ export interface PageCopyConfig {
   // The 3D view circles and aims at this height over the center, set so its
   // opening view sits where the still has the mountain (St. Helens' by hand, plan 03).
   aimHeightM: number;
+  // The 3D view opens this share of the still's distance away (St. Helens' 0.84, plan 03).
+  openingCloser: number;
   stationOrder: string[];
   // The NWAC card's line, or null where NWAC's forecast does not cover the mountain.
   nwacWeatherLine: string | null;

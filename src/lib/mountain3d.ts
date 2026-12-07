@@ -77,7 +77,7 @@ export function cameraPosition(view: View, aimM: number): Point3 {
 
 // The opening view: from the still's viewpoint direction and height, a little
 // closer, so the 3D view opens where the still is.
-export function openingView(info: TerrainInfo, aimM: number): View {
+export function openingView(info: TerrainInfo, aimM: number, closer: number): View {
   const east = info.viewpoint.east - info.center.east;
   const north = info.viewpoint.north - info.center.north;
   const far = Math.hypot(east, north);
@@ -85,7 +85,7 @@ export function openingView(info: TerrainInfo, aimM: number): View {
   return {
     heading: normalizeHeading(degreesOf(Math.atan2(east, north))),
     tilt: Math.max(MOUNTAIN_3D.TILT_MIN_DEG, degreesOf(Math.atan2(rise, far))),
-    distance: MOUNTAIN_3D.OPENING_CLOSER * Math.hypot(far, rise),
+    distance: closer * Math.hypot(far, rise),
   };
 }
 
