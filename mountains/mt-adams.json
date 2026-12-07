@@ -39,9 +39,7 @@
     {
       "id": "summit",
       "name": "Summit",
-      "place": {
-        "draft": "Name the place at the top, in a climber's words"
-      },
+      "place": "True summit",
       "point": "summit",
       "elev_ft": 12276,
       "season": null
@@ -49,104 +47,25 @@
     {
       "id": "mid",
       "name": "Mid-mountain",
-      "place": {
-        "draft": "Name the place on the climbing route the mid level stands for"
-      },
+      "place": "Lunch Counter",
       "point": "summit",
-      "elev_ft": {
-        "draft": "Pick the mid level's height in feet, from the route"
-      },
+      "elev_ft": 9000,
       "season": null
     },
     {
       "id": "coldsprings",
       "name": "Base",
-      "place": {
-        "draft": "Name the base as climbers know it"
-      },
+      "place": "Cold Springs",
       "point": "coldsprings",
       "elev_ft": 5560,
       "season": null
     }
   ],
-  "stations": [
-    {
-      "key": "potato-hill",
-      "name": "Potato Hill",
-      "triplet": "702:WA:SNTL",
-      "lat": 46.3497,
-      "lon": -121.51415,
-      "elev_ft": 4480,
-      "nws_grid": "PDT/51,147",
-      "nohrsc_id": "PTHW1"
-    },
-    {
-      "key": "surprise-lakes",
-      "name": "Surprise Lakes",
-      "triplet": "804:WA:SNTL",
-      "lat": 46.09497,
-      "lon": -121.76345,
-      "elev_ft": 4280,
-      "nws_grid": "PQR/147,124",
-      "nohrsc_id": "SPLW1"
-    },
-    {
-      "key": "spencer-meadow",
-      "name": "Spencer Meadow",
-      "triplet": "776:WA:SNTL",
-      "lat": 46.1795,
-      "lon": -121.92661,
-      "elev_ft": 3400,
-      "nws_grid": "PQR/143,129",
-      "nohrsc_id": "SPMW1"
-    },
-    {
-      "key": "lost-horse",
-      "name": "Lost Horse",
-      "triplet": "599:WA:SNTL",
-      "lat": 46.35754,
-      "lon": -121.0809,
-      "elev_ft": 5100,
-      "nws_grid": "PDT/64,145",
-      "nohrsc_id": "LOHW1"
-    },
-    {
-      "key": "lone-pine",
-      "name": "Lone Pine",
-      "triplet": "591:WA:SNTL",
-      "lat": 46.27143,
-      "lon": -121.96288,
-      "elev_ft": 3940,
-      "nws_grid": "PQR/143,134",
-      "nohrsc_id": "LPSW1"
-    },
-    {
-      "key": "pinto-rock",
-      "name": "Pinto Rock",
-      "triplet": "1263:WA:SNTL",
-      "lat": 46.32318,
-      "lon": -121.94219,
-      "elev_ft": 4450,
-      "nws_grid": "PQR/144,136",
-      "nohrsc_id": "PINW1"
-    },
-    {
-      "key": "pepper-creek",
-      "name": "Pepper Creek",
-      "triplet": "1104:WA:SNTL",
-      "lat": 46.10242,
-      "lon": -121.95555,
-      "elev_ft": 2140,
-      "nws_grid": "PQR/141,126",
-      "nohrsc_id": "PPCW1"
-    }
-  ],
+  "stations": [],
   "parks": [
     {
       "key": "coldsprings",
-      "name": {
-        "draft": "The sno-park's name, or drop this base from parks if it is not one"
-      },
+      "name": "Cold Springs",
       "point": "coldsprings",
       "elev_ft": 5560,
       "snow": {
@@ -154,9 +73,35 @@
       }
     }
   ],
-  "notes": {
-    "draft": "The written sources to summarize: a Claude session finds them and drafts each one's docs/Data-sources.md row and brief; Peter approves each before any code fetches it"
-  },
+  "notes": [
+    {
+      "key": "cliff_mass",
+      "source": "Cliff Mass Weather Blog",
+      "who": "Cliff Mass, UW atmospheric sciences",
+      "fetch_url": "https://cliffmass.blogspot.com/feeds/posts/default?alt=json&max-results=1",
+      "link_prefix": "https://cliffmass.blogspot.com/",
+      "note_for": "forecasters",
+      "kind": "blog_feed",
+      "brief": "The text is the latest post on Cliff Mass's weather blog. In one sentence say what it is about. Begin with exactly \"Local:\" if it is about Mount Adams or the south Washington Cascades, otherwise with exactly \"Broader context, not a Mt Adams forecast:\". `date` is the post date.",
+      "max_chars": 320,
+      "window": null
+    },
+    {
+      "key": "adams_climbing_report",
+      "source": "Mt. Adams Climbing Conditions Report",
+      "who": null,
+      "fetch_url": "https://www.fs.usda.gov/r06/giffordpinchot/about-area/mt-adams-climbing-conditions-report",
+      "link_prefix": "https://www.fs.usda.gov/r06/giffordpinchot/about-area/mt-adams-climbing-conditions-report",
+      "note_for": "coldsprings",
+      "kind": "page",
+      "brief": "The page is the Forest Service's Mt. Adams climbing conditions report. In two to four sentences cover what matters to someone climbing the South Climb from Cold Springs: whether the road to the South Climb trailhead is open and how far, snow on the route and where it starts, the route it recommends (Crescent Ridge or Suksdorf Ridge) and its hazards, and water. Mention the climbing pass only if the report's date falls between May 1 and September 30. Do not repeat any avalanche danger rating. Do not copy its wording. `date` is the route update date.",
+      "max_chars": 700,
+      "window": {
+        "start": "South Climb Route Update",
+        "ends": ["Search and Rescue", "Last updated"]
+      }
+    }
+  ],
   "ground": {
     "center": {
       "lat": 46.201493,
@@ -172,5 +117,80 @@
       "eye_m": 500,
       "half_width_deg": 16
     }
+  },
+  "page": {
+    "aim_height_m": 2450,
+    "nwac_weather_line": "Their mountain weather forecast covers Mount Adams in its West Slopes South zone, with snow levels and ridge winds.",
+    "station_order": [],
+    "reports_intro": "Climbing and road conditions, read each time the data refreshes.",
+    "written_sources": "the Mt. Adams Climbing Conditions Report, the Cliff Mass Weather Blog",
+    "coarse_model_ft": null,
+    "calibration_credit": null,
+    "about_estimate": {},
+    "route_layers": [
+      {
+        "layer": "climbing",
+        "name": "Climbing route",
+        "note": "South Climb Trail from Cold Springs"
+      },
+      {
+        "layer": "loowit",
+        "name": "Round the Mountain Trail",
+        "note": "Round the mountain's south side"
+      }
+    ],
+    "links_peek": "Forest Service, NWS, NWAC and more",
+    "links": [
+      {
+        "title": "Forest Service: Mt. Adams climbing conditions",
+        "url": "https://www.fs.usda.gov/r06/giffordpinchot/about-area/mt-adams-climbing-conditions-report",
+        "park": null
+      },
+      {
+        "title": "NWAC avalanche forecast, West Slopes South",
+        "url": "https://nwac.us/forecasts/avalanche/west-slopes-south",
+        "park": null
+      },
+      {
+        "title": "NWAC mountain weather forecast",
+        "url": "https://nwac.us/mountain-weather-forecast/",
+        "park": null
+      },
+      {
+        "title": "NWS point forecast: Cold Springs",
+        "url": "https://forecast.weather.gov/MapClick.php?lat=46.1283&lon=-121.4759",
+        "park": "coldsprings"
+      },
+      {
+        "title": "NWS Pendleton forecast discussion",
+        "url": "https://forecast.weather.gov/product.php?site=PDT&issuedby=PDT&product=AFD",
+        "park": null
+      },
+      {
+        "title": "Forest Service: South Climb Trailhead",
+        "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/trailhead-south-climb",
+        "park": "coldsprings"
+      },
+      {
+        "title": "Forest Service: Climbing Mt. Adams",
+        "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/mt-adams-summit",
+        "park": null
+      },
+      {
+        "title": "NOAA interactive snow map",
+        "url": "https://www.nohrsc.noaa.gov/interactive/html/map.html",
+        "park": null
+      },
+      {
+        "title": "Mountain-Forecast",
+        "url": "https://www.mountain-forecast.com/",
+        "park": null
+      },
+      {
+        "title": "Cliff Mass Weather Blog",
+        "url": "https://cliffmass.blogspot.com/",
+        "park": null
+      }
+    ]
   }
 }

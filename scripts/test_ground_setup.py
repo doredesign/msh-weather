@@ -33,8 +33,9 @@ import route_geometry  # noqa: E402
 from ground_config import ground_from_config, ground_json, places_from_config  # noqa: E402
 from ground_run import run_ground  # noqa: E402
 from pipeline.satellite_settings import ELEVATION_FILE, ELEVATION_INFO_FILE, ElevationField  # noqa: E402
-from setup_file import Layer, SetupError, read_setup  # noqa: E402
+from setup_file import Layer, MountainSetup, SetupError, SkylineMark, read_setup  # noqa: E402
 from skyline_drawing import GRID_DEG, POINT_URL, POINT_VALUE_KEY, skyline_box  # noqa: E402
+from trail_routes import ROUTES_FILE  # noqa: E402
 from utm_zone10 import METERS_PER_DEGREE, from_utm, to_utm  # noqa: E402
 
 REPO = HERE.parent
@@ -377,6 +378,37 @@ def test_the_ground_step_drafts_a_new_mountains_block_and_files() -> None:
         assert skyline["landmarks"]["summit"]["y"] < skyline["landmarks"]["lot"]["y"]
         assert any("no mark for mid" in line for line in result.report), result.report
         assert any(line.startswith("## Trail candidates") for line in result.report)
+
+
+def test_a_mountain_that_picks_no_routes_still_gets_a_routes_file_with_none() -> None:
+    """The 3D view and the upload's terrain checks read routes.json for every mountain (Rainier picks none, Q-0022)."""
+    config = made_up_config()
+    lat, lon = from_utm(*CONE_CENTER_UTM)
+    config["ground"] = {
+        "center": {"lat": round(lat, 6), "lon": round(lon, 6)},
+        "grid_half_m": 6600,
+        "radius_m": 6000,
+        "view": {"viewpoint": {"lat": 45.8, "lon": -122.45}, "eye_m": 1000, "half_width_deg": 16},
+    }
+    marks = (SkylineMark("summit", None), SkylineMark("lot", None))  # a setup file marks its levels, as Rainier's does
+    no_picks = MountainSetup((), (), marks, (), (), None, ())
+    for setup in (None, no_picks):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            folders = (root / "terrain", root / "ground", root / "mountain")
+            run_ground(
+                made_up_fetch,
+                made_up_fetch,
+                places_from_config(config),
+                ground_from_config(config),
+                setup,
+                folders,
+                "x",
+                dt.date(2026, 12, 4),
+            )
+            routes = json.loads((folders[0] / ROUTES_FILE).read_text())
+            assert routes["routes"] == [], (setup, routes)
+            assert routes["circle_radius_m"] == 6000.0, routes
 
 
 def test_the_ground_step_checks_a_finished_block_and_keeps_its_values() -> None:

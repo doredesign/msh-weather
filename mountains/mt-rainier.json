@@ -39,9 +39,7 @@
     {
       "id": "summit",
       "name": "Summit",
-      "place": {
-        "draft": "Name the place at the top, in a climber's words"
-      },
+      "place": "Columbia Crest",
       "point": "summit",
       "elev_ft": 14406,
       "season": null
@@ -49,21 +47,15 @@
     {
       "id": "mid",
       "name": "Mid-mountain",
-      "place": {
-        "draft": "Name the place on the climbing route the mid level stands for"
-      },
+      "place": "Camp Muir",
       "point": "summit",
-      "elev_ft": {
-        "draft": "Pick the mid level's height in feet, from the route"
-      },
+      "elev_ft": 10080,
       "season": null
     },
     {
       "id": "paradise",
       "name": "Base",
-      "place": {
-        "draft": "Name the base as climbers know it"
-      },
+      "place": "Paradise",
       "point": "paradise",
       "elev_ft": 5425,
       "season": null
@@ -71,7 +63,7 @@
   ],
   "stations": [
     {
-      "key": "paradise",
+      "key": "paradise-snotel",
       "name": "Paradise",
       "triplet": "679:WA:SNTL",
       "lat": 46.78266,
@@ -79,135 +71,61 @@
       "elev_ft": 5150,
       "nws_grid": "SEW/136,26",
       "nohrsc_id": "AFSW1"
-    },
-    {
-      "key": "mowich",
-      "name": "Mowich",
-      "triplet": "941:WA:SNTL",
-      "lat": 46.92833,
-      "lon": -121.95232,
-      "elev_ft": 3170,
-      "nws_grid": "SEW/129,33",
-      "nohrsc_id": "MHSW1"
-    },
-    {
-      "key": "cayuse-pass",
-      "name": "Cayuse Pass",
-      "triplet": "1085:WA:SNTL",
-      "lat": 46.86956,
-      "lon": -121.53434,
-      "elev_ft": 5260,
-      "nws_grid": "SEW/143,30",
-      "nohrsc_id": null
-    },
-    {
-      "key": "morse-lake",
-      "name": "Morse Lake",
-      "triplet": "642:WA:SNTL",
-      "lat": 46.90585,
-      "lon": -121.4827,
-      "elev_ft": 5400,
-      "nws_grid": "PDT/56,173",
-      "nohrsc_id": "MRSW1"
-    },
-    {
-      "key": "skate-creek",
-      "name": "Skate Creek",
-      "triplet": "1257:WA:SNTL",
-      "lat": 46.64336,
-      "lon": -121.83044,
-      "elev_ft": 3770,
-      "nws_grid": "SEW/131,20",
-      "nohrsc_id": "SKTW1"
-    },
-    {
-      "key": "burnt-mountain",
-      "name": "Burnt Mountain",
-      "triplet": "942:WA:SNTL",
-      "lat": 47.0444,
-      "lon": -121.94032,
-      "elev_ft": 4160,
-      "nws_grid": "SEW/132,39",
-      "nohrsc_id": "BUSW1"
-    },
-    {
-      "key": "huckleberry-creek",
-      "name": "Huckleberry Creek",
-      "triplet": "928:WA:SNTL",
-      "lat": 47.06565,
-      "lon": -121.58778,
-      "elev_ft": 2250,
-      "nws_grid": "SEW/143,39",
-      "nohrsc_id": "HKSW1"
-    },
-    {
-      "key": "corral-pass",
-      "name": "Corral Pass",
-      "triplet": "418:WA:SNTL",
-      "lat": 47.01872,
-      "lon": -121.46464,
-      "elev_ft": 5810,
-      "nws_grid": "SEW/148,35",
-      "nohrsc_id": "COPW1"
-    },
-    {
-      "key": "bumping-ridge",
-      "name": "Bumping Ridge",
-      "triplet": "375:WA:SNTL",
-      "lat": 46.81003,
-      "lon": -121.33058,
-      "elev_ft": 4600,
-      "nws_grid": "PDT/60,168",
-      "nohrsc_id": "BMPW1"
-    },
-    {
-      "key": "white-pass-e-s",
-      "name": "White Pass E.S.",
-      "triplet": "863:WA:SNTL",
-      "lat": 46.64142,
-      "lon": -121.38153,
-      "elev_ft": 4440,
-      "nws_grid": "PDT/57,160",
-      "nohrsc_id": "WHPW1"
-    },
-    {
-      "key": "pigtail-peak",
-      "name": "Pigtail Peak",
-      "triplet": "692:WA:SNTL",
-      "lat": 46.62153,
-      "lon": -121.38643,
-      "elev_ft": 5800,
-      "nws_grid": "PDT/56,159",
-      "nohrsc_id": "PGPW1"
-    },
-    {
-      "key": "lynn-lake",
-      "name": "Lynn Lake",
-      "triplet": "1069:WA:SNTL",
-      "lat": 47.20172,
-      "lon": -121.77972,
-      "elev_ft": 3900,
-      "nws_grid": "SEW/139,45",
-      "nohrsc_id": "LAKW1"
     }
   ],
   "parks": [
     {
       "key": "paradise",
-      "name": {
-        "draft": "The sno-park's name, or drop this base from parks if it is not one"
-      },
+      "name": "Paradise",
       "point": "paradise",
       "elev_ft": 5425,
       "snow": {
         "kind": "measured",
-        "station": "paradise"
+        "station": "paradise-snotel"
       }
     }
   ],
-  "notes": {
-    "draft": "The written sources to summarize: a Claude session finds them and drafts each one's docs/Data-sources.md row and brief; Peter approves each before any code fetches it"
-  },
+  "notes": [
+    {
+      "key": "cliff_mass",
+      "source": "Cliff Mass Weather Blog",
+      "who": "Cliff Mass, UW atmospheric sciences",
+      "fetch_url": "https://cliffmass.blogspot.com/feeds/posts/default?alt=json&max-results=1",
+      "link_prefix": "https://cliffmass.blogspot.com/",
+      "note_for": "forecasters",
+      "kind": "blog_feed",
+      "brief": "The text is the latest post on Cliff Mass's weather blog. In one sentence say what it is about. Begin with exactly \"Local:\" if it is about Mount Rainier or the central Washington Cascades, otherwise with exactly \"Broader context, not a Mt Rainier forecast:\". `date` is the post date.",
+      "max_chars": 320,
+      "window": null
+    },
+    {
+      "key": "rainier_climbing_rangers",
+      "source": "Mount Rainier climbing rangers",
+      "who": "National Park Service",
+      "fetch_url": "https://mountrainierclimbing.blogspot.com/feeds/posts/default?alt=json&max-results=1",
+      "link_prefix": "https://mountrainierclimbing.blogspot.com/",
+      "note_for": "paradise",
+      "kind": "blog_feed",
+      "brief": "The text is the latest post on the Mount Rainier climbing rangers' blog, from the National Park Service. In two to four sentences cover what matters to someone climbing or skiing from Paradise by the Muir Snowfield and the Disappointment Cleaver: conditions on the Muir Snowfield and at Camp Muir, the state of the route above (crevasses, ladders and fixed lines, icefall and rockfall), and any permit, registration or shelter changes it announces. If the post is about another route or another side of the mountain, say which in the first sentence and do not present it as conditions on the Paradise side. Do not repeat any avalanche danger rating. Do not copy its wording. `date` is the post date.",
+      "max_chars": 700,
+      "window": null
+    },
+    {
+      "key": "rainier_road_status",
+      "source": "Mount Rainier National Park road status",
+      "who": null,
+      "fetch_url": "https://www.nps.gov/mora/planyourvisit/road-status.htm",
+      "link_prefix": "https://www.nps.gov/mora/planyourvisit/road-status.htm",
+      "note_for": "paradise",
+      "kind": "page",
+      "brief": "The page is Mount Rainier National Park's road status report. In one or two sentences give whether the road from Longmire to Paradise is open, any gate schedule or nightly closure it states, and any rule on tire chains. Leave out the other park roads. If it says the day's gate status is posted elsewhere, say the park posts it in its alerts. Do not copy its wording. `date` is the date after \"Updated\".",
+      "max_chars": 400,
+      "window": {
+        "start": "Road Status - Updated",
+        "ends": ["Mowich Lake Road", "Paradise Valley Road"]
+      }
+    }
+  ],
   "ground": {
     "center": {
       "lat": 46.85397,
@@ -223,5 +141,79 @@
       "eye_m": 400,
       "half_width_deg": 16
     }
+  },
+  "page": {
+    "aim_height_m": 3000,
+    "nwac_weather_line": "Their mountain weather forecast has a line for Paradise, with rain and snow amounts, and gives snow levels and ridge winds for the West Slopes South.",
+    "station_order": ["paradise-snotel"],
+    "reports_intro": "Climbing and road conditions, read each time the data refreshes.",
+    "written_sources": "the Mount Rainier climbing rangers' blog, the park's road status report, the Cliff Mass Weather Blog",
+    "coarse_model_ft": null,
+    "calibration_credit": null,
+    "about_estimate": {},
+    "route_layers": [],
+    "links_peek": "Park Service, NWS, NWAC and more",
+    "links": [
+      {
+        "title": "Park Service: Climbing Mount Rainier",
+        "url": "https://www.nps.gov/mora/planyourvisit/climbing.htm",
+        "park": null
+      },
+      {
+        "title": "Mount Rainier climbing rangers' blog",
+        "url": "https://mountrainierclimbing.blogspot.com/",
+        "park": null
+      },
+      {
+        "title": "NWAC avalanche forecast, West Slopes South",
+        "url": "https://nwac.us/forecasts/avalanche/west-slopes-south",
+        "park": null
+      },
+      {
+        "title": "NWAC mountain weather forecast",
+        "url": "https://nwac.us/mountain-weather-forecast/",
+        "park": null
+      },
+      {
+        "title": "NWS point forecast: Paradise",
+        "url": "https://forecast.weather.gov/MapClick.php?lat=46.7862&lon=-121.7354",
+        "park": "paradise"
+      },
+      {
+        "title": "NWS Seattle forecast discussion",
+        "url": "https://forecast.weather.gov/product.php?site=SEW&issuedby=SEW&product=AFD",
+        "park": null
+      },
+      {
+        "title": "Park Service: road status",
+        "url": "https://www.nps.gov/mora/planyourvisit/road-status.htm",
+        "park": "paradise"
+      },
+      {
+        "title": "Park Service: Paradise",
+        "url": "https://www.nps.gov/mora/planyourvisit/paradise.htm",
+        "park": "paradise"
+      },
+      {
+        "title": "Park Service: Disappointment Cleaver route brief (PDF)",
+        "url": "https://www.nps.gov/mora/planyourvisit/upload/Disappointment-Cleaver-Routebrief-2017_FINAL.pdf",
+        "park": null
+      },
+      {
+        "title": "NOAA interactive snow map",
+        "url": "https://www.nohrsc.noaa.gov/interactive/html/map.html",
+        "park": null
+      },
+      {
+        "title": "Mountain-Forecast",
+        "url": "https://www.mountain-forecast.com/",
+        "park": null
+      },
+      {
+        "title": "Cliff Mass Weather Blog",
+        "url": "https://cliffmass.blogspot.com/",
+        "park": null
+      }
+    ]
   }
 }

@@ -7,7 +7,7 @@ import { mainPark } from "../lib/pageMountain";
 import { refreshedText } from "../lib/pageText";
 import { pickReadouts, readConditions } from "../lib/readouts";
 import type { Mode, Readout } from "../lib/seasonView";
-import { isHugeReadout, MODES, snowComingReadout } from "../lib/seasonView";
+import { FIGURE_ROOM, isHugeReadout, MODES, NO_FIGURE, snowComingReadout } from "../lib/seasonView";
 import { byId, make, replaceChildren, setPressed } from "./dom";
 import type { PageActions, PageState } from "./state";
 
@@ -25,10 +25,18 @@ export function headerReadouts(state: PageState): Readout[] {
 
 function readoutElement(readout: Readout, isHuge: boolean): HTMLElement {
   const size = isHuge ? "text-7xl sm:text-9xl" : "text-[2.4rem] sm:text-7xl";
+  const hasFigure = readout.big !== NO_FIGURE;
+  const number = make(
+    "span",
+    `font-display font-black ${size} leading-[0.9] tracking-tight tabular-nums`,
+    [hasFigure ? readout.big : FIGURE_ROOM],
+  );
+  if (!hasFigure) {
+    number.classList.add("invisible");
+    number.setAttribute("aria-hidden", "true");
+  }
   const figure = make("p", "mt-1 flex items-baseline gap-x-1.5 whitespace-nowrap sm:mt-2", [
-    make("span", `font-display font-black ${size} leading-[0.9] tracking-tight tabular-nums`, [
-      readout.big,
-    ]),
+    number,
   ]);
   if (readout.unit !== null) {
     figure.append(make("span", "font-display text-xl font-bold sm:text-3xl", [readout.unit]));

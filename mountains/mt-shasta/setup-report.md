@@ -76,7 +76,7 @@ Stations within 15 miles of the base:
 - Median ground on rings round the summit: 1 km 3,749 m, 2 km 3,276 m, 3 km 2,991 m, 4 km 2,685 m, 5 km 2,418 m, 6 km 2,213 m, 7 km 2,044 m, 8 km 1,910 m, 9 km 1,776 m, 10 km 1,654 m, 11 km 1,560 m, 12 km 1,456 m, 13 km 1,375 m, 14 km 1,323 m, 15 km 1,223 m, 16 km 1,184 m
 - The rule's grid: 15,600 m each way; heightmap cells of 50 m.
 - The rule's view: 41.1176, -122.4012, eye 1,600 m (ground there 1,541 m), 16 degrees either side of the summit.
-- The draft's ground block takes the rules' values.
+- The config's: radius 15,000 m, grid 15,600 m each way (the same as the rules); viewpoint 41.1176, -122.4012 (0 m from the rule's), eye 1,600 m. The config's are used.
 
 How well the contours fit circles (rms: how far the kept points lie from their circle; dropped: points too far off, such as canyons, ridges and an open crater side):
 
@@ -91,7 +91,10 @@ How well the contours fit circles (rms: how far the kept points lie from their c
 
 Fitted center: 41.408341, -122.201852, 592 m at 261 degrees from the summit point; the heights' centers lie 13 to 394 m from it. The grid is centered on 41.408346, -122.201851, 0.6 m from the fit (allowed 2 m).
 
-No routes drawn: the setup file names none yet, so no routes.json was written.
+Routes drawn that a person must confirm:
+
+- Bunny Flat Trail (03W05, climbing): The start of the Avalanche Gulch climb; its mapped line stops short of Horse Camp, and the route above is cross-country with no Forest Service line (copy-draft.md, question 7)
+- Sand Flat Trail (03W01, trails): The Forest Service's alternative start to Bunny Flat, under other trails (copy-draft.md, question 7)
 
 ## Trail candidates
 
@@ -107,9 +110,9 @@ Every named Forest Service trail with a piece inside the 3D view's circle, highe
 | 03W38 | PANTHER SPRING | 0.3 km | 2,342 to 2,359 m | 5,401 m |  |
 | 03W37 | PANTHER MEADOWS | 0.9 km | 2,275 to 2,358 m | 5,380 m |  |
 | 03W39 | PANTHER CAUSEWAY | 0.2 km | 2,342 to 2,345 m | 5,497 m |  |
-| 03W01 | SAND FLAT | 1.6 km | 2,072 to 2,289 m | 5,309 m |  |
+| 03W01 | SAND FLAT | 1.6 km | 2,072 to 2,289 m | 5,309 m | yes |
 | 5705 | WHALEBACK | 2.1 km | 2,249 to 2,283 m | 13,227 m |  |
-| 03W05 | BUNNY FLAT | 1.6 km | 2,113 to 2,242 m | 5,571 m |  |
+| 03W05 | BUNNY FLAT | 1.6 km | 2,113 to 2,242 m | 5,571 m | yes |
 | 03W32 | INCONSTANCE | 3.0 km | 2,002 to 2,171 m | 6,642 m |  |
 | 03W35 | RED FIR RIDGE | 3.3 km | 2,019 to 2,164 m | 6,065 m |  |
 | 03W23 | COQUETTE | 2.0 km | 1,901 to 2,089 m | 5,958 m |  |

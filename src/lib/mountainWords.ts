@@ -3,12 +3,12 @@
 // page's title and description, a sno-park page's, where the views are seen
 // from, the ECMWF credit's tail, and how far the nearest station is.
 
-import { formatNumber } from "./format";
+import { baseNoun, formatNumber } from "./format";
 import type { MonthDay } from "./mountainConfigShape";
 import { SNOW_KIND } from "./mountainConfigShape";
 import type { NearestStation, PageMountain, PagePark } from "./pageMountain";
 import { levelOf, mainPark } from "./pageMountain";
-import { NWS_OFFICE_NAME } from "./settings";
+import { BASE_NOUN, NWS_OFFICE_NAME } from "./settings";
 
 export function siteTitle(mountain: PageMountain): string {
   return `${mountain.name} snow and weather`;
@@ -47,10 +47,6 @@ export function profileLabel(mountain: PageMountain): string {
 
 export function ecmwfTail(mountain: PageMountain): string {
   return `. ECMWF does not accept any liability whatsoever for any error or omission in the data, their availability, or for any loss or damage arising from their use. Subset to the ${mountain.name} area and turned into charts.`;
-}
-
-export function nwacWeatherLine(mountain: PageMountain): string {
-  return `Their mountain weather forecast has a line for ${mountain.name}, with snow levels and ridge winds.`;
 }
 
 export function nwsOfficeName(office: string): string {
@@ -100,7 +96,9 @@ const feetText = (feet: number): string => `${formatNumber(feet)} ft`;
 export function forecastLevelsText(mountain: PageMountain): string {
   const summit = levelOf(mountain, mountain.summitLevel);
   const mid = levelOf(mountain, mountain.midLevel);
-  return `the summit (${feetText(summit.elevFt)}), mid-mountain (${feetText(mid.elevFt)}), the base (${baseText(mountain)}) and each sno-park`;
+  const hasSnoPark = mountain.parks.some((park) => baseNoun(park.name) === BASE_NOUN.SNO_PARK);
+  const parks = hasSnoPark ? " and each sno-park" : "";
+  return `the summit (${feetText(summit.elevFt)}), mid-mountain (${feetText(mid.elevFt)}), the base (${baseText(mountain)})${parks}`;
 }
 
 function baseText(mountain: PageMountain): string {

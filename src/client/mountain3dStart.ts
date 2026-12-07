@@ -84,7 +84,7 @@ function wireSkyBar(mountain: Mountain3d): void {
 
 async function start(
   baseUrl: string,
-  mountainId: string,
+  mountain3d: { id: string; aimHeightM: number },
   summary: SatelliteSummary,
 ): Promise<void> {
   const photo = photoFor(summary);
@@ -95,8 +95,9 @@ async function start(
     host,
     slot: byId("satellite-slot"),
     baseUrl,
-    mountainId,
-    photoUrl: dataUrl(baseUrl, mountainId, photo.image),
+    mountainId: mountain3d.id,
+    aimM: mountain3d.aimHeightM,
+    photoUrl: dataUrl(baseUrl, mountain3d.id, photo.image),
     stillAspect: summary.width / summary.height,
     colors: swatchColors(),
     hasRoutes: true,
@@ -111,11 +112,11 @@ async function start(
 
 export function startMountain3d(
   baseUrl: string,
-  mountainId: string,
+  mountain3d: { id: string; aimHeightM: number },
   summary: SatelliteSummary | null,
 ): void {
   if (summary === null) return;
-  start(baseUrl, mountainId, summary).catch((error: unknown) => {
+  start(baseUrl, mountain3d, summary).catch((error: unknown) => {
     byId("mountain-3d").replaceChildren();
     reportError(error);
   });

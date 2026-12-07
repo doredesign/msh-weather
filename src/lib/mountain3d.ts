@@ -64,24 +64,24 @@ export function normalizeHeading(heading: number): number {
   return ((heading % FULL_TURN_DEG) + FULL_TURN_DEG) % FULL_TURN_DEG;
 }
 
-// The camera's place for a view: on a circle around the aim point, above the
-// mountain's center.
-export function cameraPosition(view: View): Point3 {
+// The camera's place for a view: on a circle around the aim point, aimM
+// above the mountain's center (the config's page.aim_height_m).
+export function cameraPosition(view: View, aimM: number): Point3 {
   const across = view.distance * cosOf(view.tilt);
   return {
     x: across * sinOf(view.heading),
-    y: MOUNTAIN_3D.AIM_HEIGHT_M + view.distance * sinOf(view.tilt),
+    y: aimM + view.distance * sinOf(view.tilt),
     z: -across * cosOf(view.heading),
   };
 }
 
 // The opening view: from the still's viewpoint direction and height, a little
 // closer, so the 3D view opens where the still is.
-export function openingView(info: TerrainInfo): View {
+export function openingView(info: TerrainInfo, aimM: number): View {
   const east = info.viewpoint.east - info.center.east;
   const north = info.viewpoint.north - info.center.north;
   const far = Math.hypot(east, north);
-  const rise = info.viewpoint.eyeM - MOUNTAIN_3D.AIM_HEIGHT_M;
+  const rise = info.viewpoint.eyeM - aimM;
   return {
     heading: normalizeHeading(degreesOf(Math.atan2(east, north))),
     tilt: Math.max(MOUNTAIN_3D.TILT_MIN_DEG, degreesOf(Math.atan2(rise, far))),
@@ -110,10 +110,15 @@ const TILT_STEPS = Math.round(
 
 // The lowest tilt that keeps the camera GROUND_CLEARANCE_M above the ground
 // beneath it, so it never looks out from inside a ridge.
-export function lowestTilt(ground: Ground, heading: number, distance: number): number {
+export function lowestTilt(
+  ground: Ground,
+  heading: number,
+  distance: number,
+  aimM: number,
+): number {
   for (let step = 0; step < TILT_STEPS; step++) {
     const tilt = MOUNTAIN_3D.TILT_MIN_DEG + step * MOUNTAIN_3D.TILT_SEARCH_STEP_DEG;
-    const camera = cameraPosition({ heading, tilt, distance });
+    const camera = cameraPosition({ heading, tilt, distance }, aimM);
     const floor = groundHeightAt(ground, camera.x, camera.z) + MOUNTAIN_3D.GROUND_CLEARANCE_M;
     if (camera.y >= floor) return tilt;
   }
@@ -122,10 +127,11 @@ export function lowestTilt(ground: Ground, heading: number, distance: number): n
 
 // A view kept inside the limits: any heading, distance between the closest
 // and the opening view, tilt between the lowest safe tilt and TILT_MAX_DEG.
-export function settleView(view: View, ground: Ground, zoom: ZoomRange): View {
+export function settleView(view: View, ground: Ground, zoom: ZoomRange, aimM: number): View {
   const heading = normalizeHeading(view.heading);
   const distance = clamp(view.distance, zoom.closest, zoom.opening);
-  const tilt = clamp(view.tilt, lowestTilt(ground, heading, distance), MOUNTAIN_3D.TILT_MAX_DEG);
+  const lowest = lowestTilt(ground, heading, distance, aimM);
+  const tilt = clamp(view.tilt, lowest, MOUNTAIN_3D.TILT_MAX_DEG);
   return { heading, tilt, distance };
 }
 

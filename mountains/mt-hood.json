@@ -201,7 +201,9 @@
     }
   },
   "page": {
+    "aim_height_m": 2300,
     "station_order": ["mt-hood-test-site", "mud-ridge", "fifteenmile", "red-hill", "blazed-alder"],
+    "nwac_weather_line": "Their mountain weather forecast has a line for Mount Hood, with snow levels and ridge winds.",
     "reports_intro": "Climbing, snow and road conditions, read each time the data refreshes.",
     "written_sources": "the Mt. Hood Climbing Rangers, Timberline Lodge, the Mt. Hood National Forest snow report, the Cliff Mass Weather Blog",
     "coarse_model_ft": null,

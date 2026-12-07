@@ -2,7 +2,8 @@
 // handled in UTC so a date never shifts with the reader's time zone; moments
 // (ISO times) are shown in Pacific time, the mountain's.
 
-import { LOCALE, TIME_ZONE } from "./settings";
+import type { BaseNoun } from "./settings";
+import { BASE_NOUN, LOCALE, SNO_PARK_SUFFIX, TIME_ZONE } from "./settings";
 
 export const DASH = "–";
 const MS_PER_DAY = 86_400_000;
@@ -142,6 +143,11 @@ export function present(values: readonly (number | null)[]): number[] {
 export function listJoin(items: readonly string[]): string {
   if (items.length < 2) return items.join("");
   return `${items.slice(0, -1).join(", ")} and ${items.slice(-1).join("")}`;
+}
+
+// "sno-park" for a base named as one ("Lone Butte Sno-Park"), else "base".
+export function baseNoun(name: string): BaseNoun {
+  return name.endsWith(SNO_PARK_SUFFIX) ? BASE_NOUN.SNO_PARK : BASE_NOUN.BASE;
 }
 
 export function shortParkName(name: string, suffix: string): string {

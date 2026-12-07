@@ -28,6 +28,7 @@ from utm_zone10 import distance_and_bearing, from_utm, offset_place, to_utm
 
 CRS = "EPSG:32610"
 RECENTER_ROUNDS = 3  # a new mountain's grid is fetched again on the fine fit, until the fit agrees
+NO_PICKS = MountainSetup((), (), (), (), (), None, ())  # a mountain with no setup file picks nothing
 
 
 @dataclass(frozen=True)
@@ -102,14 +103,15 @@ def run_ground(
     marks = skyline_marks(places, setup, report)
     view = View(places.summit, float(block.radius_m), block.viewpoint, float(block.eye_m), float(block.half_width_deg))
     write_skyline(draw_skyline(fetch, view, marks), mountain_dir)
-    if setup is not None and (setup.trails or setup.roads or setup.own_lines):
-        write_routes(build_routes(fetch, setup, mountain_dir, info, terrain_dir, today), terrain_dir)
-        to_confirm = [pick for pick in setup.trails + setup.roads if pick.to_confirm]
-        if to_confirm:
-            report += ["", "Routes drawn that a person must confirm:", ""]
-            report += [f"- {pick.name} ({pick.number}, {pick.layer}): {pick.to_confirm}" for pick in to_confirm]
-    else:
-        report += ["", "No routes drawn: the setup file names none yet, so no routes.json was written."]
+    # Every mountain gets a routes.json, an empty one when it picks none: the 3D view and the upload's checks read it.
+    picks = setup if setup is not None else NO_PICKS
+    write_routes(build_routes(fetch, picks, mountain_dir, info, terrain_dir, today), terrain_dir)
+    to_confirm = [pick for pick in picks.trails + picks.roads if pick.to_confirm]
+    if to_confirm:
+        report += ["", "Routes drawn that a person must confirm:", ""]
+        report += [f"- {pick.name} ({pick.number}, {pick.layer}): {pick.to_confirm}" for pick in to_confirm]
+    if not (picks.trails or picks.roads or picks.own_lines):
+        report += ["", "No routes drawn: the setup file names none, so routes.json lists none."]
     report += candidates_report(trail_candidates(fetch, info, terrain_dir), setup)
     return GroundResult(block, report)
 

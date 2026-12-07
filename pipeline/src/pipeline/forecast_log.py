@@ -43,6 +43,8 @@ ISSUED_DATE_CHARS = 10
 
 def fetch_snotel(stations: Iterable[Station], today: dt.date) -> Observations:
     names = {s.triplet: s.name for s in stations}
+    if not names:  # a mountain with no station (AWDB answers a request for none with 400)
+        return {}
     end = today
     begin = end - dt.timedelta(days=SNOTEL_LOG_DAYS)
     url = SNOTEL_LOG.format(triplets=",".join(names), begin=begin, end=end)

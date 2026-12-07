@@ -87,6 +87,8 @@ class Key(StrEnum):
     MONTH = "month"
     DAY = "day"
     PAGE = "page"
+    AIM_HEIGHT_M = "aim_height_m"
+    NWAC_WEATHER_LINE = "nwac_weather_line"
     STATION_ORDER = "station_order"
     REPORTS_INTRO = "reports_intro"
     WRITTEN_SOURCES = "written_sources"

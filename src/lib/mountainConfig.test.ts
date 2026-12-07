@@ -226,6 +226,8 @@ describe("the page's words in the config", () => {
     const words = toMountainConfig(config(), FILE).page;
     expect(words.stationOrder).toEqual(["pc", "jl", "sm", "sc", "sl", "sw"]);
     expect(words.coarseModelFt).toBe(3300);
+    expect(words.aimHeightM).toBe(1450);
+    expect(words.nwacWeatherLine).toContain("a line for Mount St. Helens");
     expect(words.aboutEstimate.map(([park]) => park)).toEqual(["marble", "lonebutte"]);
     expect(words.routeLayers.map((text) => text.layer)).toEqual([
       "climbing",

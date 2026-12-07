@@ -40,7 +40,9 @@ export function readAccess(top: Reader, file: string): AccessConfig | null {
 export function readPage(top: Reader): PageCopyConfig {
   const page = top.child(KEY.PAGE);
   return {
+    aimHeightM: page.whole(KEY.AIM_HEIGHT_M),
     stationOrder: page.strings(KEY.STATION_ORDER),
+    nwacWeatherLine: page.optionalStr(KEY.NWAC_WEATHER_LINE),
     reportsIntro: page.str(KEY.REPORTS_INTRO),
     writtenSources: page.str(KEY.WRITTEN_SOURCES),
     coarseModelFt: page.optionalWhole(KEY.COARSE_MODEL_FT),

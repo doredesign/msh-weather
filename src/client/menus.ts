@@ -6,7 +6,7 @@
 
 import { MORE_ICON, SWITCH_MOUNTAIN_ICON, tabIcon } from "../lib/icons";
 import type { Mode, Section } from "../lib/seasonView";
-import { SECTION_NAMES, SECTION_ORDER, sectionAnchor, SECTIONS } from "../lib/seasonView";
+import { SECTION_NAMES, sectionAnchor, SECTIONS } from "../lib/seasonView";
 import type { SvgNode } from "../lib/svgNode";
 import { byId, byIdOf, make, renderSvg, replaceChildren } from "./dom";
 
@@ -30,8 +30,7 @@ function sectionElement(section: Section): HTMLElement {
 
 // Moves the sections into the season's order; a section not in it is hidden.
 // The first sits close to the header; the rest get a rule above.
-export function applyOrder(mode: Mode): void {
-  const order = SECTION_ORDER[mode];
+export function applyOrder(mode: Mode, order: readonly Section[]): void {
   const flow = byId("flow");
   for (const section of SECTIONS) sectionElement(section).hidden = !order.includes(section);
   order.forEach((section, index) => {
@@ -69,8 +68,7 @@ function sheetTab(icon: SvgNode, label: string, sheetId: string): HTMLButtonElem
 }
 
 // `mountainName` is the tab's short name for the page's mountain ("St. Helens").
-export function renderMenus(mode: Mode, mountainName: string): void {
-  const order = SECTION_ORDER[mode];
+export function renderMenus(order: readonly Section[], mountainName: string): void {
   replaceChildren(
     byId("toc"),
     order.map((section) =>
@@ -127,14 +125,14 @@ export function wireSheets(): void {
   }
 }
 
-function markCurrent(current: Section | null, mode: Mode): void {
+function markCurrent(current: Section | null, order: readonly Section[]): void {
   for (const link of document.querySelectorAll(`#toc a, #tabs a, #more-list-nav a`)) {
     const isCurrent = link.getAttribute(SECTION_KEY) === current;
     if (isCurrent) link.setAttribute(CURRENT, LOCATION);
     else link.removeAttribute(CURRENT);
     link.querySelector("[data-here]")?.classList.toggle("hidden", !isCurrent);
   }
-  const isInMore = current !== null && SECTION_ORDER[mode].slice(MAIN_TABS).includes(current);
+  const isInMore = current !== null && order.slice(MAIN_TABS).includes(current);
   const moreTab = byId("more-tab");
   if (isInMore) moreTab.setAttribute(CURRENT, "true");
   else moreTab.removeAttribute(CURRENT);
@@ -142,8 +140,7 @@ function markCurrent(current: Section | null, mode: Mode): void {
 
 // The section whose top has passed a line a little under where a menu jump
 // puts it, so a short section reached by its link is the one marked.
-export function currentSection(mode: Mode): Section | null {
-  const order = SECTION_ORDER[mode];
+export function currentSection(order: readonly Section[]): Section | null {
   const first = order[0];
   if (first === undefined) return null;
   const jump = Number.parseFloat(getComputedStyle(sectionElement(first)).scrollMarginTop) || 0;
@@ -155,14 +152,13 @@ export function currentSection(mode: Mode): Section | null {
   return current;
 }
 
-export function spy(mode: Mode): void {
-  markCurrent(currentSection(mode), mode);
+export function spy(order: readonly Section[]): void {
+  markCurrent(currentSection(order), order);
 }
 
 // Room under the last section so it, like the others, can scroll to the top
 // and be marked by the scroll spy.
-export function fitLastSection(mode: Mode): void {
-  const order = SECTION_ORDER[mode];
+export function fitLastSection(order: readonly Section[]): void {
   for (const section of order) sectionElement(section).style.minHeight = "";
   const last = order.at(-1);
   if (last === undefined) return;

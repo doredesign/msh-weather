@@ -8,6 +8,7 @@ import { stationDepthNow } from "./baseSnow";
 import type { ForecastData, ParkData, SiteData, StationData, WrittenNote } from "./dataShapes";
 import { keyed, lastOf, parkNotes } from "./dataShapes";
 import {
+  baseNoun,
   DATE_STYLE,
   formatDate,
   formatInches,
@@ -34,6 +35,11 @@ import {
 
 // A mountain's published file, at data/<id>/<file> under the site's base
 // (plan 08, B3), the same path as its key in the bucket.
+// "18 past seasons": the count the snow depth chart's key and sentence name.
+export function pastSeasonsText(count: number): string {
+  return `${String(count)} past seasons`;
+}
+
 export function dataUrl(baseUrl: string, mountainId: string, file: string): string {
   const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
   return `${base}${DATA_DIRECTORY}${mountainId}/${file}`;
@@ -68,7 +74,7 @@ export function sevenDayIntro(park: ParkData): string {
       ? "–"
       : formatMoment(park.forecast.updated, MOMENT_STYLE.WEEKDAY_TIME);
   const grid = park.forecast.grid_elev_ft === null ? "?" : formatNumber(park.forecast.grid_elev_ft);
-  return `The big number is the middle of five forecasts for the sno-park (${formatNumber(park.elev)} ft); the bar runs from the lowest to the highest. Precipitation, temperatures, chance and snow level are from the NWS forecast issued ${issued} (grid cell at ${grid} ft).`;
+  return `The big number is the middle of five forecasts for the ${baseNoun(park.name)} (${formatNumber(park.elev)} ft); the bar runs from the lowest to the highest. Precipitation, temperatures, chance and snow level are from the NWS forecast issued ${issued} (grid cell at ${grid} ft).`;
 }
 
 export function stationReportUrl(triplet: string): string {

@@ -105,7 +105,7 @@ Stations within 15 miles of the base:
 - Median ground on rings round the summit: 1 km 4,003 m, 2 km 3,376 m, 3 km 2,898 m, 4 km 2,571 m, 5 km 2,251 m, 6 km 1,964 m, 7 km 1,805 m, 8 km 1,710 m, 9 km 1,607 m, 10 km 1,507 m, 11 km 1,453 m, 12 km 1,341 m, 13 km 1,346 m, 14 km 1,299 m, 15 km 1,303 m, 16 km 1,218 m
 - The rule's grid: 12,600 m each way; heightmap cells of 40 m.
 - The rule's view: 46.5971, -121.6642, eye 400 m (ground there 339 m), 16 degrees either side of the summit.
-- The draft's ground block takes the rules' values.
+- The config's: radius 12,000 m, grid 12,600 m each way (the same as the rules); viewpoint 46.5971, -121.6642 (0 m from the rule's), eye 400 m. The config's are used.
 
 How well the contours fit circles (rms: how far the kept points lie from their circle; dropped: points too far off, such as canyons, ridges and an open crater side):
 
@@ -120,7 +120,7 @@ How well the contours fit circles (rms: how far the kept points lie from their c
 
 Fitted center: 46.853971, -121.764969, 368 m at 290 degrees from the summit point; the heights' centers lie 38 to 284 m from it. The grid is centered on 46.85397, -121.764991, 1.7 m from the fit (allowed 2 m).
 
-No routes drawn: the setup file names none yet, so no routes.json was written.
+No routes drawn: the setup file names none, so routes.json lists none.
 
 ## Trail candidates
 

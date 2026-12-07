@@ -152,6 +152,8 @@ def read_snow(
     stations: Sequence[Station], now: dt.datetime, today: dt.date, history_days: int
 ) -> SnowReadings:
     """Season history (daily, midnight readings) and the latest hourly reading per station."""
+    if not stations:  # a mountain with no station: nothing to ask AWDB or NOHRSC for
+        return SnowReadings(history={}, latest={})
     nohrsc_keys = {s_.nohrsc_id: s_.key for s_ in stations if s_.nohrsc_id is not None}
     readings = SnowReadings(history={}, latest={})
     try:

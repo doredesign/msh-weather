@@ -5,6 +5,14 @@
 // are mountains/live.json (groundSettings.ts's MOUNTAIN_IDS); this table only
 // finds each one's config, and a test holds the two together.
 
+import adams from "../../mountains/mt-adams.json" with { type: "json" };
+import adamsSkyline from "../../mountains/mt-adams/skyline.json" with { type: "json" };
+import hood from "../../mountains/mt-hood.json" with { type: "json" };
+import hoodSkyline from "../../mountains/mt-hood/skyline.json" with { type: "json" };
+import rainier from "../../mountains/mt-rainier.json" with { type: "json" };
+import rainierSkyline from "../../mountains/mt-rainier/skyline.json" with { type: "json" };
+import shasta from "../../mountains/mt-shasta.json" with { type: "json" };
+import shastaSkyline from "../../mountains/mt-shasta/skyline.json" with { type: "json" };
 import stHelens from "../../mountains/mt-st-helens.json" with { type: "json" };
 import stHelensSkyline from "../../mountains/mt-st-helens/skyline.json" with { type: "json" };
 import type { MountainConfig } from "./mountainConfig";
@@ -14,10 +22,18 @@ import { shortName, toPageMountain } from "./pageMountain";
 
 const CONFIG_FILES: Readonly<Record<string, unknown>> = {
   "mt-st-helens": stHelens,
+  "mt-hood": hood,
+  "mt-rainier": rainier,
+  "mt-adams": adams,
+  "mt-shasta": shasta,
 };
 // Each live mountain's header skyline, mountains/<id>/skyline.json.
 const SKYLINE_FILES: Readonly<Record<string, { viewBox: string; d: string; landmarks: object }>> = {
   "mt-st-helens": stHelensSkyline,
+  "mt-hood": hoodSkyline,
+  "mt-rainier": rainierSkyline,
+  "mt-adams": adamsSkyline,
+  "mt-shasta": shastaSkyline,
 };
 
 export const LIVE_MOUNTAINS: readonly MountainConfig[] = Object.entries(CONFIG_FILES).map(

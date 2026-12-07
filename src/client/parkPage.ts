@@ -2,24 +2,19 @@
 // JSON as the main page does, then fills the header, the 7-day, the snow depth
 // charts, the reports and the background for that one sno-park.
 
-import { openingDepthStation } from "../lib/baseSnow";
+import { hasSnowDepth, openingDepthStation } from "../lib/baseSnow";
 import { pageToday } from "../lib/bivouac";
 import type { PageData } from "../lib/dataShapes";
 import type { PageMountain } from "../lib/pageMountain";
 import { parkByKey } from "../lib/pageMountain";
 import { MODE } from "../lib/seasonView";
 import { DEPTH_RANGE, PICK } from "../lib/settings";
-import { byId, whenWidthChanges } from "./dom";
+import { byId } from "./dom";
 import { renderHeader, renderLoadError } from "./headerView";
 import { renderReports, renderStations } from "./notesView";
 import { loadPageData, readPageMountain } from "./pageData";
 import { renderSevenDay } from "./sevenDayView";
-import {
-  drawPastChart,
-  drawSeasonChart,
-  renderSnowDepthText,
-  watchCalibration,
-} from "./snowDepthView";
+import { renderSnowDepthText, watchCalibration, watchSnowDepth } from "./snowDepthView";
 import type { DepthActions } from "./state";
 import { currentState, setState, updateState } from "./state";
 
@@ -46,12 +41,8 @@ function start(page: PageData, mountain: PageMountain): void {
     today: pageToday(location.search, now),
     now,
   });
-  const drawSeason = whenWidthChanges(byId("season"), (width) => {
-    drawSeasonChart(currentState(), width);
-  });
-  const drawPast = whenWidthChanges(byId("past"), (width) => {
-    drawPastChart(currentState(), width);
-  });
+  const { season: drawSeason, past: drawPast } = watchSnowDepth(currentState());
+  byId("sec-season").hidden = !hasSnowDepth(mountain, park);
   const drawCalibration = watchCalibration(park);
   const actions: DepthActions = {
     pickDepthStation(depthStation) {

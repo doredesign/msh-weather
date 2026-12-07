@@ -6,7 +6,9 @@
 import { baseReadout } from "./baseSnow";
 import type { SiteData } from "./dataShapes";
 import { nearestWords } from "./mountainWords";
-import type { PagePark } from "./pageMountain";
+import type { PageMountain, PagePark } from "./pageMountain";
+import { parkSlug } from "./peakPaths";
+import { NO_FIGURE } from "./seasonView";
 
 export const FRONT_DOOR_ID = "front-door";
 // The row a mountain's snow goes in, by its id.
@@ -23,6 +25,25 @@ export const FRONT_DOOR_DESCRIPTION =
 export interface FrontDoorEntry {
   id: string;
   park: PagePark;
+}
+
+// What the front door's script needs: each mountain's main sno-park, and the
+// pages the old site's link fragments still open ("#lone-butte").
+export interface FrontDoorIsland {
+  entries: FrontDoorEntry[];
+  hashPaths: Record<string, string>;
+}
+
+// Before the front door, "/" was St. Helens' page and "/#lone-butte" opened
+// Lone Butte's; a fragment naming any live sno-park's own page still does.
+export function hashPaths(mountains: readonly PageMountain[]): Record<string, string> {
+  return Object.fromEntries(
+    mountains.flatMap((mountain) =>
+      mountain.parks.flatMap((park) =>
+        park.path === null ? [] : [[`#${parkSlug(park.name)}`, park.path]],
+      ),
+    ),
+  );
 }
 
 export interface FrontDoorSnow {
@@ -42,6 +63,8 @@ export function frontDoorSnow(park: PagePark, data: SiteData): FrontDoorSnow {
       line: `${park.nearest.name} station, ${nearestWords(park.nearest)}`,
     };
   }
-  if (readout.unit === null) return { depth: null, line: `No snow station near ${park.shortName}` };
+  if (readout.big === NO_FIGURE) {
+    return { depth: null, line: `No snow station near ${park.shortName}` };
+  }
   return { depth: readout.big, line: `${readout.note} at ${park.shortName}` };
 }

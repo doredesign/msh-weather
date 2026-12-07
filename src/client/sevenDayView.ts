@@ -2,7 +2,7 @@
 // trail-map icons, the NWS text, and the snow forecast from each model.
 
 import { keyed } from "../lib/dataShapes";
-import { formatNumber } from "../lib/format";
+import { baseNoun, formatNumber } from "../lib/format";
 import { FALLS_CHIP, FALLS_ICON } from "../lib/icons";
 import { parkShortName, sevenDayIntro } from "../lib/pageText";
 import type { DayCard, RangeBar } from "../lib/sevenDay";
@@ -101,7 +101,7 @@ function modelTableElement(state: PageState): HTMLElement[] {
   scroller.setAttribute("aria-label", "Snow forecast from each model");
   return [
     make("p", "text-sm text-mute", [
-      `New snow in inches at ${formatNumber(days.elev_ft)} ft for each day. A dash means that model doesn't reach that far ahead. Rain or snow is decided by each model's temperature at the sno-park.`,
+      `New snow in inches at ${formatNumber(days.elev_ft)} ft for each day. A dash means that model doesn't reach that far ahead. Rain or snow is decided by each model's temperature at the ${baseNoun(state.park.name)}.`,
     ]),
     scroller,
   ];

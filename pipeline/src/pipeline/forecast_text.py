@@ -22,6 +22,9 @@ PRODUCT_TEXT = "productText"
 ISSUANCE_TIME = "issuanceTime"
 DISCUSSION_MARK = ".DISCUSSION..."
 SYNOPSIS_MARK = ".SYNOPSIS..."
+# Some offices (Pendleton) write key messages instead of a synopsis.
+KEY_MESSAGES_MARK = ".KEY MESSAGES..."
+KEY_MESSAGE_START = re.compile(r"^\s*-\s+", re.MULTILINE)
 SECTION_END = "&&"
 PARAGRAPH_BREAK = re.compile(r"\n\s*\n")
 MOUNTAIN_WORDS = re.compile(r"Cascade|snow level|mountain|pass level|freezing level", re.IGNORECASE)
@@ -59,7 +62,19 @@ class Access(TypedDict):
 
 
 def _section(text: str, mark: str) -> str:
-    return text.split(mark, 1)[-1].split(SECTION_END, 1)[0]
+    """The section after mark, up to its end; empty when the product has none."""
+    if mark not in text:
+        return ""
+    return text.split(mark, 1)[1].split(SECTION_END, 1)[0]
+
+
+def _synopsis(text: str) -> str:
+    """The synopsis, or the key messages as plain sentences when there is none."""
+    synopsis = _section(text, SYNOPSIS_MARK)
+    if synopsis.strip():
+        return " ".join(synopsis.split())
+    messages = KEY_MESSAGE_START.sub("", _section(text, KEY_MESSAGES_MARK))
+    return " ".join(messages.split())
 
 
 def fetch_afd(office: str) -> Discussion:
@@ -72,10 +87,9 @@ def fetch_afd(office: str) -> Discussion:
     disc = _section(text, DISCUSSION_MARK)
     paras = [" ".join(p.split()) for p in PARAGRAPH_BREAK.split(disc) if p.strip()]
     keep = [p for p in paras if MOUNTAIN_WORDS.search(p)]
-    syn = _section(text, SYNOPSIS_MARK)
     return {
         "issued": cast("str", prod[ISSUANCE_TIME]),
-        "synopsis": " ".join(syn.split()),
+        "synopsis": _synopsis(text),
         "cascades": keep[:AFD_PARAGRAPHS],
         "url": AFD_PAGE.format(office=office),
     }

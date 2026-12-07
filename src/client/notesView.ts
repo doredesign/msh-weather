@@ -4,7 +4,7 @@
 // set as text.
 
 import { keyed } from "../lib/dataShapes";
-import { formatInches } from "../lib/format";
+import { baseNoun, formatInches } from "../lib/format";
 import type { NoteCard } from "../lib/pageText";
 import {
   discussionIssued,
@@ -49,13 +49,19 @@ export function renderReports(state: PageState): void {
   replaceChildren(
     byId("reports"),
     cards.length === 0
-      ? [make("p", "text-mute", ["No written reports collected for this sno-park yet."])]
+      ? [
+          make("p", "text-mute", [
+            `No written reports collected for this ${baseNoun(state.park.name)} yet.`,
+          ]),
+        ]
       : cards.map(noteCard),
   );
   byId("reports-checked").textContent = reportsChecked(state.page.data);
 }
 
+// A mountain with no SNOTEL station (Shasta) has no stations card to fill.
 export function renderStations(state: PageState): void {
+  if (state.mountain.stations.length === 0) return;
   const rows = stationRows(state.page.data, state.mountain);
   byId("st-peek").textContent = stationsPeek(rows);
   replaceChildren(

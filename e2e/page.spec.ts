@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 
 import { MOUNTAIN_ID } from "../src/lib/groundSettings";
-import { LIVE_MOUNTAINS } from "../src/lib/liveMountains";
+import { HAS_FRONT_DOOR, LIVE_MOUNTAINS } from "../src/lib/liveMountains";
 import { PERIOD_TYPE } from "../src/lib/mountain";
 import { SATELLITE_MAP_FILE } from "../src/lib/settings";
 import { LEVEL, LONE_BUTTE_PATH, MAIN_PAGE_PATH, TERRAIN_DIRECTORY } from "./stHelensPage";
@@ -25,6 +25,8 @@ const REFERENCE = join(
 );
 // Mount St. Helens' page and Lone Butte's, at /peak/<id>/ (ADR-0017).
 const MAIN = `/${MAIN_PAGE_PATH}`;
+// Marble Mountain, St. Helens' main sno-park, as the reference data keys it.
+const MAIN_PARK_KEY = "marble";
 const LONE_BUTTE = `/${LONE_BUTTE_PATH}`;
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const DATA_FILES = ["data.json", "forecast.json", "climo.json"] as const;
@@ -151,10 +153,14 @@ test("links to Lone Butte's page from the first screen, with no sno-park switch"
 
 // Holds ADR-0017's move: the old addresses forward to the pages at /peak/<id>/,
 // so links shared before the move keep working, the date to show kept.
+// While St. Helens is the only live mountain, / forwards to it; from the
+// second, / is the front door (frontDoor.spec.ts).
 test("the old addresses forward to the pages under /peak", async ({ page }) => {
-  await page.goto("/?today=2026-12-02");
-  await expect(page).toHaveURL(`${MAIN}?today=2026-12-02`);
-  await expect(page.getByRole("banner")).toContainText("Marble Mountain2inNot enough");
+  if (!HAS_FRONT_DOOR) {
+    await page.goto("/?today=2026-12-02");
+    await expect(page).toHaveURL(`${MAIN}?today=2026-12-02`);
+    await expect(page.getByRole("banner")).toContainText("Marble Mountain2inNot enough");
+  }
   await page.goto("/lone-butte/?today=2026-12-02");
   await expect(page).toHaveURL(`${LONE_BUTTE}?today=2026-12-02`);
   await page.goto("/lone-butte");
@@ -359,6 +365,26 @@ test.describe("with the phone set to dark", () => {
   });
 });
 
+// Holds a bug seen on 2026-12-07: the chart's key always said "18 past seasons",
+// so a base or station with a shorter record (Rainier's Paradise has 17) showed
+// one count in the sentence above the chart and another in its key.
+test("the chart's key counts the same past seasons as the sentence above it", async ({ page }) => {
+  await page.route(`**/data/${MOUNTAIN_ID}/climo.json`, async (route) => {
+    const climo = JSON.parse(await readFile(join(REFERENCE, "climo.json"), "utf8")) as {
+      parks: Record<string, { seasons: Record<string, unknown> }>;
+    };
+    const park = climo.parks[MAIN_PARK_KEY];
+    if (park !== undefined) {
+      park.seasons = Object.fromEntries(Object.entries(park.seasons).slice(1));
+    }
+    await route.fulfill({ json: climo });
+  });
+  await page.goto(`${MAIN}?today=2026-12-02`);
+  const section = page.getByRole("region", { name: "Snow depth this season" });
+  await expect(section).toContainText("in 17 past seasons");
+  await expect(section).toContainText("Middle half of 17 past seasons");
+});
+
 // Holds the old page's station picker: "Show" swaps the sno-park's estimate
 // for one SNOTEL station's measured depth, and picking a sno-park brings the
 // estimate back.
@@ -437,6 +463,17 @@ test("how the estimate works explains the forecast and the refresh", async ({ pa
   await expect(item.getByText(/June Lake alone gave about 13 in of error/)).toBeVisible();
   await expect(item.getByText(/the Kuchera method/)).toBeVisible();
   await expect(item.getByText(/Twice a day, each update pulls SNOTEL depths/)).toBeVisible();
+});
+
+// Holds a bug the configs session found on 2026-12-07: NWAC's "#/zone" link
+// landed on its page of all zones. The link opens West Slopes South's own
+// forecast, under the same words.
+test("the NWAC avalanche link opens the zone's own forecast", async ({ page }) => {
+  const item = page.locator("details", { hasText: "Other sources worth checking" });
+  await item.getByText("Other sources worth checking").click();
+  await expect(
+    item.getByRole("link", { name: "NWAC avalanche forecast, West Slopes South" }),
+  ).toHaveAttribute("href", "https://nwac.us/forecasts/avalanche/west-slopes-south");
 });
 
 // Holds a bug seen on 2026-12-03: on a phone, a tap showed a chart's readout

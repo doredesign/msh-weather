@@ -11,7 +11,15 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 from pipeline.json_shape import JsonObject, ShapeError, as_int, as_list, as_object, as_str, field
-from pipeline.mountain_fields import Key, object_at, objects_at, one_of, optional_str_at, str_at
+from pipeline.mountain_fields import (
+    Key,
+    int_at,
+    object_at,
+    objects_at,
+    one_of,
+    optional_str_at,
+    str_at,
+)
 
 
 class RouteLayer(StrEnum):
@@ -50,7 +58,9 @@ class PageCopy:
     (sno-park key to paragraph) are shown only for fitted estimates.
     """
 
+    aim_height_m: int  # the 3D view circles and aims at this height over the center
     station_order: tuple[str, ...]
+    nwac_weather_line: str | None  # None where NWAC's forecast does not cover the mountain
     reports_intro: str
     written_sources: str
     coarse_model_ft: int | None
@@ -82,7 +92,9 @@ def page_from(container: JsonObject, where: str) -> PageCopy:
     page = object_at(container, Key.PAGE, where)
     at = f"{where}.{Key.PAGE}"
     return PageCopy(
+        aim_height_m=int_at(page, Key.AIM_HEIGHT_M, at),
         station_order=_strings(page, Key.STATION_ORDER, at),
+        nwac_weather_line=optional_str_at(page, Key.NWAC_WEATHER_LINE, at),
         reports_intro=str_at(page, Key.REPORTS_INTRO, at),
         written_sources=str_at(page, Key.WRITTEN_SOURCES, at),
         coarse_model_ft=_optional_int(page, Key.COARSE_MODEL_FT, at),

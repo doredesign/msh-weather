@@ -6,12 +6,12 @@
 
 import type { ParkData, SiteData, StationData } from "./dataShapes";
 import { keyed } from "./dataShapes";
-import { DASH, formatInches } from "./format";
+import { baseNoun, formatInches } from "./format";
 import { SNOW_KIND } from "./mountainConfigShape";
 import { nearestWords } from "./mountainWords";
 import type { PageMountain, PagePark } from "./pageMountain";
 import type { ParkReadoutInput, Readout } from "./seasonView";
-import { parkReadout } from "./seasonView";
+import { NO_FIGURE, parkReadout } from "./seasonView";
 import { toVerdict } from "./verdict";
 
 // A station's depth now: its latest hourly reading, else its last daily one.
@@ -28,7 +28,7 @@ export function baseReadoutInput(park: PagePark, data: ParkData): ParkReadoutInp
   return { shortName: park.shortName, now: data.now, verdict: toVerdict(data.verdict) };
 }
 
-export const NO_STATION_NOTE = "No station close enough";
+export const NO_STATION_NOTE = "No snow station close enough";
 
 // The winter view's first readout, and a sno-park page's.
 export function baseReadout(park: PagePark, data: SiteData): Readout {
@@ -43,20 +43,29 @@ export function baseReadout(park: PagePark, data: SiteData): Readout {
     };
   }
   if (!hasOwnDepth(park)) {
-    return { name: park.shortName, big: DASH, unit: null, note: NO_STATION_NOTE, isLoud: false };
+    return {
+      name: park.shortName,
+      big: NO_FIGURE,
+      unit: null,
+      note: NO_STATION_NOTE,
+      isLoud: false,
+    };
   }
   return parkReadout(baseReadoutInput(park, keyed(data.parks, park.key, "data.json parks")));
 }
 
+// Is there any snow depth to chart: the base's own, or a SNOTEL station's?
+// Mount Shasta's Bunny Flat has neither, so its page has no snow depth section.
+export function hasSnowDepth(mountain: PageMountain, park: PagePark): boolean {
+  return hasOwnDepth(park) || mountain.stations.length > 0;
+}
+
 // The station the snow depth chart opens on: none (the base's own line) when
 // the base has a depth of its own, else the nearest station, else the first.
+// Null too when there is nothing to chart (hasSnowDepth).
 export function openingDepthStation(mountain: PageMountain, park: PagePark): string | null {
   if (hasOwnDepth(park)) return null;
-  const first = mountain.stations[0];
-  if (park.nearest === null && first === undefined) {
-    throw new Error(`${mountain.id} has no SNOTEL station to show`);
-  }
-  return park.nearest?.key ?? first?.key ?? null;
+  return park.nearest?.key ?? mountain.stations[0]?.key ?? null;
 }
 
 // The words before the snow depth chart's intro when it shows a station
@@ -68,10 +77,20 @@ export function standInLead(park: PagePark): string {
   return park.kind === SNOW_KIND.NONE ? `No SNOTEL station is close enough to ${park.name}. ` : "";
 }
 
+// The Show picker's group for the base's own line: "Sno-park estimate", or
+// a measured base's, named for what the base is ("Base, measured" at Paradise).
+export function ownDepthLabel(park: PagePark): string {
+  if (park.kind !== SNOW_KIND.MEASURED) return "Sno-park estimate";
+  const noun = baseNoun(park.name);
+  return `${noun.charAt(0).toUpperCase()}${noun.slice(1)}, measured`;
+}
+
+// "Measured depth at Paradise now: 40 in, from Paradise SNOTEL, the station at Paradise."
 export function measuredDepthIntro(
-  park: ParkData,
+  park: PagePark,
+  data: ParkData,
   stationName: string,
   pastSeasons: number,
 ): string {
-  return `Measured depth at ${park.name} now: ${formatInches(park.now)} in, from the ${stationName} SNOTEL station at the sno-park. The chart runs from October 1, with a rough projection through the 7-day forecast and what the same dates looked like in ${String(pastSeasons)} past seasons. To see another SNOTEL station, pick it under Show.`;
+  return `Measured depth at ${park.name} now: ${formatInches(data.now)} in, from ${stationName} SNOTEL, the station at ${park.shortName}. The chart runs from October 1, with a rough projection through the 7-day forecast and what the same dates looked like in ${String(pastSeasons)} past seasons. To see another SNOTEL station, pick it under Show.`;
 }

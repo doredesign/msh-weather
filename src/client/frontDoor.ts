@@ -4,7 +4,7 @@
 
 import type { SiteData } from "../lib/dataShapes";
 import { toSiteData } from "../lib/dataShapes";
-import type { FrontDoorEntry } from "../lib/frontDoor";
+import type { FrontDoorEntry, FrontDoorIsland } from "../lib/frontDoor";
 import { FRONT_DOOR_ID, FRONT_DOOR_ROW, frontDoorSnow } from "../lib/frontDoor";
 import { dataUrl, refreshedText } from "../lib/pageText";
 import { DATA_FILE } from "../lib/settings";
@@ -51,8 +51,7 @@ async function fillRow(entry: FrontDoorEntry): Promise<string | null> {
   }
 }
 
-async function fill(): Promise<void> {
-  const entries = readIsland(FRONT_DOOR_ID) as FrontDoorEntry[];
+async function fill(entries: readonly FrontDoorEntry[]): Promise<void> {
   const times = await Promise.all(entries.map(fillRow));
   const newest = times
     .filter((time) => time !== null)
@@ -61,4 +60,8 @@ async function fill(): Promise<void> {
   if (newest !== undefined) byId("fresh").textContent = refreshedText(newest, new Date());
 }
 
-void fill();
+const island = readIsland(FRONT_DOOR_ID) as FrontDoorIsland;
+// The old site's "#lone-butte" link opens Lone Butte's page, as it did before.
+const hashPath = island.hashPaths[location.hash];
+if (hashPath === undefined) void fill(island.entries);
+else location.replace(`${import.meta.env.BASE_URL}${hashPath}`);

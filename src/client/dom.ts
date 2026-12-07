@@ -61,12 +61,18 @@ export function setPressed(element: Element, isPressed: boolean): void {
 // Redraws a chart whenever its box changes width; returns a redraw for data changes.
 export function whenWidthChanges(host: HTMLElement, draw: (width: number) => void): () => void {
   let lastWidth = 0;
+  // The redraw waits for the next frame: drawing inside the observer's own
+  // callback changed other observed boxes in the same frame, which WebKit
+  // reports as a page error ("ResizeObserver loop completed with undelivered
+  // notifications", seen on Mount Adams' page at iPad width, 2026-12-07).
   const observer = new ResizeObserver(() => {
-    const width = Math.round(host.clientWidth);
-    if (width > 0 && width !== lastWidth) {
-      lastWidth = width;
-      draw(width);
-    }
+    requestAnimationFrame(() => {
+      const width = Math.round(host.clientWidth);
+      if (width > 0 && width !== lastWidth) {
+        lastWidth = width;
+        draw(width);
+      }
+    });
   });
   observer.observe(host);
   return () => {

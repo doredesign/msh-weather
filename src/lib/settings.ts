@@ -87,6 +87,10 @@ export const READOUT_RULE = {
   STORM_RAIN_IN: 0.1,
 } as const;
 export const SNO_PARK_SUFFIX = " Sno-Park";
+// A base the page reports on is a sno-park when its name says so (St. Helens'
+// two, Hood's Timberline); otherwise the page calls it the base (Rainier's Paradise).
+export const BASE_NOUN = { SNO_PARK: "sno-park", BASE: "base" } as const;
+export type BaseNoun = (typeof BASE_NOUN)[keyof typeof BASE_NOUN];
 
 export const NRCS_REPORT_URL =
   "https://wcc.sc.egov.usda.gov/reportGenerator/view/customSingleStationReport/daily/";
@@ -168,11 +172,20 @@ export const TODAY_PARAM = "today";
 // ---------------------------------------------------------------------------
 export const NWAC_WEATHER_URL = "https://nwac.us/mountain-weather-forecast/";
 export const NWAC_HOST = "https://nwac.us/";
+// A zone's own avalanche forecast is at this address and the zone's slug
+// (avalanche.org's map layer, checked 2026-12-07); NWAC's old "#/zone" links
+// land on its page of all zones.
+export const NWAC_ZONE_FORECAST = "https://nwac.us/forecasts/avalanche/";
 export const MOUNTAIN_FORECAST_URL = "https://www.mountain-forecast.com/";
 export const ECMWF_URL = "https://www.ecmwf.int";
 // Each NWS forecast office whose discussion a mountain's page quotes, by its id
 // (the config's nws_office), as the page names it.
-export const NWS_OFFICE_NAME: Readonly<Record<string, string>> = { PQR: "Portland" };
+export const NWS_OFFICE_NAME: Readonly<Record<string, string>> = {
+  SEW: "Seattle",
+  PQR: "Portland",
+  PDT: "Pendleton",
+  MFR: "Medford",
+};
 export const CC_BY_URL = "https://creativecommons.org/licenses/by/4.0/";
 export const NODECREEK_URL = "https://nodecreek.com";
 
@@ -218,7 +231,6 @@ export const MOUNTAIN_3D = {
   HAZE_NEAR_M: 14_000,
   HAZE_FAR_M: 30_000,
   OPENING_CLOSER: 0.84, // the opening view's distance, as a share of the still's
-  AIM_HEIGHT_M: 1450, // the camera circles and aims at this height over the center
   AIM_IN_STILL: 0.5, // where the aim point sits, down the still-sized box
   HEADROOM: 0.6, // canvas height above the still-sized box, as a share of it
   TILT_MIN_DEG: 1,

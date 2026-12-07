@@ -91,7 +91,7 @@ Stations within 15 miles of the base:
 - Median ground on rings round the summit: 1 km 3,375 m, 2 km 2,747 m, 3 km 2,408 m, 4 km 2,197 m, 5 km 2,010 m, 6 km 1,868 m, 7 km 1,763 m, 8 km 1,635 m, 9 km 1,533 m, 10 km 1,426 m, 11 km 1,341 m, 12 km 1,284 m, 13 km 1,243 m, 14 km 1,197 m, 15 km 1,122 m, 16 km 1,066 m
 - The rule's grid: 15,600 m each way; heightmap cells of 50 m.
 - The rule's view: 45.8731, -121.5244, eye 500 m (ground there 434 m), 16 degrees either side of the summit.
-- The draft's ground block takes the rules' values.
+- The config's: radius 15,000 m, grid 15,600 m each way (the same as the rules); viewpoint 45.8731, -121.5244 (0 m from the rule's), eye 500 m. The config's are used.
 
 How well the contours fit circles (rms: how far the kept points lie from their circle; dropped: points too far off, such as canyons, ridges and an open crater side):
 
@@ -106,7 +106,10 @@ How well the contours fit circles (rms: how far the kept points lie from their c
 
 Fitted center: 46.201494, -121.491505, 119 m at 208 degrees from the summit point; the heights' centers lie 45 to 202 m from it. The grid is centered on 46.201493, -121.491508, 0.3 m from the fit (allowed 2 m).
 
-No routes drawn: the setup file names none yet, so no routes.json was written.
+Routes drawn that a person must confirm:
+
+- South Climb Trail (183, climbing): Cold Springs to below Lunch Counter; the climb above the trail's end has no Forest Service line (copy-draft.md, question 7)
+- Round the Mountain Trail (9, loowit): South side only, from the Pacific Crest Trail to Bird Creek Meadows, drawn in the layer the site names loowit (copy-draft.md, question 7)
 
 ## Trail candidates
 
@@ -114,10 +117,10 @@ Every named Forest Service trail with a piece inside the 3D view's circle, highe
 
 | Number | Name | Inside the circle | Ground | Nearest the center | Drawn |
 | --- | --- | --- | --- | --- | --- |
-| 183 | SOUTH CLIMB | 5.2 km | 1,693 to 2,527 m | 3,588 m |  |
+| 183 | SOUTH CLIMB | 5.2 km | 1,693 to 2,527 m | 3,588 m | yes |
 | 114 | HIGHLINE | 8.7 km | 1,770 to 2,365 m | 3,757 m |  |
 | 10 | HIGH CAMP | 1.3 km | 1,856 to 2,090 m | 5,181 m |  |
-| 9 | ROUND THE MOUNTAIN | 12.1 km | 1,791 to 1,961 m | 4,709 m |  |
+| 9 | ROUND THE MOUNTAIN | 12.1 km | 1,791 to 1,961 m | 4,709 m | yes |
 | 11 | SNIPES MOUNTAIN | 8.5 km | 1,147 to 1,916 m | 6,398 m |  |
 | 16 | SHORTHORN | 4.3 km | 1,431 to 1,874 m | 4,885 m |  |
 | 2000 | PCT: GIFFORD PINCHOT | 40.0 km | 1,169 to 1,873 m | 5,792 m |  |

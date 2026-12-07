@@ -39,9 +39,7 @@
     {
       "id": "summit",
       "name": "Summit",
-      "place": {
-        "draft": "Name the place at the top, in a climber's words"
-      },
+      "place": "Summit pinnacle",
       "point": "summit",
       "elev_ft": 14159,
       "season": null
@@ -49,21 +47,15 @@
     {
       "id": "mid",
       "name": "Mid-mountain",
-      "place": {
-        "draft": "Name the place on the climbing route the mid level stands for"
-      },
+      "place": "Helen Lake",
       "point": "summit",
-      "elev_ft": {
-        "draft": "Pick the mid level's height in feet, from the route"
-      },
+      "elev_ft": 10400,
       "season": null
     },
     {
       "id": "bunnyflat",
       "name": "Base",
-      "place": {
-        "draft": "Name the base as climbers know it"
-      },
+      "place": "Bunny Flat",
       "point": "bunnyflat",
       "elev_ft": 6981,
       "season": null
@@ -73,9 +65,7 @@
   "parks": [
     {
       "key": "bunnyflat",
-      "name": {
-        "draft": "The sno-park's name, or drop this base from parks if it is not one"
-      },
+      "name": "Bunny Flat",
       "point": "bunnyflat",
       "elev_ft": 6981,
       "snow": {
@@ -83,9 +73,23 @@
       }
     }
   ],
-  "notes": {
-    "draft": "The written sources to summarize: a Claude session finds them and drafts each one's docs/Data-sources.md row and brief; Peter approves each before any code fetches it"
-  },
+  "notes": [
+    {
+      "key": "shasta_recreation_report",
+      "source": "Shasta-Trinity National Forest",
+      "who": null,
+      "fetch_url": "https://www.fs.usda.gov/r05/shasta-trinity/conditions",
+      "link_prefix": "https://www.fs.usda.gov/r05/shasta-trinity/conditions",
+      "note_for": "bunnyflat",
+      "kind": "page",
+      "brief": "The page is the Shasta-Trinity National Forest's Mt. Shasta recreation report. In one or two sentences give whether the Everitt Memorial Highway is open to Bunny Flat and where it is closed, whether the Bunny Flat trailhead and the other Mount Shasta Wilderness trailheads are open, and any closure or warning it names for the south side of the mountain. Leave out campgrounds, Christmas tree and mushroom permits, and roads elsewhere in the forest. Do not copy its wording. `date` is the date after \"Updated\".",
+      "max_chars": 400,
+      "window": {
+        "start": "Mt. Shasta Recreation Report",
+        "ends": ["Developed Camping", "Climbing For the full report"]
+      }
+    }
+  ],
   "ground": {
     "center": {
       "lat": 41.408346,
@@ -101,5 +105,80 @@
       "eye_m": 1600,
       "half_width_deg": 16
     }
+  },
+  "page": {
+    "aim_height_m": 2700,
+    "nwac_weather_line": null,
+    "station_order": [],
+    "reports_intro": "Road and trailhead conditions, read each time the data refreshes.",
+    "written_sources": "the Shasta-Trinity National Forest's Mt. Shasta recreation report",
+    "coarse_model_ft": null,
+    "calibration_credit": null,
+    "about_estimate": {},
+    "route_layers": [
+      {
+        "layer": "climbing",
+        "name": "Climbing route",
+        "note": "Bunny Flat Trail toward Horse Camp"
+      },
+      {
+        "layer": "trails",
+        "name": "Other trails",
+        "note": "Sand Flat Trail"
+      }
+    ],
+    "links_peek": "Avalanche center, Forest Service, NWS and more",
+    "links": [
+      {
+        "title": "Mount Shasta Avalanche Center: avalanche forecast",
+        "url": "https://www.shastaavalanche.org/forecasts/avalanche/mount-shasta",
+        "park": null
+      },
+      {
+        "title": "Mount Shasta Avalanche Center: climbing forecast",
+        "url": "https://www.shastaavalanche.org/forecasts/climbing-forecast",
+        "park": null
+      },
+      {
+        "title": "NWS Mount Shasta recreation forecast",
+        "url": "https://forecast.weather.gov/product.php?site=MFR&issuedby=MFR&product=REC",
+        "park": null
+      },
+      {
+        "title": "NWS point forecast: Bunny Flat",
+        "url": "https://forecast.weather.gov/MapClick.php?lat=41.3552&lon=-122.2331",
+        "park": "bunnyflat"
+      },
+      {
+        "title": "NWS Medford forecast discussion",
+        "url": "https://forecast.weather.gov/product.php?site=MFR&issuedby=MFR&product=AFD",
+        "park": null
+      },
+      {
+        "title": "Forest Service: Mt. Shasta recreation report",
+        "url": "https://www.fs.usda.gov/r05/shasta-trinity/conditions",
+        "park": "bunnyflat"
+      },
+      {
+        "title": "Forest Service: Bunny Flat",
+        "url": "https://www.fs.usda.gov/r05/shasta-trinity/recreation/trails/bunny-flat",
+        "park": "bunnyflat"
+      },
+      {
+        "title": "Forest Service: Climbing Mt. Shasta",
+        "url": "https://www.fs.usda.gov/r05/shasta-trinity/recreation/mt-shasta-wilderness-climbing",
+        "park": null
+      },
+      {
+        "title": "NOAA interactive snow map",
+        "url": "https://www.nohrsc.noaa.gov/interactive/html/map.html",
+        "park": null
+      },
+      {
+        "title": "Mountain-Forecast",
+        "url": "https://www.mountain-forecast.com/",
+        "park": null
+      }
+    ]
   }
 }

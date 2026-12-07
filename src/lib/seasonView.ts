@@ -48,6 +48,14 @@ export const SECTION_ORDER: Record<Mode, readonly Section[]> = {
   ],
 };
 
+// The season's order on one mountain's page: a page with no snow depth to
+// chart (a base with no number and no SNOTEL station, Shasta's) has no snow
+// depth section.
+export function sectionOrder(mode: Mode, hasSnowDepth: boolean): readonly Section[] {
+  const order = SECTION_ORDER[mode];
+  return hasSnowDepth ? order : order.filter((section) => section !== SECTION.SNOW_DEPTH);
+}
+
 export interface SectionNames {
   title: string;
   tab: string;
@@ -82,6 +90,12 @@ export function parkForHash(mountain: PageMountain, hash: string): PagePark | nu
 export function hashForMode(mode: Mode): string {
   return mode === MODE.CLIMBING ? CLIMBING_HASH : "";
 }
+
+// A readout with no number at all (a base with no station close enough): the
+// header keeps the number's room, so the two readouts' notes line up.
+export const NO_FIGURE = "";
+// What holds that room, unseen and unread.
+export const FIGURE_ROOM = "0";
 
 export interface Readout {
   name: string;

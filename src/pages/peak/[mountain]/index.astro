@@ -66,7 +66,7 @@ const title = siteTitle(page);
               </a>
             ))}
           </SnowDepthSection>
-          <ForecastersSection mountain={page} nwsOffice={config.nwsOffice} />
+          <ForecastersSection nwsOffice={config.nwsOffice} nwacLine={config.page.nwacWeatherLine} />
           <ReportsSection intro={config.page.reportsIntro} />
           <ParksSection />
           <MoreSection mountain={page} park={mainPark(page)} words={config.page} />

@@ -85,6 +85,8 @@ export interface PageMountain {
   seasonal: { winter: string; summer: string } | null;
   access: { key: string; usuallyClosed: UsuallyClosed } | null;
   skyline: SkylineDrawing;
+  // The 3D view circles and aims at this height over the center (page.aim_height_m).
+  aimHeightM: number;
   // Where the skyline and the satellite still are seen from: "south-southeast".
   viewFrom: string;
 }
@@ -279,6 +281,7 @@ export function toPageMountain(config: MountainConfig, skyline: SkylineDrawing):
     ...baseLevelsOf(config),
     access: config.access && { key: config.access.key, usuallyClosed: config.access.usuallyClosed },
     skyline: withEveryLevel(config, skyline),
+    aimHeightM: config.page.aimHeightM,
     viewFrom: compassWord(bearingDeg(config.summit, config.ground.view.viewpoint)),
   };
 }

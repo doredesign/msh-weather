@@ -4,6 +4,7 @@
 import type { NwsDay, ParkData, ParkModelDay, Spread } from "./dataShapes";
 import { lastOf } from "./dataShapes";
 import {
+  baseNoun,
   DASH,
   DATE_STYLE,
   formatDate,
@@ -116,7 +117,7 @@ export function dayCards(park: ParkData, modelDays: readonly ParkModelDay[]): Da
 // sno-park, and where the projection ends up.
 export function sevenDayOutlook(park: ParkData): string {
   const newSnow = sum(park.forecast.days.map((day) => day.snow_in));
-  const lead = `Next 7 days: ${newSnow.toFixed(1)} in new snow forecast at the sno-park's elevation`;
+  const lead = `Next 7 days: ${newSnow.toFixed(1)} in new snow forecast at the ${baseNoun(park.name)}'s elevation`;
   if (park.projection.length === 0) return `${lead}.`;
   const [endDate, endDepth] = lastOf(park.projection, "projection day");
   return `${lead}, roughly ${formatInches(endDepth)} in on the ground by ${formatDate(endDate, DATE_STYLE.WEEKDAY)}.`;

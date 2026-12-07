@@ -34,6 +34,8 @@ export interface Mountain3dOptions {
   baseUrl: string;
   // Whose terrain to draw: terrain/<id>/ under the base.
   mountainId: string;
+  // The height the camera circles and aims at over the center (pageMountain.ts).
+  aimM: number;
   photoUrl: string;
   stillAspect: number; // the still's width over its height
   colors: Map<RouteLayer, string>;
@@ -118,7 +120,7 @@ class MountainStage implements Mountain3d {
     const photo = files.photo;
     photo.anisotropy = this.renderer.capabilities.getMaxAnisotropy();
     this.scene = buildScene(ground, photo, files.routes, options.colors);
-    this.opening = openingView(ground.info);
+    this.opening = openingView(ground.info, options.aimM);
     this.zoom = { closest: this.opening.distance, opening: this.opening.distance };
     this.view = { ...this.opening };
     wireGestures(canvas, {
@@ -179,9 +181,9 @@ class MountainStage implements Mountain3d {
 
   draw(): void {
     this.frame = 0;
-    const at = cameraPosition(this.view);
+    const at = cameraPosition(this.view, this.options.aimM);
     this.camera.position.set(at.x, at.y, at.z);
-    this.camera.lookAt(0, MOUNTAIN_3D.AIM_HEIGHT_M, 0);
+    this.camera.lookAt(0, this.options.aimM, 0);
     this.renderer.render(this.scene.scene, this.camera);
     // For the browser tests: which side, how far tilted, how far zoomed.
     const data = this.options.host.dataset;
@@ -192,11 +194,11 @@ class MountainStage implements Mountain3d {
   }
 
   settle(): void {
-    this.view = settleView(this.view, this.ground, this.zoom);
+    this.view = settleView(this.view, this.ground, this.zoom, this.options.aimM);
   }
 
   private moveTo(next: View): void {
-    this.view = settleView(next, this.ground, this.zoom);
+    this.view = settleView(next, this.ground, this.zoom, this.options.aimM);
     if (this.frame === 0) {
       this.frame = requestAnimationFrame(() => {
         this.draw();
@@ -212,7 +214,7 @@ class MountainStage implements Mountain3d {
   private animateTo(target: View): void {
     this.stopAnimation();
     const from = { ...this.view };
-    const goal = settleView(target, this.ground, this.zoom);
+    const goal = settleView(target, this.ground, this.zoom, this.options.aimM);
     const began = performance.now();
     const isReduced = window.matchMedia(REDUCED_MOTION).matches;
     const step = (now: number): void => {

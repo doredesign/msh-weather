@@ -19,6 +19,7 @@ import {
 import { MOUNTAIN_3D, ROUTE_LAYER, STILL_WIDE_DEG } from "./settings";
 import type { TerrainInfo } from "./terrainFiles";
 import { decodeHeights, parseRoutes, parseTerrainInfo } from "./terrainFiles";
+import { ST_HELENS } from "./testing/mountains";
 
 // A made-up island: 100 x 100 cells of 100 m around a center at (50,000 m E,
 // 50,000 m N), a 4.5 km circle, the viewpoint 20 km due south at 1,000 m.
@@ -48,6 +49,9 @@ function groundOf(heightAt: (x: number, z: number) => number): Ground {
 const flat = groundOf(() => 500);
 // A cone 2,500 m high at the center, falling to 500 m at 3 km out.
 const cone = groundOf((x, z) => Math.max(500, 2500 - (2000 * Math.hypot(x, z)) / 3000));
+
+// St. Helens' aim height (its config's page.aim_height_m), as plan 03 set it by hand.
+const AIM_M = ST_HELENS.aimHeightM;
 
 describe("the terrain file", () => {
   it("reads the shape scripts/mountain-setup.py writes", () => {
@@ -93,18 +97,18 @@ describe("the ground's height", () => {
 
 describe("the camera", () => {
   it("opens from the still's direction, a little closer", () => {
-    const view = openingView(flat.info);
+    const view = openingView(flat.info, AIM_M);
     expect(view.heading).toBeCloseTo(180); // the viewpoint is due south
     expect(view.tilt).toBe(MOUNTAIN_3D.TILT_MIN_DEG); // the eye is below the aim height
-    const still = Math.hypot(20_000, MOUNTAIN_3D.AIM_HEIGHT_M - 1000);
+    const still = Math.hypot(20_000, AIM_M - 1000);
     expect(view.distance).toBeCloseTo(MOUNTAIN_3D.OPENING_CLOSER * still);
   });
 
   it("puts a camera with heading 180 south of the center, which is +z", () => {
-    const camera = cameraPosition({ heading: 180, tilt: 0, distance: 1000 });
+    const camera = cameraPosition({ heading: 180, tilt: 0, distance: 1000 }, AIM_M);
     expect(camera.x).toBeCloseTo(0);
     expect(camera.z).toBeCloseTo(1000);
-    expect(camera.y).toBe(MOUNTAIN_3D.AIM_HEIGHT_M);
+    expect(camera.y).toBe(AIM_M);
   });
 
   it("never zooms out past the opening view, nor in past the photo's detail", () => {
@@ -116,20 +120,22 @@ describe("the camera", () => {
     );
     expect(closest).toBeLessThan(opening);
     const zoom = { closest, opening };
-    expect(settleView({ heading: 0, tilt: 20, distance: 40_000 }, flat, zoom).distance).toBe(
+    expect(settleView({ heading: 0, tilt: 20, distance: 40_000 }, flat, zoom, AIM_M).distance).toBe(
       opening,
     );
-    expect(settleView({ heading: 0, tilt: 20, distance: 10 }, flat, zoom).distance).toBe(closest);
+    expect(settleView({ heading: 0, tilt: 20, distance: 10 }, flat, zoom, AIM_M).distance).toBe(
+      closest,
+    );
     // A tiny still can't zoom at all, rather than zoom out.
     expect(closestDistance(1_000_000, opening)).toBe(opening);
   });
 
   it("keeps the tilt between the lowest safe tilt and the most", () => {
     const zoom = { closest: 2000, opening: 18_000 };
-    expect(settleView({ heading: 0, tilt: 80, distance: 9000 }, flat, zoom).tilt).toBe(
+    expect(settleView({ heading: 0, tilt: 80, distance: 9000 }, flat, zoom, AIM_M).tilt).toBe(
       MOUNTAIN_3D.TILT_MAX_DEG,
     );
-    expect(settleView({ heading: 0, tilt: -10, distance: 9000 }, flat, zoom).tilt).toBe(
+    expect(settleView({ heading: 0, tilt: -10, distance: 9000 }, flat, zoom, AIM_M).tilt).toBe(
       MOUNTAIN_3D.TILT_MIN_DEG,
     );
   });
@@ -137,24 +143,24 @@ describe("the camera", () => {
   it("lifts the camera when it would sit inside the mountain", () => {
     // 1.5 km out over the cone, level, the camera is at the aim height, below
     // the slope beneath it; the lowest tilt clears it by GROUND_CLEARANCE_M.
-    const tilt = lowestTilt(cone, 90, 1500);
+    const tilt = lowestTilt(cone, 90, 1500, AIM_M);
     expect(tilt).toBeGreaterThan(MOUNTAIN_3D.TILT_MIN_DEG);
     expect(tilt).toBeLessThan(MOUNTAIN_3D.TILT_MAX_DEG);
-    const camera = cameraPosition({ heading: 90, tilt, distance: 1500 });
+    const camera = cameraPosition({ heading: 90, tilt, distance: 1500 }, AIM_M);
     expect(camera.y).toBeGreaterThanOrEqual(
       groundHeightAt(cone, camera.x, camera.z) + MOUNTAIN_3D.GROUND_CLEARANCE_M,
     );
-    expect(lowestTilt(flat, 90, 2000)).toBe(MOUNTAIN_3D.TILT_MIN_DEG);
+    expect(lowestTilt(flat, 90, 2000, AIM_M)).toBe(MOUNTAIN_3D.TILT_MIN_DEG);
   });
 
   it("turns all the way round, and the short way between headings", () => {
     const zoom = { closest: 2000, opening: 18_000 };
-    expect(settleView({ heading: 370, tilt: 10, distance: 9000 }, flat, zoom).heading).toBeCloseTo(
-      10,
-    );
-    expect(settleView({ heading: -30, tilt: 10, distance: 9000 }, flat, zoom).heading).toBeCloseTo(
-      330,
-    );
+    expect(
+      settleView({ heading: 370, tilt: 10, distance: 9000 }, flat, zoom, AIM_M).heading,
+    ).toBeCloseTo(10);
+    expect(
+      settleView({ heading: -30, tilt: 10, distance: 9000 }, flat, zoom, AIM_M).heading,
+    ).toBeCloseTo(330);
     expect(headingTurn(350, 10)).toBeCloseTo(20);
     expect(headingTurn(10, 350)).toBeCloseTo(-20);
   });

@@ -1,8 +1,7 @@
 # Old addresses forward to the pages at /peak/<id>/ (ADR-0017, plan 08).
 # Workers static assets read this file; it never applies to /data/ or
-# /terrain/, which the Worker answers. Lone Butte moved for good (301). The
-# front door forwards to Mount St. Helens only until a second mountain is
-# live, so a 302 that browsers do not keep.
+# /terrain/, which the Worker answers. Lone Butte moved for good (301). With
+# more than one mountain live, / is the front door (src/lib/peakPaths.test.ts
+# holds this file to the live count).
 /lone-butte /peak/mt-st-helens/lone-butte/ 301
 /lone-butte/ /peak/mt-st-helens/lone-butte/ 301
-/ /peak/mt-st-helens/ 302

@@ -1,17 +1,17 @@
 ---
 // What forecasters are saying: the mountain's NWS office's discussion in its own words,
 // NWAC as a link only (ADR-0002), and AI summaries labeled as such.
-import { nwacWeatherLine, nwsOfficeName } from "../lib/mountainWords";
-import type { PageMountain } from "../lib/pageMountain";
+import { nwsOfficeName } from "../lib/mountainWords";
 import { NWAC_WEATHER_URL } from "../lib/settings";
 import Disclosure from "./Disclosure.astro";
 import SectionTitle from "./SectionTitle.astro";
 
 interface Props {
-  mountain: PageMountain;
   nwsOffice: string;
+  // The NWAC card's line, or null where NWAC's forecast does not cover the mountain.
+  nwacLine: string | null;
 }
-const { mountain, nwsOffice } = Astro.props;
+const { nwsOffice, nwacLine } = Astro.props;
 
 const LINK = "text-cyan-dim underline decoration-line underline-offset-3 hover:decoration-cyan-dim";
 ---
@@ -48,20 +48,22 @@ const LINK = "text-cyan-dim underline decoration-line underline-offset-3 hover:d
       </div>
     </article>
     <div class="grid content-start gap-5">
-      <div class="rounded-xl border border-line bg-ice/50 p-5">
-        <p class="font-display text-lg font-bold">Northwest Avalanche Center</p>
-        <p class="mt-1 leading-relaxed">{nwacWeatherLine(mountain)}</p>
-        <p class="mt-3">
-          <a
-            class:list={[LINK, "font-medium"]}
-            href={NWAC_WEATHER_URL}
-            target="_blank"
-            rel="noopener"
-          >
-            Read the NWAC mountain weather forecast
-          </a>
-        </p>
-      </div>
+      {nwacLine !== null && (
+        <div class="rounded-xl border border-line bg-ice/50 p-5">
+          <p class="font-display text-lg font-bold">Northwest Avalanche Center</p>
+          <p class="mt-1 leading-relaxed">{nwacLine}</p>
+          <p class="mt-3">
+            <a
+              class:list={[LINK, "font-medium"]}
+              href={NWAC_WEATHER_URL}
+              target="_blank"
+              rel="noopener"
+            >
+              Read the NWAC mountain weather forecast
+            </a>
+          </p>
+        </div>
+      )}
       <div id="fnotes" class="grid content-start gap-5"></div>
     </div>
   </div>

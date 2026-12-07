@@ -361,7 +361,9 @@
     }
   },
   "page": {
+    "aim_height_m": 1450,
     "station_order": ["pc", "jl", "sm", "sc", "sl", "sw"],
+    "nwac_weather_line": "Their mountain weather forecast has a line for Mount St. Helens, with snow levels and ridge winds.",
     "reports_intro": "Grooming, road and sno-park conditions, read each time the data refreshes.",
     "written_sources": "Mount St. Helens Institute, WA State Parks grooming logs, the Cliff Mass Weather Blog",
     "coarse_model_ft": 3300,
@@ -401,7 +403,7 @@
       },
       {
         "title": "NWAC avalanche forecast, West Slopes South",
-        "url": "https://nwac.us/avalanche-forecast/#/west-slopes-south",
+        "url": "https://nwac.us/forecasts/avalanche/west-slopes-south",
         "park": null
       },
       {

@@ -1,14 +1,28 @@
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
-import { baseReadout, NO_STATION_NOTE, openingDepthStation, standInLead } from "./baseSnow";
+import {
+  baseReadout,
+  hasOwnDepth,
+  hasSnowDepth,
+  measuredDepthIntro,
+  NO_STATION_NOTE,
+  openingDepthStation,
+  ownDepthLabel,
+  standInLead,
+} from "./baseSnow";
 import type { SiteData } from "./dataShapes";
+import { baseNoun } from "./format";
+import { liveMountain } from "./liveMountains";
+import type { BaseSnow, MountainConfig } from "./mountainConfigShape";
 import { SNOW_KIND } from "./mountainConfigShape";
 import {
   coarseModelText,
   ecmwfTail,
   forecastLevelsText,
   nearestWords,
-  nwacWeatherLine,
   nwsOfficeName,
   parkPageDescription,
   parkPageTitle,
@@ -18,10 +32,15 @@ import {
   siteDescription,
   siteTitle,
 } from "./mountainWords";
-import type { PagePark } from "./pageMountain";
-import { parkForHash } from "./seasonView";
+import type { PageMountain, PagePark } from "./pageMountain";
+import { mainPark, toPageMountain } from "./pageMountain";
+import { sevenDayIntro } from "./pageText";
+import { DEPTH_KIND, seasonSource } from "./seasonSource";
+import { MODE, NO_FIGURE, parkForHash, SECTION, SECTION_ORDER, sectionOrder } from "./seasonView";
+import { NWAC_HOST, NWAC_ZONE_FORECAST } from "./settings";
+import { sevenDayOutlook } from "./sevenDay";
 import { park, station } from "./testing/fixtures";
-import { HOOD, LONE_BUTTE, MARBLE, ST_HELENS, TIMBERLINE } from "./testing/mountains";
+import { HOOD, HOOD_CONFIG, LONE_BUTTE, MARBLE, ST_HELENS, TIMBERLINE } from "./testing/mountains";
 
 // Plan 08, stage D: the words that were St. Helens' constants in settings.ts
 // are worked out from its config, and must come out exactly as they were.
@@ -40,11 +59,9 @@ describe("St. Helens' words, from its config", () => {
     expect(ecmwfTail(ST_HELENS)).toContain(
       "Subset to the Mount St. Helens area and turned into charts.",
     );
-    expect(nwacWeatherLine(ST_HELENS)).toBe(
-      "Their mountain weather forecast has a line for Mount St. Helens, with snow levels and ridge winds.",
-    );
     expect(nwsOfficeName("PQR")).toBe("Portland");
-    expect(() => nwsOfficeName("SEW")).toThrow("No name for the NWS office SEW");
+    expect(nwsOfficeName("MFR")).toBe("Medford");
+    expect(() => nwsOfficeName("XYZ")).toThrow("No name for the NWS office XYZ");
   });
 
   it("gives Lone Butte's page its title and description as before", () => {
@@ -178,5 +195,145 @@ describe("Mount Hood, a base shown from the nearest station", () => {
       ["red-hill", "Context, north side"],
       ["blazed-alder", "Context, west-northwest side"],
     ]);
+  });
+});
+
+// Plan 08, stage D: the kinds of base the next mountains have, on Hood's
+// config with its base changed: Rainier's Paradise is measured at its own
+// station, Adams' Cold Springs and Shasta's Bunny Flat have no number, and
+// Shasta has no SNOTEL station at all.
+function hoodWith(snow: BaseSnow, stations = HOOD_CONFIG.stations): PageMountain {
+  const [timberline] = HOOD_CONFIG.parks;
+  if (timberline === undefined) throw new Error("Hood has a sno-park");
+  const config: MountainConfig = {
+    ...HOOD_CONFIG,
+    stations,
+    parks: [{ ...timberline, snow }],
+    page: { ...HOOD_CONFIG.page, stationOrder: stations.map((row) => row.key) },
+  };
+  return toPageMountain(config, HOOD.skyline);
+}
+
+describe("a base measured at its own station", () => {
+  const measured = hoodWith({ kind: SNOW_KIND.MEASURED, station: "mt-hood-test-site" });
+  const base = mainPark(measured);
+
+  it("charts the base's own depth, measured, and says the station is used for it", () => {
+    expect(hasOwnDepth(base)).toBe(true);
+    expect(openingDepthStation(measured, base)).toBeNull();
+    expect(measured.stations[0]?.use).toBe("Timberline");
+    const page = {
+      data: hoodData(31),
+      climo: { stations: { "mt-hood-test-site": { seasons: {} } } },
+    };
+    page.data.parks["timberline"] = park({ name: "Timberline Sno-Park", now: 31, err: null });
+    expect(seasonSource(page, base, null).kind).toBe(DEPTH_KIND.MEASURED);
+  });
+
+  it("gives the base its reading and its verdict, as an estimate's", () => {
+    const data = hoodData(31);
+    data.parks["timberline"] = park({ name: "Timberline Sno-Park", now: 31, verdict: "good" });
+    expect(baseReadout(base, data)).toMatchObject({ name: "Timberline", big: "31", note: "Good" });
+  });
+});
+
+describe("a base with no station close enough", () => {
+  const none = hoodWith({ kind: SNOW_KIND.NONE });
+  const base = mainPark(none);
+
+  it("opens the snow depth chart on the first station, saying none stands in", () => {
+    expect(base.nearest).toBeNull();
+    expect(openingDepthStation(none, base)).toBe("mt-hood-test-site");
+    expect(hasSnowDepth(none, base)).toBe(true);
+    expect(none.stations[0]?.use).toBe("Context");
+  });
+});
+
+describe("a mountain with no SNOTEL station at all", () => {
+  const bare = hoodWith({ kind: SNOW_KIND.NONE }, []);
+  const base = mainPark(bare);
+
+  it("has no snow depth section and nothing for the chart to open on", () => {
+    expect(hasSnowDepth(bare, base)).toBe(false);
+    expect(openingDepthStation(bare, base)).toBeNull();
+    expect(sectionOrder(MODE.WINTER, false)).not.toContain(SECTION.SNOW_DEPTH);
+    expect(sectionOrder(MODE.WINTER, true)).toEqual(SECTION_ORDER[MODE.WINTER]);
+  });
+
+  it("shows no number in the header", () => {
+    expect(baseReadout(base, hoodData(null))).toMatchObject({ big: NO_FIGURE, unit: null });
+  });
+});
+
+// Rainier's Paradise is measured at its own station and is not a sno-park:
+// the page calls it the base, never a sno-park (configs session, 2026-12-07).
+describe("a measured base that is not a sno-park", () => {
+  const paradise: PagePark = {
+    ...TIMBERLINE,
+    name: "Paradise",
+    shortName: "Paradise",
+    kind: SNOW_KIND.MEASURED,
+    station: "paradise-snotel",
+    nearest: null,
+  };
+
+  it("is called the base, and a sno-park's name keeps the word", () => {
+    expect(baseNoun("Paradise")).toBe("base");
+    expect(baseNoun("Lone Butte Sno-Park")).toBe("sno-park");
+  });
+
+  it("says the station is at the base, by the base's name", () => {
+    const intro = measuredDepthIntro(paradise, park({ name: "Paradise", now: 40 }), "Paradise", 18);
+    expect(intro).toContain(
+      "Measured depth at Paradise now: 40 in, from Paradise SNOTEL, the station at Paradise.",
+    );
+    expect(intro).not.toContain("sno-park");
+    expect(ownDepthLabel(paradise)).toBe("Base, measured");
+    expect(ownDepthLabel({ ...TIMBERLINE, kind: SNOW_KIND.MEASURED })).toBe("Sno-park, measured");
+    expect(ownDepthLabel(MARBLE)).toBe("Sno-park estimate");
+  });
+
+  it("words the forecast's levels and the 7-day lines for the base", () => {
+    const rainierLike = { ...HOOD, parks: [paradise] };
+    expect(forecastLevelsText(rainierLike)).not.toContain("sno-park");
+    expect(forecastLevelsText(ST_HELENS)).toContain("and each sno-park");
+    const base = park({ name: "Paradise", elev: 5425 });
+    expect(sevenDayIntro(base)).toContain("five forecasts for the base (5,425 ft)");
+    expect(sevenDayOutlook(base)).toContain("at the base's elevation");
+    expect(sevenDayOutlook(park())).toContain("at the sno-park's elevation");
+  });
+});
+
+// NWAC's "#/zone" links land on its page of all zones; every config's NWAC
+// avalanche link names its zone's own page (avalanche.org's map layer).
+describe("every config's NWAC avalanche link", () => {
+  const folder = join(import.meta.dirname, "../../mountains");
+  const links = readdirSync(folder)
+    .filter((file) => file.startsWith("mt-") && file.endsWith(".json"))
+    .flatMap((file) => {
+      const config = JSON.parse(readFileSync(join(folder, file), "utf8")) as {
+        page?: { links?: { title: string; url: string }[] };
+      };
+      return config.page?.links ?? [];
+    })
+    .filter((link) => link.url.startsWith(NWAC_HOST) && link.title.includes("avalanche"));
+
+  it("goes to the zone's own forecast page", () => {
+    expect(links.length).toBeGreaterThan(0);
+    const elsewhere = links.filter(
+      (link) => !link.url.startsWith(NWAC_ZONE_FORECAST) || link.url.includes("#"),
+    );
+    expect(elsewhere).toEqual([]);
+  });
+
+  it("keeps St. Helens' link title as it was", () => {
+    const stHelens = liveMountain("mt-st-helens").page.links.find((link) =>
+      link.url.startsWith(NWAC_ZONE_FORECAST),
+    );
+    expect(stHelens).toEqual({
+      title: "NWAC avalanche forecast, West Slopes South",
+      url: "https://nwac.us/forecasts/avalanche/west-slopes-south",
+      park: null,
+    });
   });
 });

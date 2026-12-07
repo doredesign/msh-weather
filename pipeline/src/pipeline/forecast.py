@@ -91,7 +91,7 @@ def _utc_now() -> dt.datetime:
 
 
 def _report(download_runs: dict[str, dt.datetime], errors: dict[str, str]) -> None:
-    runs = {m: t.strftime(RUN_TIME_FORMAT) for m, t in download_runs.items()}
+    runs = {str(m): t.strftime(RUN_TIME_FORMAT) for m, t in download_runs.items()}
     log.info("runs: %s errors: %s", runs, errors)
 
 

@@ -1,13 +1,14 @@
 // The page script: fetches this run's JSON from data/ at load, as the old page
 // did, then fills every section and answers the reader's picks.
 
-import { openingDepthStation } from "../lib/baseSnow";
+import { hasSnowDepth, openingDepthStation } from "../lib/baseSnow";
 import { pageToday } from "../lib/bivouac";
 import type { PageData } from "../lib/dataShapes";
 import type { PageMountain } from "../lib/pageMountain";
 import { mainPark } from "../lib/pageMountain";
 import type { Mode } from "../lib/seasonView";
-import { hashForMode, MODE, parkForHash, readHash } from "../lib/seasonView";
+import type { Section } from "../lib/seasonView";
+import { hashForMode, MODE, parkForHash, readHash, sectionOrder } from "../lib/seasonView";
 import type { Pick } from "../lib/settings";
 import { DEPTH_RANGE, PICK } from "../lib/settings";
 import { drawMeteogram, drawPeak, renderPeriodTable } from "./chartView";
@@ -28,14 +29,12 @@ import { renderForecasters, renderParksLine, renderReports, renderStations } fro
 import { loadPageData, readPageMountain } from "./pageData";
 import { loadSatelliteView } from "./satelliteView";
 import { renderSevenDay } from "./sevenDayView";
-import {
-  drawPastChart,
-  drawSeasonChart,
-  renderSnowDepthText,
-  watchCalibration,
-} from "./snowDepthView";
+import { renderSnowDepthText, watchCalibration, watchSnowDepth } from "./snowDepthView";
 import type { PageActions, PageState } from "./state";
 import { currentState, setState, updateState } from "./state";
+
+const pageOrder = (state: PageState): readonly Section[] =>
+  sectionOrder(state.mode, hasSnowDepth(state.mountain, state.park));
 
 const pickForMode = (mode: Mode): Pick => (mode === MODE.CLIMBING ? PICK.SUMMIT : PICK.BASE);
 
@@ -68,12 +67,13 @@ function renderPark(state: PageState, actions: PageActions, redraw: Redraws): vo
 }
 
 function renderMode(state: PageState, actions: PageActions, redraw: Redraws): void {
-  applyOrder(state.mode);
+  const order = pageOrder(state);
+  applyOrder(state.mode, order);
   renderHeader(state);
-  renderMenus(state.mode, state.mountain.shortName);
+  renderMenus(order, state.mountain.shortName);
   renderMountain(state, actions, redraw);
-  fitLastSection(state.mode);
-  spy(state.mode);
+  fitLastSection(order);
+  spy(order);
 }
 
 function makeActions(redraw: Redraws): PageActions {
@@ -115,12 +115,12 @@ function watchScroll(): void {
     isQueued = true;
     requestAnimationFrame(() => {
       isQueued = false;
-      spy(currentState().mode);
+      spy(pageOrder(currentState()));
     });
   };
   window.addEventListener("scroll", queue, { passive: true });
   window.addEventListener("resize", () => {
-    fitLastSection(currentState().mode);
+    fitLastSection(pageOrder(currentState()));
     queue();
   });
 }
@@ -149,12 +149,7 @@ function start(page: PageData, mountain: PageMountain): void {
     meteogram: whenWidthChanges(byId("meteo"), (width) => {
       drawMeteogram(currentState(), actions, width);
     }),
-    season: whenWidthChanges(byId("season"), (width) => {
-      drawSeasonChart(currentState(), width);
-    }),
-    past: whenWidthChanges(byId("past"), (width) => {
-      drawPastChart(currentState(), width);
-    }),
+    ...watchSnowDepth(currentState()),
     calibration: watchCalibration(park),
   };
   const actions = makeActions(redraw);
@@ -188,7 +183,7 @@ if (hashPark?.path != null) {
   // The 3D view loads after the page's data has drawn, so it never holds it up.
   Promise.all([satellite, pageDrawn])
     .then(([summary]) => {
-      startMountain3d(import.meta.env.BASE_URL, mountain.id, summary);
+      startMountain3d(import.meta.env.BASE_URL, mountain, summary);
     })
     .catch(() => {
       // The page's own failure is shown by renderLoadError; the still stays.

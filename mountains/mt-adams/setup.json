@@ -3,7 +3,20 @@
   "terrain_marks": [],
   "skyline_marks": [{ "level": "summit" }, { "level": "coldsprings" }],
   "routes": {
-    "trails": [],
+    "trails": [
+      {
+        "number": "183",
+        "layer": "climbing",
+        "name": "South Climb Trail",
+        "to_confirm": "Cold Springs to below Lunch Counter; the climb above the trail's end has no Forest Service line (copy-draft.md, question 7)"
+      },
+      {
+        "number": "9",
+        "layer": "loowit",
+        "name": "Round the Mountain Trail",
+        "to_confirm": "South side only, from the Pacific Crest Trail to Bird Creek Meadows, drawn in the layer the site names loowit (copy-draft.md, question 7)"
+      }
+    ],
     "roads": [],
     "own_lines": null,
     "stretches": []

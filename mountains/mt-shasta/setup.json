@@ -3,7 +3,20 @@
   "terrain_marks": [],
   "skyline_marks": [{ "level": "summit" }, { "level": "bunnyflat" }],
   "routes": {
-    "trails": [],
+    "trails": [
+      {
+        "number": "03W05",
+        "layer": "climbing",
+        "name": "Bunny Flat Trail",
+        "to_confirm": "The start of the Avalanche Gulch climb; its mapped line stops short of Horse Camp, and the route above is cross-country with no Forest Service line (copy-draft.md, question 7)"
+      },
+      {
+        "number": "03W01",
+        "layer": "trails",
+        "name": "Sand Flat Trail",
+        "to_confirm": "The Forest Service's alternative start to Bunny Flat, under other trails (copy-draft.md, question 7)"
+      }
+    ],
     "roads": [],
     "own_lines": null,
     "stretches": []

@@ -41,13 +41,17 @@ describe("live mountains", () => {
   it("are all the picker lists, north to south", () => {
     const byLatitude = [...LIVE_MOUNTAINS].sort((one, two) => two.summit.lat - one.summit.lat);
     expect(pickerEntries().map((entry) => entry.id)).toEqual(byLatitude.map((live) => live.id));
-    expect(pickerEntries()).toEqual([
-      { id: "mt-st-helens", name: "Mount St. Helens", short: "St. Helens" },
+    expect(pickerEntries().map((entry) => [entry.id, entry.short])).toEqual([
+      ["mt-rainier", "Rainier"],
+      ["mt-adams", "Adams"],
+      ["mt-st-helens", "St. Helens"],
+      ["mt-hood", "Hood"],
+      ["mt-shasta", "Shasta"],
     ]);
   });
 
   it("refuses a mountain that has no page", () => {
-    expect(() => liveMountain("mt-hood")).toThrow("No live mountain mt-hood; live: mt-st-helens");
+    expect(() => liveMountain("mt-baker")).toThrow("No live mountain mt-baker; live: mt-st-helens");
   });
 });
 

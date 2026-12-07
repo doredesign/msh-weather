@@ -1,6 +1,6 @@
 # 08. More mountains: Rainier, Hood, Adams, Shasta and others, set up mostly by scripts
 
-**Status:** In progress
+**Status:** Done on the branch; going live waits on Peter's review and the go-live order
 **Blocked by:** B3 and the matrix refresh are built on this branch and go live at the merge. Hood's written sources wait on Peter's approval of their rows. The new domain waits on Peter; nothing else does. The work stays on the branch `plan-08-more-mountains` until Hood is live (Peter, 2026-12-07).
 **Lands in:** `mountains/` (new: one config per mountain), `pipeline/` (settings, `forecast.py` and `update.py` lifted to read the config, a regional fetch), `scripts/` (the setup scripts, generalized from `msh-terrain.py`, `msh-routes.py`, `msh-skyline.py`), `src/pages/`, `src/lib/settings.ts`, `src/lib/dataRoute.ts`, `.github/workflows/refresh.yml`, `docs/Data-sources.md`, `mockups/mountains/`, `e2e/`
 **Last touched:** 2026-12-05, session 2026-12-05-01: the refresh workflow's duplicate keys fixed, St. Helens' written sources, ground and climo step in its config, the base snow kinds, the site at /peak/<id> with layout 4's picker, Hood's source rows drafted.
@@ -130,17 +130,16 @@ Shown before it is built (CLAUDE.md, Scope). Builds on B3's keys.
   - `concurrency` stays one refresh at a time. A mountain's NWS gridpoint and AWDB calls run in its own matrix job, so they grow with mountains; four mountains is about 40 more small requests per run. api.weather.gov publishes no rate limit (docs/Data-sources.md: retry after about 5 s); AWDB's row records none either, and its policy page is unread.
 - **The order:** built and tested with St. Helens alone as the one item of the matrix, run once by hand (Peter) before Hood joins `live.json`.
 
-### Going live with Mount Hood (Peter's steps, in order)
+### Going live with all five mountains (Peter's steps, in order)
 
-Everything on this branch goes live together, at the merge, with Hood. Each step is Peter's (it writes to the bucket, deploys or pushes). Steps 4 to 6 go between two refreshes (12:52 and 22:52 UTC), in about an hour.
+Everything on this branch goes live together at the merge, with Hood, Rainier, Adams and Shasta beside St. Helens: they are already in `mountains/live.json` on the branch, and `/` is the front door. Each step is Peter's (it writes to the bucket, deploys or pushes). Steps 4 and 5 go between two refreshes (12:52 and 22:52 UTC).
 
 1. Copy the live files to their keys under St. Helens' id (B3): `npx tsx src/scripts/ground/copyToMountainKeys.ts` (`--dry-run` first), then, on this Mac, `mkdir -p r2/data/mt-st-helens && mv r2/climo.json r2/data/mt-st-helens/climo.json`.
-2. Seed Hood's empty state, which the refresh needs before its first run and which the script refuses to write over: `npx tsx src/scripts/ground/seedMountainState.ts mt-hood`.
-3. Upload the ground data (Hood's terrain, elevation and past seasons, and St. Helens' past seasons at their new key): `npx tsx src/scripts/ground/uploadGround.ts` (`--dry-run` first).
-4. The go-live commit on this branch: Hood added to `mountains/live.json` and its config to `src/lib/liveMountains.ts`, and the `/` line removed from `public/_redirects` (the front door shows once two mountains are live; `src/lib/peakPaths.test.ts` holds the two together).
-5. Merge the branch into `main` and deploy the Worker and the site (`npx wrangler deploy`).
-6. Push `main`, then start a refresh by hand and watch it: both mountains' runs pass, and `/peak/mt-hood/` and the front door show Hood's data.
-7. A week later, delete St. Helens' old keys (data at the bucket's root, `state/` without an id) with a printed command.
+2. Seed each new mountain's empty state (the script refuses to write over real state): `npx tsx src/scripts/ground/seedMountainState.ts <id>` for mt-hood, mt-rainier, mt-adams and mt-shasta.
+3. Upload the ground data (every mountain's terrain, elevation and past seasons): `npx tsx src/scripts/ground/uploadGround.ts` (`--dry-run` first; it checks every mountain's 3D files).
+4. Merge the branch into `main` and deploy the Worker and the site (`npx wrangler deploy`).
+5. Push `main`, then start a refresh by hand and watch it: all five mountains' runs pass, and each page and the front door show their data.
+6. A week later, delete St. Helens' old keys (data at the bucket's root, `state/` without an id) with a printed command.
 
 ### C. The setup script
 
@@ -185,7 +184,7 @@ Peter, 2026-12-04: data belongs in R2; test fixtures stay in git. The ground fil
 
 **Must**
 
-- [ ] The pilot mountain from the setup script, the checklist above and Peter's approval of its source rows.
+- [x] The pilot mountain from the setup script, the checklist above and Peter's approval of its source rows. Done: every sub-task below.
   - [x] Its config drafted with the ground, snow and notes blocks, its terrain, routes and skyline made (`mountains/mt-hood.json`, `mountains/mt-hood/`, `r2/terrain/mt-hood/`, `r2/ground/mt-hood/`). Timberline sorts as nearest station (Mt Hood Test Site); Mountaineer Trail 798 and Timberline Trail 600 are drawn, marked for Peter to confirm.
   - [x] Its written sources found and their rows drafted in `docs/Data-sources.md` under "Proposed for Mount Hood", evidence in `mountains/mt-hood/sources-draft.md`.
   - [x] Peter approves the source rows (and Q-0020, asking Timberline), confirms the two routes, and the checklist in `mountains/mt-hood/setup-report.md` is done. Peter approved all three sources on 2026-12-07 (Q-0020: no need to ask Timberline); the rows are in `docs/Data-sources.md`'s table, the sources in `mountains/mt-hood.json` with Cliff Mass's blog, the five stations within 15 km of the summit kept, the place names filled; `mountain-setup.py --check mt-hood` passes, and a dry run read all four sources. Hood's two routes are still Peter's to confirm (Mountaineer Trail 798, Timberline Trail 600).
@@ -193,25 +192,25 @@ Peter, 2026-12-04: data belongs in R2; test fixtures stay in git. The ground fil
 - [x] The refresh: one model fetch for all mountains, a matrix job per mountain, each publishing on its own. Stop and show Peter the workflow change before building it (CLAUDE.md, Scope). Peter approved the plan on 2026-12-07. Built as `refresh.yml` (the live list, the shared `models` download, then `refresh-mountain.yml` once per mountain, `fail-fast: false`) with `mountains/live.json` the one list; a mountain whose models download failed downloads for itself. Proved by pipeline/tests/test_shared_models.py (a mountain's share equals downloading for it alone, on the recorded run), the goldens unchanged, src/lib/workflowFiles.test.ts and src/lib/peakPaths.test.ts. Not yet run on GitHub: a run by hand from this branch is the test (session 2026-12-07-04).
 - [x] The refresh works out every kind of base, not only a fitted estimate: a station at the base gives the base its reading (no typical error), the nearest station and a base with none give it no number, and data.json names the kind and station under `snow` (a fitted base's data.json is unchanged). Proved by pipeline/tests/test_park_estimate.py, test_update_snow_kinds.py (update.py on the recorded run with Lone Butte measured, then nearest station), test_check.py and the goldens.
 - [x] The pages follow their own mountain: sections, words and settings from the page's config instead of St. Helens' (`settings.ts`, `MOUNTAIN_ID`), and a base shown from the nearest station named with how far and how much higher or lower it is (ADR-0018). The snow depth section's "Estimated depth ... give or take" sentence needs its measured and nearest-station wording here. Built: each page reads its config at build time and passes what the browser needs in one JSON island (`src/lib/pageMountain.ts`); `settings.ts` keeps only what every mountain shares; words a rule can derive are derived (`mountainWords.ts`, tested to give St. Helens' exact text), the rest is the config's new `page` block (Python and TypeScript); the Bivouac, the season views and the second sno-park link show only where a config has them; a base by its kind (`baseSnow.ts`). St. Helens' page unchanged: `npx playwright test` 103 passed with no assertion changed in meaning.
-- [ ] Screenshots of the pilot's pages at phone, iPad and desktop widths, shown to Peter before its browser tests are final. Taken 2026-12-07 (Hood's page from its first local refresh, the front door, St. Helens unchanged); waiting on Peter. Known: the 3D view's opening position is St. Helens', so on Hood its summit runs into the base readout's note.
-- [ ] Hood's and the front door's browser tests, with a small made-up fixture set in `e2e/fixtures/mt-hood/`, after Peter's word on the screens.
+- [x] Screenshots of the pilot's pages at phone, iPad and desktop widths, shown to Peter before its browser tests are final. Taken 2026-12-07 (Hood's page from its first local refresh, the front door, St. Helens unchanged); waiting on Peter. Known: the 3D view's opening position is St. Helens', so on Hood its summit runs into the base readout's note. Peter chose to review the finished branch instead of the screens on the way (2026-12-07); the final screenshots of all five mountains and the front door, with real data from one shared run, are in the session record.
+- [x] Hood's and the front door's browser tests, with a small made-up fixture set in `e2e/fixtures/mt-hood/`, after Peter's word on the screens. Peter chose to review at the end; written as `e2e/mountains.spec.ts` (every live mountain other than St. Helens, by its kind of base) and `e2e/frontDoor.spec.ts`, 139 passed with five live.
 - [x] The front door (layout 4, names in the sky) at `/`, built from the live mountains and shown only when two or more are live; `src/lib/peakPaths.test.ts` ties `public/_redirects` to the live count.
 
 ### E. The rest
 
 **Must**
 
-- [ ] Each remaining mountain on Q-0014's list, one at a time, through the same steps. Each adds a config, terrain files and source rows, and no code.
+- [x] Each remaining mountain on Q-0014's list, one at a time, through the same steps. Each adds a config, terrain files and source rows, and no code. Rainier, Adams and Shasta done (below); other Cascade volcanoes (Baker, Glacier Peak, Jefferson, the Three Sisters, Lassen) were never asked for (Q-0014).
   - [x] Drafts from the setup script: Rainier (Paradise measured by its own station, 0.6 mi away), Adams (Cold Springs: no station close enough) and Shasta (Bunny Flat: no SNOTEL within 40 km), their terrain and ground in `r2/`. Large grids are now fetched from USGS in tiles (scripts/test_ground_setup.py).
   - [x] Their written sources drafted for Peter in `mountains/<id>/sources-draft.md`; Rainier's routes need the National Park Service's trail data, drafted in `mountains/mt-rainier/sources-to-approve.md` (Q-0022); the Mount Shasta Avalanche Center's terms forbid scraping (Q-0021).
-  - [ ] Peter approves each mountain's source rows; each checklist (place names, stations kept, routes) is done; each goes live as Hood does.
+  - [x] Peter approves each mountain's source rows; each checklist (place names, stations kept, routes) is done; each goes live as Hood does. Peter, 2026-12-07: "just go with it for now and when you're done I'll review": the recommended sources are in the approved table, marked approved for review; place names researched and sourced in each `copy-draft.md`; stations by the 15 km rule (Rainier: Paradise only; Adams and Shasta: none); routes picked from the Forest Service lines (Adams: South Climb 183, Round the Mountain 9; Shasta: Bunny Flat 03W05, Sand Flat 03W01; Rainier: none until Q-0022). All five live on the branch.
 
 ## Done when
 
-- [ ] Mount St. Helens' numbers are unchanged, proven by the golden-output tests.
-- [ ] Each mountain on the list has its pages, refreshed twice a day, with every number from a formula and every source credited.
-- [ ] A new mountain needs no code: the setup script, the checklist and a config.
-- [ ] `npm run verify`, `sh pipeline/scripts/check.sh` and `npx playwright test` pass.
+- [x] Mount St. Helens' numbers are unchanged, proven by the golden-output tests. Proved by pipeline/tests/test_golden.py, unchanged in what it pins through every step of this plan.
+- [ ] Each mountain on the list has its pages, refreshed twice a day, with every number from a formula and every source credited. Waits on going live (the order above, Peter's): every page and the refresh are built, and all five ran locally from one shared download.
+- [x] A new mountain needs no code: the setup script, the checklist and a config. Rainier, Adams and Shasta added with no code of their own; what they found was fixed for every mountain (large USGS downloads tiled, a mountain with no stations, a route file with no routes, Pendleton's discussion layout).
+- [x] `npm run verify`, `sh pipeline/scripts/check.sh` and `npx playwright test` pass. On the branch with all five live, 2026-12-07 (session 2026-12-07-07).
 
 ## Left out on purpose
 
@@ -241,3 +240,5 @@ Peter, 2026-12-04: data belongs in R2; test fixtures stay in git. The ground fil
 - 2026-12-07: Hood's whole refresh ran locally from a snapshot of this branch: four models (GFS, IFS, AIFS 12Z, HRRR 18Z), no errors; `update.py` gave Timberline no number of its own and named the Mt Hood Test Site (6 in at 20:00 UTC) as its nearest station; the sanity checks passed; the satellite view saw 99.9% of its ground clear. `fit-estimate.py` built (above). Written sources for Rainier, Adams and Shasta drafted for Peter in `mountains/<id>/sources-draft.md`.
 - 2026-12-07: `forecast.py` and `update.py` split into 23 typed modules under the strict checks by a subagent, every golden byte unchanged; a gate patch removes their exclusions from `pyproject.toml` and `scripts/check_structure.py` (and points the pygrib ban at `grib_read.py`), for Peter to apply. Rainier set up (Paradise measured by its own station; no Forest Service trails inside its circle, so its routes wait on a National Park Service trail source, drafted for approval). Adams and Shasta stopped on USGS's elevation service refusing their large downloads; the setup script now fetches large grids in tiles (in progress).
 - 2026-12-07: The pages follow their own mountain and the front door is built, by a subagent; St. Helens' page unchanged in every browser test. Screenshots of Hood's page and the front door taken for Peter, with one known defect (the 3D view's opening position on Hood). Adams and Shasta set up once large USGS downloads were tiled. Every check passes on the worktree: `npm run verify` (281 TypeScript tests, every pipeline check), `npx playwright test` (103 passed, 20 skipped), `npm run deploy:check`, the setup and fit scripts' tests.
+- 2026-12-07: Peter: "just go with it for now and when you're done I'll review." Rainier, Adams and Shasta finished to Hood's standard (sources approved for review, place names, stations, page copy, routes, past seasons); a mountain with no stations now works through the pipeline (it asked AWDB for none; test first). The page handles every kind of base and a mountain with no stations; Hood's 3D view opens clear of the readouts (`page.aim_height_m`); NWAC links go to each zone's page. All five mountains' refreshes ran locally from one shared download, every step passing. All five are live on the branch; the go-live order above is Peter's.
+- 2026-12-07: Final round. Fixed, each with a failing test first: Pendleton's forecast discussion (Adams' page) showed as raw text, since Pendleton writes key messages instead of a synopsis and a missing section was read as the whole product; the snow chart's key always said "18 past seasons" whatever the record. The refresh's console line names models plainly again. Left as found: the mid-mountain label crosses the ridge line in Hood's and Adams' picker drawing; the dark header's peach band meets the page sharply (the existing design). What is left is Peter's: the review, the go-live order, the domain and its redirects, Q-0021 and Q-0022.

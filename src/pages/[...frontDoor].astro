@@ -10,13 +10,14 @@ import type { GetStaticPaths } from "astro";
 import JsonIsland from "../components/JsonIsland.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import type { FrontDoorEntry } from "../lib/frontDoor";
+import type { FrontDoorIsland } from "../lib/frontDoor";
 import {
   FRONT_DOOR_DESCRIPTION,
   FRONT_DOOR_ID,
   FRONT_DOOR_LEAD,
   FRONT_DOOR_ROW,
   FRONT_DOOR_TITLE,
+  hashPaths,
 } from "../lib/frontDoor";
 import { HAS_FRONT_DOOR, livePageMountain, pickerEntries } from "../lib/liveMountains";
 import { mainPark } from "../lib/pageMountain";
@@ -26,10 +27,11 @@ export const getStaticPaths = (() =>
   HAS_FRONT_DOOR ? [{ params: { frontDoor: undefined } }] : []) satisfies GetStaticPaths;
 
 const entries = pickerEntries();
-const island: FrontDoorEntry[] = entries.map((entry) => ({
-  id: entry.id,
-  park: mainPark(livePageMountain(entry.id)),
-}));
+const mountains = entries.map((entry) => livePageMountain(entry.id));
+const island: FrontDoorIsland = {
+  entries: mountains.map((mountain) => ({ id: mountain.id, park: mainPark(mountain) })),
+  hashPaths: hashPaths(mountains),
+};
 ---
 
 <BaseLayout
