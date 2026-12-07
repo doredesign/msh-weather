@@ -20,6 +20,9 @@ WA State Parks grooming logs).
 #   2. The usage line above and the shebang, since it now runs as msh-update.
 #   3. Every file is closed after reading or writing (pathlib); the bytes
 #      written are the same.
+#   5. Plan 08, stage D: a base measured by a station at it, shown from the
+#      nearest station, or with no number (park_estimate.base_depth); a
+#      fitted base's output is unchanged.
 #   4. Plan 08: the stations, the sno-parks and their fitted formulas come from
 #      the mountain's config (mountains/<id>.json), applied by
 #      park_estimate.estimate_depth, every station's NWS grid cell is the
@@ -33,7 +36,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from pipeline.mountain_read import config_path, read_mountain
-from pipeline.park_estimate import estimate_depth, fitted_estimate
+from pipeline.park_estimate import base_depth, snow_fields
 from pipeline.settings import DEFAULT_MOUNTAIN, USER_AGENT
 
 PT = ZoneInfo("America/Los_Angeles")
@@ -286,15 +289,15 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
     cur = {k: s["latest"]["depth"] for k, s in stations.items() if s["latest"]}
 
     parks = {}
+    names = {s_.key: s_.name for s_ in mountain.stations}
     for park in mountain.parks:
         pk, point = park.key, points[park.point]
         p = {"name": park.name, "elev": park.elev_ft, "lat": point.lat, "lon": point.lon, "grid": point.nws_grid}
-        fitted = fitted_estimate(park)
-        found = estimate_depth(fitted, cur)
+        found = base_depth(park.snow, cur, names)
         est, method, err = (found.depth_in, found.method, found.typical_error_in) if found else (None, None, None)
         series = []
         for d, vals in hist.items():
-            e = estimate_depth(fitted, vals)
+            e = base_depth(park.snow, vals, names)
             if e is not None:
                 series.append([d, round(e.depth_in, 1)])
         try:
@@ -315,6 +318,7 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
                          "updated": fupdated, "days": fdays, "periods": periods},
             "projection": project(est, fdays) if est is not None and fdays else [],
             "projection_range": project_range(est, fdays, fc.get("parks", {}).get(pk, {}).get("days")) if est is not None and fdays else [],
+            **snow_fields(park.snow),
         }
 
     data = {"generated_utc": now.replace(microsecond=0).isoformat(),

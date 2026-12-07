@@ -39,9 +39,7 @@
     {
       "id": "summit",
       "name": "Summit",
-      "place": {
-        "draft": "Name the place at the top, in a climber's words"
-      },
+      "place": "Summit ridge",
       "point": "summit",
       "elev_ft": 11235,
       "season": null
@@ -49,21 +47,15 @@
     {
       "id": "mid",
       "name": "Mid-mountain",
-      "place": {
-        "draft": "Name the place on the climbing route the mid level stands for"
-      },
+      "place": "Top of Palmer",
       "point": "summit",
-      "elev_ft": {
-        "draft": "Pick the mid level's height in feet, from the route"
-      },
+      "elev_ft": 8540,
       "season": null
     },
     {
       "id": "timberline",
       "name": "Base",
-      "place": {
-        "draft": "Name the base as climbers know it"
-      },
+      "place": "Timberline Lodge",
       "point": "timberline",
       "elev_ft": 5939,
       "season": null
@@ -174,9 +166,7 @@
   "parks": [
     {
       "key": "timberline",
-      "name": {
-        "draft": "The sno-park's name, or drop this base from parks if it is not one"
-      },
+      "name": "Timberline Sno-Park",
       "point": "timberline",
       "elev_ft": 5939,
       "snow": {

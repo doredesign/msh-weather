@@ -8,7 +8,8 @@ Fails (exit 1) naming every check that did not pass:
   - every mountain level has at least two models in its chart series
   - forecast.json has the main sno-park's daily forecast (the first sno-park
     in the mountain's config: parks.marble.days for Mount St. Helens)
-  - every sno-park's estimated depth series reaches today (Pacific time)
+  - every sno-park with a depth of its own (a fit, or a station at it) has a
+    series that reaches today (Pacific time)
   - data.json has every SNOTEL station in the mountain's config
   - the forecast log holds no fewer issued forecasts than the one downloaded
     from R2 at the start of the run (plan 06). forecast.py starts an empty log
@@ -24,6 +25,7 @@ from typing import TYPE_CHECKING
 from pipeline.json_shape import ShapeError, as_list, as_object, as_str, field, read_json
 from pipeline.mountain import Mountain
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.park_estimate import gives_base_number
 from pipeline.settings import (
     DATA_FILE,
     DEFAULT_MOUNTAIN,
@@ -72,7 +74,8 @@ def check_park_series(data: object, today: dt.date, mountain: Mountain) -> list[
     where = DATA_FILE
     parks = as_object(field(as_object(data, where), DataField.PARKS, where), where)
     problems: list[str] = []
-    for key in (park.key for park in mountain.parks):
+    # A base shown from the nearest station, or with none, has no series of its own.
+    for key in (park.key for park in mountain.parks if gives_base_number(park.snow)):
         park = as_object(field(parks, key, where), f"{where} parks.{key}")
         series = as_list(field(park, DataField.SERIES, where), f"{where} parks.{key}.series")
         if not series:

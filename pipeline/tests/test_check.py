@@ -1,6 +1,7 @@
 import datetime as dt
 import json
 import shutil
+from dataclasses import replace
 from pathlib import Path
 from typing import cast
 
@@ -8,6 +9,7 @@ import pytest
 
 from pipeline.check import check_folder, check_log_kept, find_problems, main
 from pipeline.json_shape import read_json
+from pipeline.mountain import BaseSnow, NearestStation, NoSnowNumber
 from pipeline.mountain_read import config_path, read_mountain
 
 REFERENCE = Path(__file__).parents[2] / "reference" / "artifact-2026-12-02"
@@ -73,6 +75,17 @@ def test_an_empty_park_series_fails() -> None:
     node(data, "parks", "lonebutte")["series"] = []
     problems = find_problems(data, reference("forecast.json"), REFERENCE_DAY, ST_HELENS)
     assert problems == ["data.json: parks.lonebutte.series is empty"]
+
+
+# Plan 08, stage D (ADR-0018): a base shown from the nearest station, or with no
+# station near enough, has no series of its own, and that is not a failure.
+@pytest.mark.parametrize("snow", [NearestStation(station="sw"), NoSnowNumber()])
+def test_a_base_with_no_number_of_its_own_needs_no_series(snow: BaseSnow) -> None:
+    data = reference("data.json")
+    node(data, "parks", "lonebutte")["series"] = []
+    parks = (ST_HELENS.parks[0], replace(ST_HELENS.parks[1], snow=snow))
+    mountain = replace(ST_HELENS, parks=parks)
+    assert find_problems(data, reference("forecast.json"), REFERENCE_DAY, mountain) == []
 
 
 def test_a_missing_station_fails() -> None:

@@ -2,6 +2,7 @@
 // page's shapes, reference/artifact-2026-12-02/*.json), and the check that a
 // fetched file has them before the page uses it.
 
+import { SNOW_KIND } from "./mountainConfigShape";
 import type { LevelId, ModelKey, ParkKey, StationKey } from "./settings";
 
 export type DatedValue = [date: string, inches: number];
@@ -46,12 +47,22 @@ export interface WrittenNote {
   who?: string;
 }
 
+// A base whose snow is not a fitted estimate says which kind it is and which
+// station (plan 08, stage D; ADR-0018, Q-0015). A fitted base has no "snow".
+export type ParkSnow =
+  | { kind: typeof SNOW_KIND.MEASURED | typeof SNOW_KIND.NEAREST_STATION; station: string }
+  | { kind: typeof SNOW_KIND.NONE };
+
 export interface ParkData {
   name: string;
   elev: number;
+  // null when the base has no depth of its own (the nearest station, or none)
   now: number | null;
-  err: number;
-  method: string;
+  // null for a reading, which has no fitted typical error
+  err: number | null;
+  // how it was worked out, or the station's name; null with no depth
+  method: string | null;
+  snow?: ParkSnow;
   verdict: string;
   series: DatedValue[];
   forecast: NwsForecast;
