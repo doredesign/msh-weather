@@ -4,13 +4,14 @@
 # used, and a run by hand works the same way.
 #
 # The pipeline's state (the forecast log, both notes files and the source
-# hashes) lives in the R2 bucket under state/, never in git (ADR-0016).
+# hashes) lives in the R2 bucket under state/<id>/, never in git (ADR-0016);
+# the published files under data/<id>/, served at the same path (plan 08, B3).
 #
-#   state    environment `r2`, no repository access. Downloads state/ from R2
+#   state    environment `r2`, no repository access. Downloads state/<id>/ from R2
 #            and fails the run if any file is missing, so nothing starts over
 #            from empty. Hands the files on as the `state` artifact. Also
 #            downloads the mountain's kept elevation (ground/<id>/, made once
-#            by scripts/msh-terrain.py; plan 08, stage B2) for the satellite
+#            by scripts/mountain-setup.py; plan 08, stage B2) for the satellite
 #            job, as the `ground` artifact.
 #   notes    environment `notes`; the only job that sees the Claude API key, on
 #            one step. Read-only token. Summarizes changed written sources into
@@ -37,7 +38,7 @@
 #            satellite images and their JSON when this run made them, the
 #            share image when this run made one, and then the state, to the
 #            msh-weather-data bucket. The Worker serves
-#            /data/ from it, and only the published names, so state/ stays
+#            /data/<id>/ from it, and only the published names, so state/ stays
 #            private.
 #
 # Every action is pinned to a full commit SHA. astral-sh/setup-uv is the one
@@ -61,7 +62,6 @@ concurrency:
 env:
   UV_VERSION: "0.13.12"
   UV_PYTHON_DOWNLOADS: never
-  SITE_FORECAST_URL: https://msh-weather.nodecreek.com/data/forecast.json
   SITE_ORIGIN: https://msh-weather.nodecreek.com
   SITE_DATA_URL: https://msh-weather.nodecreek.com/data
   USER_AGENT: msh-weather (+https://msh-weather.nodecreek.com)
@@ -91,10 +91,10 @@ jobs:
         run: |
           mkdir -p state
           for name in $STATE_FILES; do
-            aws s3 cp "s3://$R2_BUCKET/state/$name" "state/$name" \
+            aws s3 cp "s3://$R2_BUCKET/state/$MOUNTAIN_ID/$name" "state/$name" \
               --endpoint-url "$R2_ENDPOINT" --region auto --only-show-errors
             test -s "state/$name"
-            echo "downloaded state/$name ($(wc -c < "state/$name") bytes)"
+            echo "downloaded state/$MOUNTAIN_ID/$name ($(wc -c < "state/$name") bytes)"
           done
       - name: Download the kept elevation from R2
         env:
@@ -216,7 +216,7 @@ jobs:
             exit 0
           fi
           echo "::warning::forecast.py failed twice; keeping the live forecast.json"
-          curl -fsS -A "$USER_AGENT" "$SITE_FORECAST_URL" -o out/forecast.json
+          curl -fsS -A "$USER_AGENT" "$SITE_DATA_URL/$MOUNTAIN_ID/forecast.json" -o out/forecast.json
       - name: Sno-park estimate
         run: >
           uv run --project pipeline --no-sync msh-update
@@ -317,7 +317,7 @@ jobs:
         run: |
           for name in satellite.json satellite-map-1920.webp; do
             [ -f "out/$name" ] && continue
-            curl -fsS -A "$USER_AGENT" "$SITE_DATA_URL/$name" -o "out/$name"
+            curl -fsS -A "$USER_AGENT" "$SITE_DATA_URL/$MOUNTAIN_ID/$name" -o "out/$name"
             echo "took the live $name"
           done
       - name: Take the 3D view's ground and past seasons from the live site
@@ -332,7 +332,7 @@ jobs:
               -o "public/terrain/$MOUNTAIN_ID/$name"
             echo "took the live terrain/$MOUNTAIN_ID/$name"
           done
-          curl -fsS -A "$USER_AGENT" "$SITE_DATA_URL/climo.json" -o out/climo.json
+          curl -fsS -A "$USER_AGENT" "$SITE_DATA_URL/$MOUNTAIN_ID/climo.json" -o out/climo.json
           echo "took the live climo.json"
       - name: Build the site
         run: npm run build
@@ -390,12 +390,12 @@ jobs:
           R2_ENDPOINT: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
         run: |
           upload() {
-            aws s3 cp "out/$1" "s3://$R2_BUCKET/$1" \
+            aws s3 cp "out/$1" "s3://$R2_BUCKET/data/$MOUNTAIN_ID/$1" \
               --endpoint-url "$R2_ENDPOINT" --region auto \
               --content-type "$2" \
               --cache-control "public, max-age=300" \
               --only-show-errors
-            echo "uploaded $1"
+            echo "uploaded data/$MOUNTAIN_ID/$1"
           }
           upload data.json application/json
           upload forecast.json application/json
@@ -423,10 +423,10 @@ jobs:
           # The state last, once the data it produced is live. No public cache
           # header: the Worker never serves state/ (src/lib/dataRoute.ts).
           for name in $STATE_FILES; do
-            aws s3 cp "state/$name" "s3://$R2_BUCKET/state/$name" \
+            aws s3 cp "state/$name" "s3://$R2_BUCKET/state/$MOUNTAIN_ID/$name" \
               --endpoint-url "$R2_ENDPOINT" --region auto \
               --content-type application/json \
               --cache-control "private, no-store" \
               --only-show-errors
-            echo "uploaded state/$name"
+            echo "uploaded state/$MOUNTAIN_ID/$name"
           done

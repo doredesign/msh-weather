@@ -1,13 +1,20 @@
 // What the Worker (src/worker.ts) does with a request (ADR-0007). Each
-// refresh uploads this run's JSON to the R2 bucket bound as DATA; this answers
-// /data/<file> from it, so new data reaches the page with no deploy. The
+// refresh uploads this run's JSON to the R2 bucket bound as DATA, under the
+// mountain's id; this answers /data/<id>/<file> from the key of the same name,
+// so new data reaches the page with no deploy (plan 08, B3). The old
+// /data/<file> answers from Mount St. Helens' files. The
 // ground data each mountain's setup scripts make once (past seasons, and the
 // 3D view's files at /terrain/<id>/<file>) is in the same bucket, not in git
 // (plan 08, stage B2). Everything else is the built site, from the static
 // assets. wrangler.jsonc sends only /data/* and /terrain/* to the Worker first
 // (run_worker_first).
 
-import { GROUND_CACHE_CONTROL, MOUNTAIN_IDS, TERRAIN_ROOT } from "./groundSettings";
+import {
+  GROUND_CACHE_CONTROL,
+  LEGACY_DATA_MOUNTAIN_ID,
+  MOUNTAIN_IDS,
+  TERRAIN_ROOT,
+} from "./groundSettings";
 import {
   DATA_DIRECTORY,
   DATA_FILE,
@@ -73,8 +80,19 @@ interface BucketFile {
   cacheControl: string;
 }
 
-function dataFile(name: string): BucketFile {
-  return { key: PUBLISHED_FILES.has(name) ? name : null, cacheControl: DATA_CACHE_CONTROL };
+// rest is what follows /data/: <id>/<file>, or the old <file> alone.
+function dataFile(rest: string): BucketFile {
+  const parts = rest.split("/");
+  const [mountainId, file] = parts.length === 1 ? [LEGACY_DATA_MOUNTAIN_ID, parts[0]] : parts;
+  const isKnown =
+    parts.length <= 2 &&
+    file !== undefined &&
+    MOUNTAIN_IDS.includes(mountainId) &&
+    PUBLISHED_FILES.has(file);
+  return {
+    key: isKnown ? `${DATA_DIRECTORY}${mountainId}/${file}` : null,
+    cacheControl: DATA_CACHE_CONTROL,
+  };
 }
 
 function terrainFile(rest: string): BucketFile {

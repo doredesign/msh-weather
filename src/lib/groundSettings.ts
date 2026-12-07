@@ -6,6 +6,10 @@
 // /peak/<id> (ADR-0017); the id names its files in the bucket.
 export const MOUNTAIN_ID = "mt-st-helens";
 export const MOUNTAIN_IDS: readonly string[] = [MOUNTAIN_ID];
+// The old /data/<file> addresses, from before each mountain's data had its id
+// in the path (plan 08, B3), answer from this mountain's files: links shared
+// earlier name /data/share.jpg as their picture. Until the domain moves.
+export const LEGACY_DATA_MOUNTAIN_ID = MOUNTAIN_ID;
 
 // The 3D view's files sit at terrain/<id>/<file> in the bucket, and the
 // Worker serves them at the same path.

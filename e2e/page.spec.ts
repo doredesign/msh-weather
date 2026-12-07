@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, type Page, test } from "@playwright/test";
 
+import { MOUNTAIN_ID } from "../src/lib/groundSettings";
 import { LIVE_MOUNTAINS } from "../src/lib/liveMountains";
 import { PERIOD_TYPE } from "../src/lib/mountain";
 import {
@@ -55,12 +56,12 @@ interface WindyForecast {
 
 async function serveReferenceData(page: Page): Promise<void> {
   for (const file of DATA_FILES) {
-    await page.route(`**/data/${file}`, async (route) => {
+    await page.route(`**/data/${MOUNTAIN_ID}/${file}`, async (route) => {
       await route.fulfill({ path: join(REFERENCE, file), contentType: "application/json" });
     });
   }
   for (const { file, contentType } of SATELLITE_FILES) {
-    await page.route(`**/data/${file}*`, async (route) => {
+    await page.route(`**/data/${MOUNTAIN_ID}/${file}*`, async (route) => {
       await route.fulfill({ path: join(FIXTURES, file), contentType });
     });
   }
@@ -108,7 +109,7 @@ test("shows Marble Mountain's depth and the most pressing condition in the heade
 // takes the second readout; and on a quiet day it falls back to the snow coming.
 test.describe("on a windy day", () => {
   test.beforeEach(async ({ page }) => {
-    await page.route("**/data/forecast.json", async (route) => {
+    await page.route(`**/data/${MOUNTAIN_ID}/forecast.json`, async (route) => {
       const forecast = JSON.parse(
         await readFile(join(REFERENCE, "forecast.json"), "utf8"),
       ) as WindyForecast;
@@ -296,7 +297,7 @@ test.describe("while the satellite view's dates are still loading", () => {
   test.use({ colorScheme: "dark" });
 
   test("the header shows the published photo, never the drawing", async ({ page }) => {
-    await page.route("**/data/satellite.json*", () => {
+    await page.route(`**/data/${MOUNTAIN_ID}/satellite.json*`, () => {
       // Never answered: the dates are still on their way.
     });
     await page.reload();
@@ -313,7 +314,7 @@ test.describe("while the satellite view's dates are still loading", () => {
 test.describe("before any satellite view is published", () => {
   test.beforeEach(async ({ page }) => {
     for (const { file } of SATELLITE_FILES) {
-      await page.route(`**/data/${file}*`, async (route) => {
+      await page.route(`**/data/${MOUNTAIN_ID}/${file}*`, async (route) => {
         await route.fulfill({ status: NOT_FOUND });
       });
     }

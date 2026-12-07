@@ -17,7 +17,9 @@ describe("the link preview tags", () => {
   // A link pasted into a text, Slack or Facebook showed no picture: the page
   // had no Open Graph tags at all (plan 07).
   it("point every page at the share image, by its full address", () => {
-    expect(contentOf(tags, LINK_PREVIEW_KEY.IMAGE)).toBe(`${SITE_URL}/data/${SHARE_IMAGE.FILE}`);
+    expect(contentOf(tags, LINK_PREVIEW_KEY.IMAGE)).toBe(
+      `${SITE_URL}/data/mt-st-helens/${SHARE_IMAGE.FILE}`,
+    );
     expect(contentOf(tags, LINK_PREVIEW_KEY.IMAGE_WIDTH)).toBe(String(SHARE_IMAGE.WIDTH));
     expect(contentOf(tags, LINK_PREVIEW_KEY.IMAGE_HEIGHT)).toBe(String(SHARE_IMAGE.HEIGHT));
     expect(contentOf(tags, LINK_PREVIEW_KEY.IMAGE_TYPE)).toBe(SHARE_IMAGE.TYPE);

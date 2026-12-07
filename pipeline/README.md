@@ -20,7 +20,7 @@ Everything runs through the uv already on this Mac. The project, its lockfile (`
 Run the steps locally from the repo root, in a scratch folder. The first line downloads the state from the real bucket; it only reads, but it is a `wrangler r2` command against the account, so Peter runs it (CLAUDE.md). A session can start from `pipeline/tests/fixtures/state/` and an empty log instead.
 
 ```sh
-mkdir -p /tmp/msh-run && for name in forecast_log.json notes.json forecasters.json source_hashes.json; do npx wrangler r2 object get "msh-weather-data/state/$name" --file "/tmp/msh-run/$name" --remote; done
+mkdir -p /tmp/msh-run && for name in forecast_log.json notes.json forecasters.json source_hashes.json; do npx wrangler r2 object get "msh-weather-data/state/mt-st-helens/$name" --file "/tmp/msh-run/$name" --remote; done
 cp /tmp/msh-run/forecast_log.json /tmp/msh-run/previous_log.json
 uv run --project pipeline msh-notes --state /tmp/msh-run --dry-run
 uv run --project pipeline msh-forecast --out /tmp/msh-run/forecast.json --log /tmp/msh-run/forecast_log.json --notes /tmp/msh-run/forecasters.json --cache /tmp/msh-run/raw.pkl
@@ -87,7 +87,7 @@ A change that is meant to move a number goes through a plan and makes the golden
 - `typings/rasterio/`: type stubs for the rasterio calls `satellite_files.py` makes.
 - `src/pipeline/forecast.py`, `update.py`: moved from the artifact, pinned by the golden tests (above).
 - `src/pipeline/mountain.py`, `mountain_fields.py`, `mountain_read.py`, `mountain_read_notes.py`: one mountain's config (`mountains/<id>.json`), its types, its field names and the check of its shape.
-- `src/pipeline/climo.py`: the stations' past seasons for `climo.json`, moved from the old page's `tools/climo_stations.py`. Run once a year after the season ends: `uv run --project pipeline python -m pipeline.climo --out r2/climo.json`, then upload it with `npx tsx src/scripts/ground/uploadGround.ts` (Peter runs that).
+- `src/pipeline/climo.py`: the stations' past seasons for `climo.json`, moved from the old page's `tools/climo_stations.py`. Run once a year after the season ends: `uv run --project pipeline python -m pipeline.climo --out r2/data/mt-st-helens/climo.json`, then upload it with `npx tsx src/scripts/ground/uploadGround.ts` (Peter runs that).
 - `src/pipeline/park_estimate.py`: a sno-park's estimate from its config's fitted formulas.
 - `tests/`, `tests/fixtures/`: the tests and their sample pages, feed and starting state.
 - `scripts/check.sh`, `scripts/check_structure.py`: the checks.

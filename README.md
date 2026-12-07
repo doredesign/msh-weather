@@ -17,7 +17,7 @@ Snow at the Marble Mountain and Lone Butte sno-parks and weather on Mount St. He
 
 ## Ground data
 
-Each mountain's ground data is made once, by the scripts that fetch it from USGS and the Forest Service, and kept in the R2 bucket, never in git (plan 08, stage B2): the satellite step's 10 m elevation (`ground/<id>/`, never served), the 3D view's terrain and routes (`terrain/<id>/`, served at `/terrain/<id>/`), and past seasons (`climo.json`, served at `/data/climo.json`). The scripts write into `r2/`, a gitignored folder that mirrors the bucket's keys, and one command uploads it, after checking the 3D view's files (`src/lib/terrainChecks.ts`) and refusing if they fail. It writes to the real bucket, so Peter runs it; `--dry-run` checks and prints the uploads only.
+Each mountain's ground data is made once, by the scripts that fetch it from USGS and the Forest Service, and kept in the R2 bucket, never in git (plan 08, stage B2): the satellite step's 10 m elevation (`ground/<id>/`, never served), the 3D view's terrain and routes (`terrain/<id>/`, served at `/terrain/<id>/`), and past seasons (`data/<id>/climo.json`, served at the same path). The scripts write into `r2/`, a gitignored folder that mirrors the bucket's keys, and one command uploads it, after checking the 3D view's files (`src/lib/terrainChecks.ts`) and refusing if they fail. It writes to the real bucket, so Peter runs it; `--dry-run` checks and prints the uploads only.
 
 ```zsh
 cd /Users/peter/personal/msh-weather && npx tsx src/scripts/ground/uploadGround.ts
@@ -31,7 +31,7 @@ Upload before deploying a Worker that serves a new file, so the page never asks 
 cd /Users/peter/personal/msh-weather && npm install
 ```
 
-The page fetches each refresh's `data.json` and `forecast.json` from `/data/`, which the Worker (`src/worker.ts`) answers from the R2 bucket (ADR-0007). Past seasons (`/data/climo.json`) and the 3D view's ground (`/terrain/<mountain id>/`) come from the same bucket: they are made once per mountain and kept there, not in git (plan 08, stage B2; see Ground data below). To view the site with its Worker, fill the local copy of the bucket, then build and serve:
+The page fetches each refresh's `data.json` and `forecast.json` from `/data/<mountain id>/`, which the Worker (`src/worker.ts`) answers from the bucket key of the same name in R2 (ADR-0007; plan 08, B3; the old `/data/<file>` answers from Mount St. Helens' files). Past seasons (`/data/<mountain id>/climo.json`) and the 3D view's ground (`/terrain/<mountain id>/`) come from the same bucket: they are made once per mountain and kept there, not in git (plan 08, stage B2; see Ground data below). To view the site with its Worker, fill the local copy of the bucket, then build and serve:
 
 ```zsh
 cd /Users/peter/personal/msh-weather && node scripts/fill-local-bucket.mjs

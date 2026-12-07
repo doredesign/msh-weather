@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, type Page, test } from "@playwright/test";
 
+import { MOUNTAIN_ID } from "../src/lib/groundSettings";
 import { SATELLITE_MAP_FILE, TERRAIN_DIRECTORY } from "../src/lib/settings";
 import { SHARE_IMAGE } from "../src/lib/shareImageSettings";
 
@@ -23,7 +24,7 @@ const DRAW_TIMEOUT_MS = 20_000;
 
 async function serveFixedData(page: Page): Promise<void> {
   for (const file of ["data.json", "forecast.json", "climo.json"]) {
-    await page.route(`**/data/${file}`, async (route) => {
+    await page.route(`**/data/${MOUNTAIN_ID}/${file}`, async (route) => {
       await route.fulfill({ path: join(REFERENCE, file), contentType: JSON_TYPE });
     });
   }
@@ -32,7 +33,7 @@ async function serveFixedData(page: Page): Promise<void> {
     { file: SATELLITE_MAP_FILE.LARGE, contentType: WEBP_TYPE },
   ];
   for (const { file, contentType } of satellite) {
-    await page.route(`**/data/${file}*`, async (route) => {
+    await page.route(`**/data/${MOUNTAIN_ID}/${file}*`, async (route) => {
       await route.fulfill({ path: join(FIXTURES, file), contentType });
     });
   }
@@ -103,7 +104,7 @@ test("says it failed, and why, when the browser has no WebGL", async ({ page }) 
 });
 
 test("says it failed when no satellite view has been published", async ({ page }) => {
-  await page.route("**/data/satellite.json*", async (route) => {
+  await page.route(`**/data/${MOUNTAIN_ID}/satellite.json*`, async (route) => {
     await route.fulfill({ status: 404 });
   });
   await page.goto(SHARE_URL);

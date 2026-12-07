@@ -5,6 +5,7 @@
 // failed with the reason, so scripts/share-image.mjs never publishes a
 // picture of something else.
 
+import { MOUNTAIN_ID } from "../lib/groundSettings";
 import { dataUrl } from "../lib/pageText";
 import { type SatelliteSummary, toSatelliteSummary } from "../lib/satelliteView";
 import { DATA_FILE, MAIN_PARK, SATELLITE_MAP_FILE } from "../lib/settings";
@@ -17,7 +18,9 @@ const WEBGL2 = "webgl2";
 const BASE_URL = import.meta.env.BASE_URL;
 
 async function fetchSummary(): Promise<SatelliteSummary> {
-  const response = await fetch(dataUrl(BASE_URL, DATA_FILE.SATELLITE), { cache: "no-store" });
+  const response = await fetch(dataUrl(BASE_URL, MOUNTAIN_ID, DATA_FILE.SATELLITE), {
+    cache: "no-store",
+  });
   if (!response.ok) {
     throw new Error(`Fetching ${DATA_FILE.SATELLITE}: HTTP ${String(response.status)}`);
   }
@@ -45,7 +48,7 @@ async function drawShareImage(): Promise<void> {
     host: byId("mountain-3d"),
     slot,
     baseUrl: BASE_URL,
-    photoUrl: dataUrl(BASE_URL, SATELLITE_MAP_FILE.LARGE),
+    photoUrl: dataUrl(BASE_URL, MOUNTAIN_ID, SATELLITE_MAP_FILE.LARGE),
     stillAspect: summary.width / summary.height,
     colors: new Map(),
     hasRoutes: false,

@@ -3,6 +3,7 @@
 // one share image the refresh publishes beside the data. BaseLayout.astro
 // writes them into every page's <head>.
 
+import { MOUNTAIN_ID } from "./groundSettings";
 import { dataUrl } from "./pageText";
 import { SITE_TITLE, SITE_URL } from "./settings";
 import { SHARE_IMAGE } from "./shareImageSettings";
@@ -54,7 +55,7 @@ export function linkPreviewTags(page: LinkPreviewPage): LinkPreviewTag[] {
     openGraph(LINK_PREVIEW_KEY.URL, `${SITE_URL}/${page.path}`),
     openGraph(LINK_PREVIEW_KEY.TYPE, OG_TYPE_WEBSITE),
     openGraph(LINK_PREVIEW_KEY.SITE_NAME, SITE_TITLE),
-    openGraph(LINK_PREVIEW_KEY.IMAGE, dataUrl(SITE_URL, SHARE_IMAGE.FILE)),
+    openGraph(LINK_PREVIEW_KEY.IMAGE, dataUrl(SITE_URL, MOUNTAIN_ID, SHARE_IMAGE.FILE)),
     openGraph(LINK_PREVIEW_KEY.IMAGE_WIDTH, String(SHARE_IMAGE.WIDTH)),
     openGraph(LINK_PREVIEW_KEY.IMAGE_HEIGHT, String(SHARE_IMAGE.HEIGHT)),
     openGraph(LINK_PREVIEW_KEY.IMAGE_TYPE, SHARE_IMAGE.TYPE),

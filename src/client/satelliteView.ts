@@ -6,6 +6,7 @@
 // drawn skyline take its place. A file that fails its check is reported, and
 // the photo stays with its credit's plain wording.
 
+import { MOUNTAIN_ID } from "../lib/groundSettings";
 import { dataUrl } from "../lib/pageText";
 import {
   satelliteCredit,
@@ -32,7 +33,9 @@ function watchForMissingImage(): void {
 }
 
 async function fetchSummary(baseUrl: string): Promise<SatelliteSummary | null> {
-  const response = await fetch(dataUrl(baseUrl, DATA_FILE.SATELLITE), { cache: "no-store" });
+  const response = await fetch(dataUrl(baseUrl, MOUNTAIN_ID, DATA_FILE.SATELLITE), {
+    cache: "no-store",
+  });
   if (response.status === NOT_PUBLISHED_YET) return null;
   if (!response.ok) {
     throw new Error(`Fetching ${DATA_FILE.SATELLITE}: HTTP ${String(response.status)}`);

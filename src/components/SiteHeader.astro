@@ -18,6 +18,7 @@
 // and lets drags through to it except on its links, buttons and words.
 import MountainControls from "./MountainControls.astro";
 import { MODE_LABEL, MODES } from "../lib/seasonView";
+import { MOUNTAIN_ID } from "../lib/groundSettings";
 import { dataUrl } from "../lib/pageText";
 import {
   LONE_BUTTE_PATH,
@@ -86,7 +87,7 @@ const PILL =
       ></div>
       <img
         id="satellite-image"
-        src={dataUrl(import.meta.env.BASE_URL, SATELLITE_IMAGE_FILE)}
+        src={dataUrl(import.meta.env.BASE_URL, MOUNTAIN_ID, SATELLITE_IMAGE_FILE)}
         alt={SATELLITE_ALT}
         class="pointer-events-none relative block h-auto min-h-[9rem] w-full object-cover object-bottom transition-opacity motion-reduce:transition-none"
       />

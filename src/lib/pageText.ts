@@ -30,9 +30,11 @@ import {
   VERDICT_THRESHOLD_IN,
 } from "./settings";
 
-export function dataUrl(baseUrl: string, file: string): string {
+// A mountain's published file, at data/<id>/<file> under the site's base
+// (plan 08, B3), the same path as its key in the bucket.
+export function dataUrl(baseUrl: string, mountainId: string, file: string): string {
   const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return `${base}${DATA_DIRECTORY}${file}`;
+  return `${base}${DATA_DIRECTORY}${mountainId}/${file}`;
 }
 
 export function parkShortName(park: ParkData): string {

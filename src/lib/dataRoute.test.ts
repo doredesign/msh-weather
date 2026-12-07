@@ -7,7 +7,12 @@ import {
   type DataObject,
   handleRequest,
 } from "./dataRoute";
-import { GROUND_CACHE_CONTROL, MOUNTAIN_ID, TERRAIN_ROOT } from "./groundSettings";
+import {
+  GROUND_CACHE_CONTROL,
+  LEGACY_DATA_MOUNTAIN_ID,
+  MOUNTAIN_ID,
+  TERRAIN_ROOT,
+} from "./groundSettings";
 import { DATA_FILE, SATELLITE_IMAGE_FILE, SATELLITE_MAP_FILE, TERRAIN_FILE } from "./settings";
 import { SHARE_IMAGE } from "./shareImageSettings";
 
@@ -16,6 +21,10 @@ const ETAG = '"abc123"';
 const JSON_TYPE = "application/json";
 const BODY = '{"generated":"2026-12-03"}';
 const ASSET_BODY = "the built site";
+// Plan 08, B3: each mountain's published files sit at data/<id>/<file> in the
+// bucket and are served at the same path.
+const dataKey = (name: string, mountainId: string = MOUNTAIN_ID): string =>
+  `data/${mountainId}/${name}`;
 
 function storedObject(text: string): DataObject {
   return {
@@ -54,8 +63,8 @@ async function send(path: string, init: RequestInit = {}, bucket = fakeBucket({}
 
 describe("the Worker", () => {
   it("serves a published file from the bucket, with its type, etag and cache time", async () => {
-    const bucket = fakeBucket({ [DATA_FILE.DATA]: BODY });
-    const { response } = await send(`/data/${DATA_FILE.DATA}`, {}, bucket);
+    const bucket = fakeBucket({ [dataKey(DATA_FILE.DATA)]: BODY });
+    const { response } = await send(`/${dataKey(DATA_FILE.DATA)}`, {}, bucket);
     expect(response.status).toBe(200);
     expect(await response.text()).toBe(BODY);
     expect(response.headers.get("Content-Type")).toBe(JSON_TYPE);
@@ -64,9 +73,9 @@ describe("the Worker", () => {
   });
 
   it("answers 304 with no body when the browser already has this version", async () => {
-    const bucket = fakeBucket({ [DATA_FILE.FORECAST]: BODY });
+    const bucket = fakeBucket({ [dataKey(DATA_FILE.FORECAST)]: BODY });
     const { response } = await send(
-      `/data/${DATA_FILE.FORECAST}`,
+      `/${dataKey(DATA_FILE.FORECAST)}`,
       { headers: { "If-None-Match": `W/${ETAG}` } },
       bucket,
     );
@@ -75,9 +84,9 @@ describe("the Worker", () => {
   });
 
   it("serves the whole file when the browser has an older version", async () => {
-    const bucket = fakeBucket({ [DATA_FILE.DATA]: BODY });
+    const bucket = fakeBucket({ [dataKey(DATA_FILE.DATA)]: BODY });
     const { response } = await send(
-      `/data/${DATA_FILE.DATA}`,
+      `/${dataKey(DATA_FILE.DATA)}`,
       { headers: { "If-None-Match": '"older"' } },
       bucket,
     );
@@ -86,8 +95,8 @@ describe("the Worker", () => {
   });
 
   it("answers HEAD with the headers and no body", async () => {
-    const bucket = fakeBucket({ [DATA_FILE.DATA]: BODY });
-    const { response } = await send(`/data/${DATA_FILE.DATA}`, { method: "HEAD" }, bucket);
+    const bucket = fakeBucket({ [dataKey(DATA_FILE.DATA)]: BODY });
+    const { response } = await send(`/${dataKey(DATA_FILE.DATA)}`, { method: "HEAD" }, bucket);
     expect(response.status).toBe(200);
     expect(response.headers.get("ETag")).toBe(ETAG);
     expect(await response.text()).toBe("");
@@ -99,23 +108,49 @@ describe("the Worker", () => {
     SATELLITE_MAP_FILE.LARGE,
     SATELLITE_MAP_FILE.SMALL,
   ])("serves the satellite view's %s from the bucket", async (name) => {
-    const bucket = fakeBucket({ [name]: BODY });
-    const { response } = await send(`/data/${name}`, {}, bucket);
+    const bucket = fakeBucket({ [dataKey(name)]: BODY });
+    const { response } = await send(`/${dataKey(name)}`, {}, bucket);
     expect(response.status).toBe(200);
-    expect(bucket.asked).toEqual([name]);
+    expect(bucket.asked).toEqual([dataKey(name)]);
   });
 
-  // A link preview's picture (plan 07): og:image points at /data/share.jpg,
+  // A link preview's picture (plan 07): og:image points at the share image,
   // so a 404 there leaves every shared link without one.
   it("serves the share image from the bucket", async () => {
-    const bucket = fakeBucket({ [SHARE_IMAGE.FILE]: BODY });
-    const { response } = await send(`/data/${SHARE_IMAGE.FILE}`, {}, bucket);
+    const bucket = fakeBucket({ [dataKey(SHARE_IMAGE.FILE)]: BODY });
+    const { response } = await send(`/${dataKey(SHARE_IMAGE.FILE)}`, {}, bucket);
     expect(response.status).toBe(200);
-    expect(bucket.asked).toEqual([SHARE_IMAGE.FILE]);
+    expect(bucket.asked).toEqual([dataKey(SHARE_IMAGE.FILE)]);
+  });
+
+  // Links shared before plan 08's B3 name /data/share.jpg as their picture,
+  // and a page open in a browser fetches the old paths until it reloads: the
+  // old address answers from Mount St. Helens' files.
+  it.each([DATA_FILE.DATA, SHARE_IMAGE.FILE, DATA_FILE.CLIMO])(
+    "answers the old /data/%s from Mount St. Helens' files",
+    async (name) => {
+      const key = dataKey(name, LEGACY_DATA_MOUNTAIN_ID);
+      const bucket = fakeBucket({ [key]: BODY });
+      const { response } = await send(`/data/${name}`, {}, bucket);
+      expect(response.status).toBe(200);
+      expect(bucket.asked).toEqual([key]);
+    },
+  );
+
+  it.each([
+    `/data/mt-nowhere/${DATA_FILE.DATA}`,
+    `/data/${MOUNTAIN_ID}/notes-draft.json`,
+    `/data/${MOUNTAIN_ID}/${DATA_FILE.DATA}/more`,
+    `/data/${MOUNTAIN_ID}/`,
+  ])("never reads %s, which is not a published file of a live mountain", async (path) => {
+    const bucket = fakeBucket({ [path.slice(1)]: BODY });
+    const { response } = await send(path, {}, bucket);
+    expect(response.status).toBe(404);
+    expect(bucket.asked).toEqual([]);
   });
 
   it("answers 404 when a published file is not in the bucket yet", async () => {
-    const { response } = await send(`/data/${DATA_FILE.FORECAST}`);
+    const { response } = await send(`/${dataKey(DATA_FILE.FORECAST)}`);
     expect(response.status).toBe(404);
   });
 
@@ -127,14 +162,14 @@ describe("the Worker", () => {
   });
 
   it("never serves the pipeline's state, which shares the bucket (plan 06)", async () => {
-    const bucket = fakeBucket({ "state/notes.json": BODY });
-    const { response } = await send("/data/state/notes.json", {}, bucket);
+    const bucket = fakeBucket({ [`state/${MOUNTAIN_ID}/notes.json`]: BODY });
+    const { response } = await send(`/data/state/${MOUNTAIN_ID}/notes.json`, {}, bucket);
     expect(response.status).toBe(404);
     expect(bucket.asked).toEqual([]);
   });
 
   it("refuses to change data, and names the methods it allows", async () => {
-    const { response, bucket } = await send(`/data/${DATA_FILE.DATA}`, {
+    const { response, bucket } = await send(`/${dataKey(DATA_FILE.DATA)}`, {
       method: "PUT",
       body: BODY,
     });
@@ -145,10 +180,10 @@ describe("the Worker", () => {
 
   // Past seasons are kept in the bucket, not in git (plan 08, stage B2).
   it("serves past seasons from the bucket", async () => {
-    const bucket = fakeBucket({ [DATA_FILE.CLIMO]: BODY });
-    const { response } = await send(`/data/${DATA_FILE.CLIMO}`, {}, bucket);
+    const bucket = fakeBucket({ [dataKey(DATA_FILE.CLIMO)]: BODY });
+    const { response } = await send(`/${dataKey(DATA_FILE.CLIMO)}`, {}, bucket);
     expect(response.status).toBe(200);
-    expect(bucket.asked).toEqual([DATA_FILE.CLIMO]);
+    expect(bucket.asked).toEqual([dataKey(DATA_FILE.CLIMO)]);
   });
 
   it.each(Object.values(TERRAIN_FILE))(

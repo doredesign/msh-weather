@@ -1,7 +1,7 @@
 // Uploads the ground data in r2/ to the R2 bucket, each file at the key its
 // path names (plan 08, stage B2): r2/terrain/<id>/ (the 3D view's files, which
 // the Worker serves), r2/ground/<id>/ (the satellite step's elevation, never
-// served) and r2/climo.json (past seasons). First it checks every mountain's
+// served) and r2/data/<id>/climo.json (past seasons, plan 08, B3). First it checks every mountain's
 // 3D view files (src/lib/terrainChecks.ts) and uploads nothing if one fails.
 //
 // Peter runs it: it writes to the real bucket (CLAUDE.md). A session may run

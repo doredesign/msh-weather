@@ -29,14 +29,13 @@ raw.pkl*
 # The refresh workflow's output folder (uploaded to R2, never committed)
 /out/
 
-# Generated each refresh, never committed
-public/data/data.json
-public/data/forecast.json
+# Each mountain's data under public/data/<id>/, for local viewing: generated
+# each refresh or kept in the R2 bucket, never committed (plan 08, B3)
+public/data/
 # Ground data, made once per mountain and kept in the R2 bucket, never in git
 # (plan 08, stage B2). r2/ mirrors the bucket's keys for uploads; the copies
-# in public/ are for local viewing (scripts/fetch-ground.mjs) and the share job.
+# in public/ are for local viewing (src/scripts/ground/fetchGround.ts) and the share job.
 /r2/
-public/data/climo.json
 public/terrain/
 # The pipeline's state lives in the R2 bucket under state/ (ADR-0016); a local
 # copy is only ever a scratch download

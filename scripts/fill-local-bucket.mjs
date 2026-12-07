@@ -1,5 +1,5 @@
 // Fills the local copy of the R2 bucket that `wrangler dev` serves /data/ from
-// (ADR-0007), so the site can be viewed with its Worker before or between
+// (ADR-0007), each file under Mount St. Helens' id (data/<id>/, plan 08, B3), so the site can be viewed with its Worker before or between
 // refreshes. Always local: it passes --local, so it can never write to the
 // real bucket. Reads the old page's saved data by default, or a folder given
 // as the first argument (for example a refresh run's output). The satellite
@@ -25,6 +25,8 @@ import {
 } from "../src/lib/groundSettings.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+// A published file's key, the same as its path on the site.
+const dataKey = (file) => `data/${MOUNTAIN_ID}/${file}`;
 const BUCKET = R2_BUCKET;
 const JSON_TYPE = "application/json";
 const FILES = [
@@ -65,8 +67,11 @@ function groundPuts() {
   const types = { [TERRAIN_FILE.HEIGHTS]: "application/octet-stream" };
   return [
     {
-      key: "climo.json",
-      path: pick("climo.json", join(root, "reference", "artifact-2026-12-02", "climo.json")),
+      key: dataKey("climo.json"),
+      path: pick(
+        dataKey("climo.json"),
+        join(root, "reference", "artifact-2026-12-02", "climo.json"),
+      ),
       type: JSON_TYPE,
     },
     ...Object.values(TERRAIN_FILE).map((name) => ({
@@ -78,7 +83,7 @@ function groundPuts() {
 }
 
 for (const put of puts) {
-  const key = put.key ?? put.file;
+  const key = put.key ?? dataKey(put.file);
   const path = put.path ?? join(put.folder, put.file);
   if (!existsSync(path)) throw new Error(`fill-local-bucket: ${path} does not exist`);
   execFileSync(

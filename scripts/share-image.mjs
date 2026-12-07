@@ -1,8 +1,8 @@
 // Makes the share image (plan 07): opens the built site's share page with a
 // refresh run's data in headless Chrome, waits for the 3D view to draw, and
 // writes a 1200 by 630 JPEG. No server and no port: every request to the site
-// is answered from disk through Playwright's request routing, /data/ from the
-// run's folder, the rest from the build (the refresh puts the 3D view's ground
+// is answered from disk through Playwright's request routing, /data/<id>/ from
+// the run's folder (plan 08, B3), the rest from the build (the refresh puts the 3D view's ground
 // into public/ before building: it is kept in R2, not git). Fails,
 // writing nothing, when the page reports it could not draw, so a refresh never
 // publishes a picture of something else.
@@ -20,13 +20,15 @@ import { fileURLToPath } from "node:url";
 
 import { chromium } from "@playwright/test";
 
+import { MOUNTAIN_ID } from "../src/lib/groundSettings.ts";
 import { SHARE_IMAGE } from "../src/lib/shareImageSettings.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = join(root, "dist");
 // Never fetched from the network: routing answers every request to it.
 const SITE_ORIGIN = "http://share-image.invalid";
-const DATA_PREFIX = "/data/";
+// The share image is Mount St. Helens' until each mountain has its own (plan 07).
+const DATA_PREFIX = `/data/${MOUNTAIN_ID}/`;
 const CONTENT_TYPE = {
   ".html": "text/html",
   ".js": "text/javascript",

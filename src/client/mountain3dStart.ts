@@ -5,6 +5,7 @@
 // the sky bar (routes, zoom, back to the start) appears. Routes are off when
 // the page opens (Peter, 2026-12-04).
 
+import { MOUNTAIN_ID } from "../lib/groundSettings";
 import { dataUrl } from "../lib/pageText";
 import type { SatelliteMap, SatelliteSummary } from "../lib/satelliteView";
 import type { RouteLayer } from "../lib/settings";
@@ -91,7 +92,7 @@ async function start(baseUrl: string, summary: SatelliteSummary): Promise<void> 
     host,
     slot: byId("satellite-slot"),
     baseUrl,
-    photoUrl: dataUrl(baseUrl, photo.image),
+    photoUrl: dataUrl(baseUrl, MOUNTAIN_ID, photo.image),
     stillAspect: summary.width / summary.height,
     colors: swatchColors(),
     hasRoutes: true,

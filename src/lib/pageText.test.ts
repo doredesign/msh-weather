@@ -61,9 +61,9 @@ function siteData(overrides: Partial<SiteData> = {}): SiteData {
 }
 
 describe("dataUrl", () => {
-  it("finds the data folder under the site's base, with or without a trailing slash", () => {
-    expect(dataUrl("/", "data.json")).toBe("/data/data.json");
-    expect(dataUrl("/msh", "forecast.json")).toBe("/msh/data/forecast.json");
+  it("finds the mountain's data folder under the site's base, with or without a trailing slash", () => {
+    expect(dataUrl("/", "mt-st-helens", "data.json")).toBe("/data/mt-st-helens/data.json");
+    expect(dataUrl("/msh", "mt-hood", "forecast.json")).toBe("/msh/data/mt-hood/forecast.json");
   });
 });
 

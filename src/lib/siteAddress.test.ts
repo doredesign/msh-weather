@@ -16,7 +16,7 @@ const ROOT = join(import.meta.dirname, "../..");
 const WORKFLOW = join(ROOT, ".github/workflows/refresh.yml");
 const WRANGLER = join(ROOT, "wrangler.jsonc");
 // The workflow's env names that carry the address, and the address's parts.
-const ENV = { ORIGIN: "SITE_ORIGIN", DATA: "SITE_DATA_URL", FORECAST: "SITE_FORECAST_URL" };
+const ENV = { ORIGIN: "SITE_ORIGIN", DATA: "SITE_DATA_URL" };
 const USER_AGENT_ENV = "USER_AGENT";
 const ROUTE_PATTERN = /"pattern":\s*"([^"]+)"/;
 
@@ -34,7 +34,6 @@ describe("the site's address", () => {
     const env = workflowEnv();
     expect(env[ENV.ORIGIN]).toBe(site.origin);
     expect(env[ENV.DATA]?.startsWith(`${site.origin}/`)).toBe(true);
-    expect(env[ENV.FORECAST]?.startsWith(`${site.origin}/`)).toBe(true);
     expect(env[USER_AGENT_ENV]).toBe(`msh-weather (+${site.origin})`);
   });
 

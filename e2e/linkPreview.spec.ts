@@ -4,11 +4,12 @@
 
 import { expect, test } from "@playwright/test";
 
+import { MOUNTAIN_ID } from "../src/lib/groundSettings";
 import { LINK_PREVIEW_KEY } from "../src/lib/linkPreview";
 import { LONE_BUTTE_PATH, MAIN_PAGE_PATH, SITE_URL } from "../src/lib/settings";
 import { SHARE_IMAGE } from "../src/lib/shareImageSettings";
 
-const SHARE_IMAGE_URL = `${SITE_URL}/data/${SHARE_IMAGE.FILE}`;
+const SHARE_IMAGE_URL = `${SITE_URL}/data/${MOUNTAIN_ID}/${SHARE_IMAGE.FILE}`;
 const PAGES = [
   { name: "the main page", path: `/${MAIN_PAGE_PATH}` },
   { name: "Lone Butte's page", path: `/${LONE_BUTTE_PATH}` },

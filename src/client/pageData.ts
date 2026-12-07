@@ -3,6 +3,7 @@
 
 import type { PageData } from "../lib/dataShapes";
 import { toPageData } from "../lib/dataShapes";
+import { MOUNTAIN_ID } from "../lib/groundSettings";
 import { dataUrl } from "../lib/pageText";
 import type { DataFile } from "../lib/settings";
 import { DATA_FILE } from "../lib/settings";
@@ -11,7 +12,7 @@ const NO_STORE: RequestCache = "no-store";
 const DEFAULT_CACHE: RequestCache = "default";
 
 async function fetchJson(file: DataFile, cache: RequestCache): Promise<unknown> {
-  const response = await fetch(dataUrl(import.meta.env.BASE_URL, file), { cache });
+  const response = await fetch(dataUrl(import.meta.env.BASE_URL, MOUNTAIN_ID, file), { cache });
   if (!response.ok) throw new Error(`Fetching ${file}: HTTP ${String(response.status)}`);
   const body: unknown = await response.json();
   return body;

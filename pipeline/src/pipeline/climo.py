@@ -12,7 +12,7 @@ kept as it is; a new mountain's file starts with the stations alone. Run once
 a year, after the season ends, then upload with
 `npx tsx src/scripts/ground/uploadGround.ts` (Peter runs it).
 
-    uv run --project pipeline python -m pipeline.climo --out r2/climo.json [--mountain ID]
+    uv run --project pipeline python -m pipeline.climo --out r2/data/<id>/climo.json [--mountain ID]
 """
 
 import argparse
