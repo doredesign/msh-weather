@@ -6,8 +6,11 @@
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 
+// The site's address, from its one home (site.json).
+import site from "./site.json" with { type: "json" };
+
 export default defineConfig({
-  site: "https://msh-weather.nodecreek.com",
+  site: site.origin,
   output: "static",
   outDir: "./dist",
   // Fewer requests for a one page site, and no inline style for a future

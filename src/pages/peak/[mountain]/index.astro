@@ -1,0 +1,65 @@
+---
+// A mountain's page at /peak/<id>/ (ADR-0017), one for each live mountain
+// (liveMountains.ts). Today that is Mount St. Helens alone, and the sections
+// are still its own, Marble Mountain's in winter; they read the config when a
+// second mountain goes live (plan 08, stage D). Its numbers arrive at load:
+// the page script fetches this run's JSON from data/ and fills every section
+// (plan 01, pass 1). Each sno-park after the first has a page of its own
+// ([park].astro, plan 04).
+import type { GetStaticPaths } from "astro";
+
+import BottomTabs from "../../../components/BottomTabs.astro";
+import ForecastersSection from "../../../components/ForecastersSection.astro";
+import MoreSection from "../../../components/MoreSection.astro";
+import MountainSection from "../../../components/MountainSection.astro";
+import ParksSection from "../../../components/ParksSection.astro";
+import ReportsSection from "../../../components/ReportsSection.astro";
+import SectionMenu from "../../../components/SectionMenu.astro";
+import SevenDaySection from "../../../components/SevenDaySection.astro";
+import SiteFooter from "../../../components/SiteFooter.astro";
+import SiteHeader from "../../../components/SiteHeader.astro";
+import SnowDepthSection from "../../../components/SnowDepthSection.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { LIVE_MOUNTAINS } from "../../../lib/liveMountains";
+import { mountainPath } from "../../../lib/peakPaths";
+import { LONE_BUTTE_PATH, MAIN_PARK } from "../../../lib/settings";
+
+export const getStaticPaths = (() =>
+  LIVE_MOUNTAINS.map((mountain) => ({
+    params: { mountain: mountain.id },
+  }))) satisfies GetStaticPaths;
+
+const { mountain } = Astro.params;
+---
+
+<BaseLayout path={mountainPath(mountain)}>
+  <SiteHeader />
+  <div class="mx-auto max-w-[78rem] px-5 sm:px-8">
+    <div class="lg:grid lg:grid-cols-[13rem_1fr] lg:gap-14">
+      <SectionMenu mountainId={mountain} />
+      <div class="min-w-0">
+        <main id="flow">
+          <MountainSection />
+          <SevenDaySection />
+          <SnowDepthSection>
+            <a
+              slot="aside"
+              class="text-sm text-cyan-dim underline decoration-line underline-offset-3 hover:decoration-cyan-dim"
+              href={`${import.meta.env.BASE_URL}${LONE_BUTTE_PATH}`}
+            >
+              Lone Butte Sno-Park
+            </a>
+          </SnowDepthSection>
+          <ForecastersSection />
+          <ReportsSection />
+          <ParksSection />
+          <MoreSection park={MAIN_PARK} />
+        </main>
+      </div>
+    </div>
+    <SiteFooter />
+  </div>
+  <BottomTabs mountainId={mountain} />
+</BaseLayout>
+
+<script src="../../../client/page.ts"></script>

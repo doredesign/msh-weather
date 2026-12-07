@@ -1,12 +1,16 @@
 """Every setting the satellite view uses (plan 02): one home, imported everywhere.
 
-The viewpoint and framing match scripts/msh-skyline.py, so the image lines up
-with the header's drawn skyline. The sources and their terms are in
-docs/Data-sources.md.
+The settings the same for every mountain live here. Each mountain's own ground
+(its center, the grid's size, the views' radius) and the header view's
+viewpoint live in its config (mountains/<id>.json, "ground"; plan 08), the
+same values the setup script drew the header's skyline from, so the image
+lines up with it. The sources and their terms are in docs/Data-sources.md.
 """
 
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum
+
+from pipeline.mountain import LatLon
 
 # --- Where the passes come from ---------------------------------------------
 
@@ -24,7 +28,7 @@ LONLAT_CRS = "EPSG:4326"
 GRID_CRS = "EPSG:32610"  # UTM zone 10 north, the Sentinel-2 tiles' own grid
 
 # The mountain's ground: USGS 3DEP elevation over exactly the grid, at its 10 m
-# cells, fetched once by scripts/msh-terrain.py and kept in the R2 bucket
+# cells, fetched once by scripts/mountain-setup.py and kept in the R2 bucket
 # under ground/<mountain id>/ (plan 08, stage B2), not in git. The refresh's
 # state job downloads it and the satellite job reads it from the folder given
 # as --elevation. The ground does not change between refreshes, so no refresh
@@ -35,7 +39,7 @@ ELEVATION_INFO_FILE = "elevation-10m.json"
 
 
 class ElevationField(StrEnum):
-    """elevation-10m.json's fields, as scripts/msh-terrain.py writes them."""
+    """elevation-10m.json's fields, as scripts/mountain-setup.py writes them."""
 
     WEST = "west"
     NORTH = "north"
@@ -68,23 +72,6 @@ class StacField(StrEnum):
 
 
 @dataclass(frozen=True)
-class LatLon:
-    lat: float
-    lon: float
-
-
-# The mountain's own center (plan 03), found from its shape rather than picked:
-# circles fitted by least squares to the cone's contours from 1,500 to 2,250 m,
-# with the open north side of the crater and the lava flows dropped, and the
-# median of their centers taken. Worked out once by scripts/msh-terrain.py
-# (its "fitted_center" in public/terrain/terrain.json), which fails loudly if
-# a new fit lands more than 2 m from this. 753 m northeast of the
-# summit point below. The grid, the still's kept ground and the 3D view all
-# center on it.
-MOUNTAIN_CENTER = LatLon(46.196817, -122.188954)
-
-
-@dataclass(frozen=True)
 class Scene:
     """Where the view is from and what it frames, in degrees and meters."""
 
@@ -99,22 +86,15 @@ class Scene:
     step_m: float  # how far each ray moves per sample
 
 
-MSH_SCENE = Scene(
-    summit=LatLon(46.1912, -122.1944),
-    center=MOUNTAIN_CENTER,
-    viewpoint=LatLon(46.000, -122.1218),
-    eye_m=1000.0,
-    radius_m=9000.0,
-    half_width_deg=16.0,
-    width_px=1600,
-    sky_rows=8,
-    step_m=10.0,
-)
+# The still's size and sampling, the same for every mountain. Where it is seen
+# from and what it keeps are the mountain's (satellite.scene_for).
+VIEW_WIDTH_PX = 1600
+VIEW_SKY_ROWS = 8
+VIEW_STEP_M = 10.0
 
 GRID_CELL_M = 10.0  # Sentinel-2's color bands are 10 m
-GRID_HALF_M = 9600.0  # the grid runs this far each way from MOUNTAIN_CENTER
 EARTH_RADIUS_M = 6_371_000.0
-REFRACTION = 0.87  # standard atmospheric refraction, as in msh-skyline.py
+REFRACTION = 0.87  # standard atmospheric refraction, as the setup script's skyline uses
 METERS_PER_DEGREE = 111_320.0
 
 # --- Telling clear ground from cloud ----------------------------------------
@@ -163,8 +143,8 @@ class MapImage:
     cells_per_px: int  # grid cells averaged into each pixel, across and down
 
 
-# The top-down photo: the composite's colors on the grid, cut to MSH_SCENE.radius_m
-# around MOUNTAIN_CENTER and clear outside it. The grid's own size (never
+# The top-down photo: the composite's colors on the grid, cut to the mountain's
+# ground.radius_m around its center and clear outside it. The grid's own size (never
 # enlarged), and half that for phones. The page names them in src/lib/settings.ts.
 SATELLITE_MAP_IMAGES = (
     MapImage(file="satellite-map-1920.webp", cells_per_px=1),

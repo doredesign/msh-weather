@@ -10,24 +10,28 @@ import pytest
 from numpy.typing import NDArray
 
 from pipeline.json_shape import as_list, as_object, read_json
-from pipeline.satellite import Sources, grid_frame, main, make_view, run
+from pipeline.mountain import LatLon
+from pipeline.mountain_read import config_path, read_mountain
+from pipeline.satellite import Sources, grid_frame, main, make_view, run, scene_for
 from pipeline.satellite_files import Sampling
 from pipeline.satellite_render import Floats, GridFrame
 from pipeline.satellite_search import parse_passes
 from pipeline.satellite_settings import (
     METERS_PER_DEGREE,
-    MOUNTAIN_CENTER,
-    MSH_SCENE,
     SATELLITE_FILE,
     SATELLITE_IMAGE_FILE,
     SATELLITE_MAP_IMAGES,
     STAC_SEARCH_URL,
     Asset,
+    Scene,
     SceneClass,
 )
 from pipeline.web import SourceError
 
 FIXTURE = Path(__file__).parent / "fixtures" / "stac_search.json"
+ST_HELENS = read_mountain(config_path("mt-st-helens"))
+MSH_SCENE = scene_for(ST_HELENS)
+MOUNTAIN_CENTER = ST_HELENS.ground.center
 NOW = dt.datetime(2026, 12, 3, 22, 0, tzinfo=dt.UTC)
 NEWEST = "S2C_10TES_20261202_0_L2A"
 OLDER = "S2B_10TES_20261117_1_L2A"
@@ -87,7 +91,7 @@ def sources(
 
 
 def test_the_view_and_its_age_shares_are_written(tmp_path: Path) -> None:
-    assert run(tmp_path, sources(), NOW) == 0
+    assert run(tmp_path, sources(), NOW, ST_HELENS) == 0
     summary = as_object(read_json(tmp_path / SATELLITE_FILE), SATELLITE_FILE)
     passes = [as_object(entry, "pass") for entry in as_list(summary["passes"], "passes")]
     assert summary["made_utc"] == "2026-12-03T22:00+00:00"
@@ -105,7 +109,7 @@ def test_the_view_and_its_age_shares_are_written(tmp_path: Path) -> None:
 def test_the_top_down_photos_are_written_and_listed(tmp_path: Path) -> None:
     # Plan 03: the 3D view lays the composite on the terrain, at the grid's
     # own width and at half of it for phones.
-    assert run(tmp_path, sources(), NOW) == 0
+    assert run(tmp_path, sources(), NOW, ST_HELENS) == 0
     summary = as_object(read_json(tmp_path / SATELLITE_FILE), SATELLITE_FILE)
     maps = [as_object(entry, "map") for entry in as_list(summary["maps"], "maps")]
     assert [entry["image"] for entry in maps] == [image.file for image in SATELLITE_MAP_IMAGES]
@@ -121,7 +125,7 @@ def test_too_little_clear_ground_keeps_the_live_image(tmp_path: Path) -> None:
         return np.full_like(layer, CLOUD_CLASS) if LAYERS[href][1] == Asset.SCENE else layer
 
     out = tmp_path / "out"
-    assert run(out, sources(all_cloud), NOW) == 1
+    assert run(out, sources(all_cloud), NOW, ST_HELENS) == 1
     assert not out.exists()
 
 
@@ -130,7 +134,7 @@ def test_a_failed_fetch_writes_nothing(tmp_path: Path) -> None:
         raise SourceError(f"Fetching {url}: offline")
 
     failing = Sources(fetch=offline, read_layer=read_layer, load_elevation=cone, to_grid=to_grid)
-    assert run(tmp_path, failing, NOW) == 1
+    assert run(tmp_path, failing, NOW, ST_HELENS) == 1
     assert list(tmp_path.iterdir()) == []
 
 
@@ -142,7 +146,7 @@ def center_xy() -> tuple[float, float]:
 def test_the_grid_is_centered_on_the_mountain_center() -> None:
     # Plan 03: the 3D view circles the mountain's center, so the grid (and the
     # top-down photo cut from it) is centered there, not on the summit point.
-    frame = grid_frame(to_grid)
+    frame = grid_frame(to_grid, ST_HELENS.ground)
     west, south, east, north = frame.bounds()
     center_x, center_y = center_xy()
     assert frame.size == 1920
@@ -158,7 +162,7 @@ def test_the_pass_search_is_centered_on_the_grid() -> None:
         return fetch(url)
 
     recorded = Sources(fetch=recording, read_layer=read_layer, load_elevation=cone, to_grid=to_grid)
-    _ = make_view(recorded, NOW)
+    _ = make_view(recorded, NOW, ST_HELENS)
     search = next(url for url in asked if url.startswith(STAC_SEARCH_URL))
     query = urllib.parse.parse_qs(urllib.parse.urlparse(search).query)
     west, south, east, north = (float(value) for value in query["bbox"][0].split(","))
@@ -179,7 +183,7 @@ def test_main_needs_the_kept_elevation_folder(tmp_path: Path) -> None:
 
 def test_the_refresh_never_asks_usgs_for_the_elevation(tmp_path: Path) -> None:
     # Peter, 2026-12-04: the mountain's ground does not change, so it is fetched
-    # once (scripts/msh-terrain.py) and kept, not fetched every refresh, where a
+    # once (scripts/mountain-setup.py) and kept, not fetched every refresh, where a
     # busy USGS answer (504, run 47410262436) cost the whole satellite view.
     asked: list[str] = []
 
@@ -188,5 +192,25 @@ def test_the_refresh_never_asks_usgs_for_the_elevation(tmp_path: Path) -> None:
         return fetch(url)
 
     recorded = Sources(fetch=recording, read_layer=read_layer, load_elevation=cone, to_grid=to_grid)
-    assert run(tmp_path, recorded, NOW) == 0
+    assert run(tmp_path, recorded, NOW, ST_HELENS) == 0
     assert [url for url in asked if "3DEPElevation" in url] == []
+
+
+# Plan 08 moved the view and the grid from satellite_settings.py into the
+# mountain's config. These are the settings as they stood before the move.
+def test_st_helens_view_is_the_one_the_settings_had() -> None:
+    assert (
+        Scene(
+            summit=LatLon(46.1912, -122.1944),
+            center=LatLon(46.196817, -122.188954),
+            viewpoint=LatLon(46.000, -122.1218),
+            eye_m=1000.0,
+            radius_m=9000.0,
+            half_width_deg=16.0,
+            width_px=1600,
+            sky_rows=8,
+            step_m=10.0,
+        )
+        == MSH_SCENE
+    )
+    assert ST_HELENS.ground.grid_half_m == 9600.0

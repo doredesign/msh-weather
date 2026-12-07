@@ -37,7 +37,7 @@ def test_the_kept_ground_is_read_in_meters(tmp_path: Path) -> None:
 def test_ground_kept_for_another_grid_fails_loudly(tmp_path: Path) -> None:
     keep(tmp_path, np.zeros((4, 4)), FRAME)
     shifted = GridFrame(west=FRAME.west + 100, north=FRAME.north, cell_m=10.0, size=4)
-    with pytest.raises(ElevationError, match=re.escape("run scripts/msh-terrain.py again")):
+    with pytest.raises(ElevationError, match=re.escape("run scripts/mountain-setup.py again")):
         _ = load_elevation(shifted, tmp_path)
 
 

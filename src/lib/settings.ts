@@ -1,11 +1,17 @@
+import site from "../../site.json" with { type: "json" };
 import { MOUNTAIN_ID, TERRAIN_ROOT } from "./groundSettings";
+import { mountainPath, parkPath } from "./peakPaths";
 
 // The one home of the page's settings: where the data lives, the sno-parks and
 // stations, the thresholds the page shows, the Bivouac rule, the links and the
 // credits. Everything else imports from here (CLAUDE.md, Every setting has one
 // home). docs/Data-sources.md is the source of the credit wording.
 
-export const SITE_URL = "https://msh-weather.nodecreek.com";
+// The site's address has one home, site.json at the repo's root, which the
+// build (astro.config.mjs) and the pipeline's User-Agent read too. The
+// workflow and wrangler.jsonc cannot import it; workflowFiles.test.ts holds
+// them to it.
+export const SITE_URL = site.origin;
 export const SITE_TITLE = "Mount St. Helens snow and weather";
 export const SITE_DESCRIPTION =
   "Snow at Marble Mountain Sno-Park and weather on Mount St. Helens, refreshed twice a day.";
@@ -65,7 +71,10 @@ export type ParkKey = (typeof PARK)[keyof typeof PARK];
 export const PARK_KEYS: readonly ParkKey[] = [PARK.MARBLE, PARK.LONE_BUTTE];
 // The main page is Marble Mountain's; Lone Butte has a page of its own (plan 04).
 export const MAIN_PARK: ParkKey = PARK.MARBLE;
-export const LONE_BUTTE_PATH = "lone-butte/";
+// Each mountain's pages sit at peak/<id>/ (ADR-0017, peakPaths.ts); the old
+// addresses forward there (public/_redirects).
+export const MAIN_PAGE_PATH = mountainPath(MOUNTAIN_ID);
+export const LONE_BUTTE_PATH = parkPath(MOUNTAIN_ID, "Lone Butte Sno-Park");
 export const LONE_BUTTE_TITLE = "Lone Butte Sno-Park snow";
 export const LONE_BUTTE_DESCRIPTION =
   "Estimated snow depth and the 7-day forecast at Lone Butte Sno-Park, refreshed twice a day.";
@@ -330,7 +339,7 @@ export const COPYRIGHT_YEAR = 2026;
 
 // ---------------------------------------------------------------------------
 // The satellite view in 3D (plan 03, ADR-0012): fixed files built once by
-// scripts/msh-terrain.py and scripts/msh-routes.py and kept in the R2 bucket
+// scripts/mountain-setup.py and kept in the R2 bucket
 // (groundSettings.ts), and the limits Peter settled by hand in plan 03's
 // prototype.
 // ---------------------------------------------------------------------------
@@ -375,7 +384,7 @@ export const MOUNTAIN_3D = {
   // How long the 3D view takes to fade in over the still.
   CROSS_FADE_MS: 400,
 } as const;
-// The routes' layers, as scripts/msh-routes.py writes them into routes.json,
+// The routes' layers, as scripts/mountain-setup.py writes them into routes.json,
 // in the order the routes list shows them. Off when the page opens (Peter,
 // 2026-12-04).
 export const ROUTE_LAYER = {

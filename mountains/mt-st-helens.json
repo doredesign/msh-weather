@@ -1,17 +1,51 @@
 {
   "id": "mt-st-helens",
   "name": "Mount St. Helens",
-  "summit": { "lat": 46.1912, "lon": -122.1944, "elev_ft": 8363 },
+  "summit": {
+    "lat": 46.1912,
+    "lon": -122.1944,
+    "elev_ft": 8363
+  },
   "nws_office": "PQR",
   "nomads": {
-    "gfs_box": { "north": 46.5, "south": 45.75, "west": -122.5, "east": -121.5 },
-    "hrrr_box": { "north": 46.35, "south": 45.9, "west": -122.45, "east": -121.6 }
+    "gfs_box": {
+      "north": 46.5,
+      "south": 45.75,
+      "west": -122.5,
+      "east": -121.5
+    },
+    "hrrr_box": {
+      "north": 46.35,
+      "south": 45.9,
+      "west": -122.45,
+      "east": -121.6
+    }
   },
   "points": [
-    { "key": "summit", "lat": 46.1912, "lon": -122.1944, "nws_grid": "PQR/135,132" },
-    { "key": "bivouac", "lat": 46.1467, "lon": -122.1817, "nws_grid": "PQR/134,130" },
-    { "key": "marble", "lat": 46.1298, "lon": -122.1712, "nws_grid": "PQR/135,129" },
-    { "key": "lonebutte", "lat": 46.0443, "lon": -121.859, "nws_grid": "PQR/143,122" }
+    {
+      "key": "summit",
+      "lat": 46.1912,
+      "lon": -122.1944,
+      "nws_grid": "PQR/135,132"
+    },
+    {
+      "key": "bivouac",
+      "lat": 46.1467,
+      "lon": -122.1817,
+      "nws_grid": "PQR/134,130"
+    },
+    {
+      "key": "marble",
+      "lat": 46.1298,
+      "lon": -122.1712,
+      "nws_grid": "PQR/135,129"
+    },
+    {
+      "key": "lonebutte",
+      "lat": 46.0443,
+      "lon": -121.859,
+      "nws_grid": "PQR/143,122"
+    }
   ],
   "levels": [
     {
@@ -115,21 +149,33 @@
       "name": "Marble Mountain Sno-Park",
       "point": "marble",
       "elev_ft": 2700,
-      "estimate": {
+      "snow": {
+        "kind": "estimate",
         "fit": "Least squares against Forest Service sno-park depths printed in The Columbian's weekly Gifford Pinchot snow reports (2013 to 2017), paired with the same day's SNOTEL depths. Leave-one-out mean absolute error.",
         "parts": [
           [
             {
               "terms": [
-                { "station": "jl", "coefficient": 0.144 },
-                { "station": "pc", "coefficient": 1.546 }
+                {
+                  "station": "jl",
+                  "coefficient": 0.144
+                },
+                {
+                  "station": "pc",
+                  "coefficient": 1.546
+                }
               ],
               "intercept": 0,
               "readings": 20,
               "loo_error_in": 7.4
             },
             {
-              "terms": [{ "station": "jl", "coefficient": 0.56 }],
+              "terms": [
+                {
+                  "station": "jl",
+                  "coefficient": 0.56
+                }
+              ],
               "intercept": -6.1,
               "readings": 21,
               "loo_error_in": 12.8
@@ -137,8 +183,16 @@
           ]
         ],
         "outcomes": [
-          { "formulas": [0], "method": "June Lake + Pepper Creek", "typical_error_in": 8 },
-          { "formulas": [1], "method": "June Lake only", "typical_error_in": 13 }
+          {
+            "formulas": [0],
+            "method": "June Lake + Pepper Creek",
+            "typical_error_in": 8
+          },
+          {
+            "formulas": [1],
+            "method": "June Lake only",
+            "typical_error_in": 13
+          }
         ]
       }
     },
@@ -147,12 +201,18 @@
       "name": "Lone Butte Sno-Park",
       "point": "lonebutte",
       "elev_ft": 3160,
-      "estimate": {
+      "snow": {
+        "kind": "estimate",
         "fit": "Least squares against Forest Service sno-park depths printed in The Columbian's weekly Gifford Pinchot snow reports (2013 to 2017), paired with the same day's SNOTEL depths. Leave-one-out mean absolute error. The estimate is the mean of the parts that can be worked out.",
         "parts": [
           [
             {
-              "terms": [{ "station": "sm", "coefficient": 0.782 }],
+              "terms": [
+                {
+                  "station": "sm",
+                  "coefficient": 0.782
+                }
+              ],
               "intercept": 0,
               "readings": 12,
               "loo_error_in": 7.1
@@ -161,15 +221,26 @@
           [
             {
               "terms": [
-                { "station": "sl", "coefficient": 0.353 },
-                { "station": "pc", "coefficient": 0.832 }
+                {
+                  "station": "sl",
+                  "coefficient": 0.353
+                },
+                {
+                  "station": "pc",
+                  "coefficient": 0.832
+                }
               ],
               "intercept": 0,
               "readings": 12,
               "loo_error_in": 7.0
             },
             {
-              "terms": [{ "station": "sl", "coefficient": 0.439 }],
+              "terms": [
+                {
+                  "station": "sl",
+                  "coefficient": 0.439
+                }
+              ],
               "intercept": 0,
               "readings": 12,
               "loo_error_in": 8.3
@@ -187,9 +258,21 @@
             "method": "Spencer Meadow + Surprise Lakes + Pepper Creek",
             "typical_error_in": 7
           },
-          { "formulas": [0, null], "method": "Spencer Meadow only", "typical_error_in": 9 },
-          { "formulas": [null, 0], "method": "Surprise Lakes", "typical_error_in": 9 },
-          { "formulas": [null, 1], "method": "Surprise Lakes", "typical_error_in": 9 }
+          {
+            "formulas": [0, null],
+            "method": "Spencer Meadow only",
+            "typical_error_in": 9
+          },
+          {
+            "formulas": [null, 0],
+            "method": "Surprise Lakes",
+            "typical_error_in": 9
+          },
+          {
+            "formulas": [null, 1],
+            "method": "Surprise Lakes",
+            "typical_error_in": 9
+          }
         ]
       }
     }
@@ -197,5 +280,74 @@
   "access": {
     "key": "bivouac",
     "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/trailhead-climbers-bivouac-summer-climbing-route"
+  },
+  "notes": [
+    {
+      "key": "cliff_mass",
+      "source": "Cliff Mass Weather Blog",
+      "who": "Cliff Mass, UW atmospheric sciences",
+      "fetch_url": "https://cliffmass.blogspot.com/feeds/posts/default?alt=json&max-results=1",
+      "link_prefix": "https://cliffmass.blogspot.com/",
+      "note_for": "forecasters",
+      "kind": "blog_feed",
+      "brief": "The text is the latest post on Cliff Mass's weather blog. In one sentence say what it is about. Begin with exactly \"Local:\" if it is about Mount St. Helens or the south Washington Cascades, otherwise with exactly \"Broader context, not a Mt St Helens forecast:\". `date` is the post date.",
+      "max_chars": 320,
+      "window": null
+    },
+    {
+      "key": "mshi_conditions",
+      "source": "Mount St. Helens Institute",
+      "who": null,
+      "fetch_url": "https://www.mshinstitute.org/current-conditions",
+      "link_prefix": "https://www.mshinstitute.org/current-conditions",
+      "note_for": "marble",
+      "kind": "page",
+      "brief": "The page is the Mount St. Helens Institute's current conditions report. In two to four sentences cover what matters to someone going to Marble Mountain Sno-Park or climbing the south side: snow at the sno-park and on the route, road and gate status, conditions up high, and permits. `date` is the report's last update date.",
+      "max_chars": 700,
+      "window": {
+        "start": "Last update",
+        "ends": ["CLIMBING ROUTE INFORMATION", "Northwest Avalanche Center"]
+      }
+    },
+    {
+      "key": "parks_marble",
+      "source": "WA State Parks grooming log",
+      "who": null,
+      "fetch_url": "https://parks.wa.gov/find-sno-parks/marble-mountain-sno-park",
+      "link_prefix": "https://parks.wa.gov/find-sno-parks/marble-mountain-sno-park",
+      "note_for": "marble",
+      "kind": "page",
+      "brief": "The page is Washington State Parks' page for the Marble Mountain Sno-Park. In one or two sentences give the grooming facts it states: the latest grooming entry and what was groomed, or that it lists no grooming yet this season, and the grooming season dates if listed. Do not copy its wording. `date` is the date of the latest grooming entry; if there is none, use today's date.",
+      "max_chars": 400,
+      "window": null
+    },
+    {
+      "key": "parks_lone_butte",
+      "source": "WA State Parks grooming log",
+      "who": null,
+      "fetch_url": "https://parks.wa.gov/find-sno-parks/lone-butte-sno-park",
+      "link_prefix": "https://parks.wa.gov/find-sno-parks/lone-butte-sno-park",
+      "note_for": "lonebutte",
+      "kind": "page",
+      "brief": "The page is Washington State Parks' page for the Lone Butte Sno-Park. In one or two sentences give the grooming facts it states: the latest grooming entry and what was groomed, or that it lists no grooming yet this season, and the grooming season dates if listed. Do not copy its wording. `date` is the date of the latest grooming entry; if there is none, use today's date.",
+      "max_chars": 400,
+      "window": null
+    }
+  ],
+  "ground": {
+    "center": {
+      "lat": 46.196817,
+      "lon": -122.188954
+    },
+    "grid_half_m": 9600,
+    "radius_m": 9000,
+    "view": {
+      "viewpoint": {
+        "lat": 46.0,
+        "lon": -122.1218
+      },
+      "eye_m": 1000,
+      "half_width_deg": 16
+    }
   }
 }

@@ -1,13 +1,19 @@
 // The sections in this season's order, and the two menus that follow it: the
 // desktop list beside the page and the phone's bottom tabs with More. Both are
-// marked by one scroll spy.
+// marked by one scroll spy. The first bottom tab is the mountain the page is
+// about, and opens the sheet of mountains (ADR-0020); the sheet itself is
+// built with the page (MountainSheet.astro).
 
-import { MORE_ICON, tabIcon } from "../lib/icons";
+import { MORE_ICON, SWITCH_MOUNTAIN_ICON, tabIcon } from "../lib/icons";
 import type { Mode, Section } from "../lib/seasonView";
 import { SECTION_NAMES, SECTION_ORDER, sectionAnchor, SECTIONS } from "../lib/seasonView";
+import type { SvgNode } from "../lib/svgNode";
 import { byId, byIdOf, make, renderSvg, replaceChildren } from "./dom";
 
-const MAIN_TABS = 4;
+// Five tabs: the mountain, three sections, and More for the rest.
+const MAIN_TABS = 3;
+const MOUNTAIN_SHEET = "mountain-sheet";
+const MORE_SHEET = "more-sheet";
 const CURRENT = "aria-current";
 const LOCATION = "location";
 const SECTION_KEY = "data-k";
@@ -50,6 +56,18 @@ function sectionLink(
   return anchor;
 }
 
+// A tab that opens a sheet, as the mountain tab and More do.
+function sheetTab(icon: SvgNode, label: string, sheetId: string): HTMLButtonElement {
+  const tab = make("button", `${TAB_CLASS} w-full`, [renderSvg(icon), make("span", "", [label])]);
+  tab.type = "button";
+  tab.setAttribute("aria-haspopup", "dialog");
+  tab.setAttribute("aria-controls", sheetId);
+  tab.addEventListener("click", () => {
+    byIdOf(sheetId, HTMLDialogElement).showModal();
+  });
+  return tab;
+}
+
 export function renderMenus(mode: Mode): void {
   const order = SECTION_ORDER[mode];
   replaceChildren(
@@ -58,18 +76,17 @@ export function renderMenus(mode: Mode): void {
       make("li", "", [sectionLink(section, TOC_CLASS, [SECTION_NAMES[section].title])]),
     ),
   );
-  const moreTab = make("button", `${TAB_CLASS} w-full`, [
-    renderSvg(tabIcon(MORE_ICON)),
-    make("span", "", ["More"]),
-  ]);
-  moreTab.type = "button";
+  const tabs = byId("tabs");
+  const mountainTab = sheetTab(
+    tabIcon(SWITCH_MOUNTAIN_ICON),
+    tabs.dataset["mountain"] ?? "",
+    MOUNTAIN_SHEET,
+  );
+  mountainTab.setAttribute("aria-label", `Mountains, on ${tabs.dataset["mountain"] ?? ""}`);
+  const moreTab = sheetTab(tabIcon(MORE_ICON), "More", MORE_SHEET);
   moreTab.id = "more-tab";
-  moreTab.setAttribute("aria-haspopup", "dialog");
-  moreTab.setAttribute("aria-controls", "more-sheet");
-  moreTab.addEventListener("click", () => {
-    byIdOf("more-sheet", HTMLDialogElement).showModal();
-  });
-  replaceChildren(byId("tabs"), [
+  replaceChildren(tabs, [
+    make("li", "", [mountainTab]),
     ...order
       .slice(0, MAIN_TABS)
       .map((section) =>
@@ -93,21 +110,24 @@ export function renderMenus(mode: Mode): void {
         here,
       ]);
       link.addEventListener("click", () => {
-        byIdOf("more-sheet", HTMLDialogElement).close();
+        byIdOf(MORE_SHEET, HTMLDialogElement).close();
       });
       return make("li", "", [link]);
     }),
   );
 }
 
-export function wireMoreSheet(): void {
-  const sheet = byIdOf("more-sheet", HTMLDialogElement);
-  sheet.querySelector("[data-close]")?.addEventListener("click", () => {
-    sheet.close();
-  });
-  sheet.addEventListener("click", (event) => {
-    if (event.target === sheet) sheet.close();
-  });
+// The bottom sheets close from their Close button or a tap outside them.
+export function wireSheets(): void {
+  for (const id of [MORE_SHEET, MOUNTAIN_SHEET]) {
+    const sheet = byIdOf(id, HTMLDialogElement);
+    sheet.querySelector("[data-close]")?.addEventListener("click", () => {
+      sheet.close();
+    });
+    sheet.addEventListener("click", (event) => {
+      if (event.target === sheet) sheet.close();
+    });
+  }
 }
 
 function markCurrent(current: Section | null, mode: Mode): void {

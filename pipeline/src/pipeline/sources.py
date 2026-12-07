@@ -5,15 +5,13 @@ import hashlib
 from dataclasses import dataclass
 
 from pipeline.json_shape import as_list, as_object, as_str, field, parse_json
+from pipeline.mountain import NoteSource, SourceKind, TextWindow
 from pipeline.scrape import markup_text, page_text
 from pipeline.settings import (
     BLOG_TITLE_MAX_CHARS,
     FEED_LINK_ALTERNATE,
     SOURCE_TEXT_MAX_CHARS,
     FeedField,
-    NoteSource,
-    SourceKind,
-    TextWindow,
 )
 from pipeline.web import SourceError
 

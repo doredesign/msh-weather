@@ -3,9 +3,11 @@
 Their shapes are the old page's, so forecast.py, update.py and the page read
 them unchanged:
 
-    notes.json        {"checked_utc": ..., "marble": [note], "lonebutte": [note]}
+    notes.json        {"checked_utc": ..., "<park key>": [note], ...}, one list per sno-park
     forecasters.json  {"checked_utc": ..., "items": [note]}
     note              {"source", "url", "date", "text"} plus "who" for forecasters
+
+Which lists a file holds comes from the mountain (note_lists), in order.
 """
 
 import json
@@ -13,14 +15,31 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from pipeline.json_shape import JsonObject, as_list, as_object, as_str, field, read_json
+from pipeline.mountain import Mountain, NoteFor, NoteSource
 from pipeline.settings import (
     CHECKED_UTC,
-    NOTE_LISTS,
+    FORECASTERS_LIST,
     SOURCE_HASHES_FILE,
     NoteField,
     NoteFile,
-    NoteList,
 )
+
+type NoteLists = dict[NoteFile, tuple[str, ...]]
+
+
+def note_lists(mountain: Mountain) -> NoteLists:
+    """Each notes file's lists, in order: one per sno-park, and the forecasters' one."""
+    return {
+        NoteFile.NOTES: tuple(park.key for park in mountain.parks),
+        NoteFile.FORECASTERS: (FORECASTERS_LIST,),
+    }
+
+
+def note_place(source: NoteSource) -> tuple[NoteFile, str]:
+    """The file and the list a source's note goes in."""
+    if source.note_for == NoteFor.FORECASTERS:
+        return NoteFile.FORECASTERS, FORECASTERS_LIST
+    return NoteFile.NOTES, source.note_for
 
 
 @dataclass(frozen=True)
@@ -35,7 +54,7 @@ class WrittenNote:
 @dataclass(frozen=True)
 class NotesFile:
     checked_utc: str | None
-    lists: dict[NoteList, tuple[WrittenNote, ...]]
+    lists: dict[str, tuple[WrittenNote, ...]]
 
 
 def note_from_json(value: object, where: str) -> WrittenNote:
@@ -60,14 +79,15 @@ def note_to_json(note: WrittenNote) -> JsonObject:
     return out
 
 
-def read_notes_file(state_dir: Path, note_file: NoteFile) -> NotesFile:
+def read_notes_file(state_dir: Path, note_file: NoteFile, keys: tuple[str, ...]) -> NotesFile:
+    """The file's lists named by keys, each empty when missing; anything else is dropped."""
     path = state_dir / note_file
     if not path.exists():
-        return NotesFile(checked_utc=None, lists=dict.fromkeys(NOTE_LISTS[note_file], ()))
+        return NotesFile(checked_utc=None, lists=dict.fromkeys(keys, ()))
     raw = as_object(read_json(path), str(path))
     checked = raw.get(CHECKED_UTC)
-    lists: dict[NoteList, tuple[WrittenNote, ...]] = {}
-    for key in NOTE_LISTS[note_file]:
+    lists: dict[str, tuple[WrittenNote, ...]] = {}
+    for key in keys:
         items = as_list(raw.get(key, []), f"{path}.{key}")
         lists[key] = tuple(
             note_from_json(item, f"{path}.{key}[{index}]") for index, item in enumerate(items)
@@ -82,8 +102,8 @@ def write_notes_file(state_dir: Path, note_file: NoteFile, notes: NotesFile) -> 
     out: JsonObject = {}
     if notes.checked_utc is not None:
         out[CHECKED_UTC] = notes.checked_utc
-    for key in NOTE_LISTS[note_file]:
-        out[key] = [note_to_json(note) for note in notes.lists[key]]
+    for key, listed in notes.lists.items():
+        out[key] = [note_to_json(note) for note in listed]
     write_json(state_dir / note_file, out)
 
 

@@ -1,0 +1,24 @@
+{
+  "landmarks": [],
+  "terrain_marks": [],
+  "skyline_marks": [{ "level": "summit" }, { "level": "timberline" }],
+  "routes": {
+    "trails": [
+      {
+        "number": "798",
+        "layer": "climbing",
+        "name": "Mountaineer Trail 798 (south side route, Timberline Lodge to Silcox Hut)",
+        "to_confirm": "Likely the start of the south side climbing route; the route above Silcox Hut has no Forest Service line"
+      },
+      {
+        "number": "600",
+        "layer": "loowit",
+        "name": "Timberline Trail 600",
+        "to_confirm": "The trail round the mountain, drawn in the layer the site names loowit after St. Helens' Loowit Trail"
+      }
+    ],
+    "roads": [],
+    "own_lines": null,
+    "stretches": []
+  }
+}

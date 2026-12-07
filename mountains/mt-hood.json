@@ -171,5 +171,37 @@
       "nohrsc_id": "CLLO3"
     }
   ],
-  "parks": []
+  "parks": [
+    {
+      "key": "timberline",
+      "name": {
+        "draft": "The sno-park's name, or drop this base from parks if it is not one"
+      },
+      "point": "timberline",
+      "elev_ft": 5939,
+      "snow": {
+        "kind": "nearest_station",
+        "station": "mt-hood-test-site"
+      }
+    }
+  ],
+  "notes": {
+    "draft": "The written sources to summarize: a Claude session finds them and drafts each one's docs/Data-sources.md row and brief; Peter approves each before any code fetches it"
+  },
+  "ground": {
+    "center": {
+      "lat": 45.370848,
+      "lon": -121.696955
+    },
+    "grid_half_m": 10800,
+    "radius_m": 10000,
+    "view": {
+      "viewpoint": {
+        "lat": 45.1602,
+        "lon": -121.7737
+      },
+      "eye_m": 1100,
+      "half_width_deg": 16
+    }
+  }
 }

@@ -1,8 +1,10 @@
 """The mountain as it looks lately, from free Sentinel-2 images (plan 02).
 
-    msh-satellite --out OUT_DIR --elevation GROUND_DIR
+    msh-satellite --out OUT_DIR --elevation GROUND_DIR [--mountain ID]
         writes satellite.webp, the top-down photos and satellite.json; GROUND_DIR
-        holds the mountain's kept elevation, downloaded from the R2 bucket
+        holds the mountain's kept elevation, downloaded from the R2 bucket. The
+        ground covered and the viewpoint are the mountain's config's "ground"
+        (default mt-st-helens).
 
 1. Finds every Sentinel-2 L2A pass over the mountain in the last DAYS_BACK days.
 2. Builds one image where every pixel is its most recent clear pass
@@ -34,6 +36,8 @@ import numpy as np
 from numpy.typing import NDArray
 
 from pipeline.json_shape import JsonObject, ShapeError
+from pipeline.mountain import Ground, LatLon, Mountain
+from pipeline.mountain_read import config_path, read_mountain
 from pipeline.satellite_composite import (
     NO_PASS,
     ColorBands,
@@ -65,19 +69,21 @@ from pipeline.satellite_search import Pass, parse_passes, search_url
 from pipeline.satellite_settings import (
     DAYS_BACK,
     GRID_CELL_M,
-    GRID_HALF_M,
     MIN_SEEN_CLEAR_SHARE,
-    MOUNTAIN_CENTER,
-    MSH_SCENE,
     SATELLITE_FILE,
     SATELLITE_IMAGE_FILE,
     SATELLITE_MAP_IMAGES,
     SHARE_DECIMALS,
+    VIEW_SKY_ROWS,
+    VIEW_STEP_M,
+    VIEW_WIDTH_PX,
     Asset,
     MapImage,
     SatelliteField,
+    Scene,
 )
 from pipeline.satellite_terrain import ElevationError, load_elevation
+from pipeline.settings import DEFAULT_MOUNTAIN
 from pipeline.web import SourceError, fetch_bytes
 
 log = logging.getLogger("satellite")
@@ -106,15 +112,32 @@ class TooCloudyError(Exception):
     """Too little of the ground in view had a clear pass to publish."""
 
 
-def grid_frame(project: Project) -> GridFrame:
-    """The square grid GRID_HALF_M each way from the mountain's center."""
-    center = MOUNTAIN_CENTER
+def grid_frame(project: Project, ground: Ground) -> GridFrame:
+    """The square grid ground.grid_half_m each way from the mountain's center."""
+    center = ground.center
+    half = ground.grid_half_m
     x, y = project(np.array([center.lon]), np.array([center.lat]))
     return GridFrame(
-        west=float(x.take(0)) - GRID_HALF_M,
-        north=float(y.take(0)) + GRID_HALF_M,
+        west=float(x.take(0)) - half,
+        north=float(y.take(0)) + half,
         cell_m=GRID_CELL_M,
-        size=round(2 * GRID_HALF_M / GRID_CELL_M),
+        size=round(2 * half / GRID_CELL_M),
+    )
+
+
+def scene_for(mountain: Mountain) -> Scene:
+    """The still's view: from the mountain's header viewpoint, aimed at its summit."""
+    ground = mountain.ground
+    return Scene(
+        summit=LatLon(mountain.summit.lat, mountain.summit.lon),
+        center=ground.center,
+        viewpoint=ground.view.viewpoint,
+        eye_m=ground.view.eye_m,
+        radius_m=ground.radius_m,
+        half_width_deg=ground.view.half_width_deg,
+        width_px=VIEW_WIDTH_PX,
+        sky_rows=VIEW_SKY_ROWS,
+        step_m=VIEW_STEP_M,
     )
 
 
@@ -158,11 +181,11 @@ def pass_shares(seen_pass: NDArray[np.int32], passes: list[Pass]) -> list[JsonOb
     ]
 
 
-def render_terrain(frame: GridFrame, sources: Sources) -> ViewMap:
+def render_terrain(frame: GridFrame, sources: Sources, scene: Scene) -> ViewMap:
     elevation = sources.load_elevation(frame)
     log.info("Rendering from the skyline viewpoint")
     terrain = Terrain(elevation=elevation, frame=frame, to_grid=sources.to_grid)
-    return render_view(MSH_SCENE, terrain)
+    return render_view(scene, terrain)
 
 
 def map_entry(image: MapImage, rgba: NDArray[np.uint8]) -> JsonObject:
@@ -174,19 +197,19 @@ def map_entry(image: MapImage, rgba: NDArray[np.uint8]) -> JsonObject:
     }
 
 
-def make_view(sources: Sources, now: dt.datetime) -> SatelliteView:
-    frame = grid_frame(sources.to_grid)
-    passes = parse_passes(sources.fetch(search_url(MOUNTAIN_CENTER, now.date())))
+def make_view(sources: Sources, now: dt.datetime, mountain: Mountain) -> SatelliteView:
+    frame = grid_frame(sources.to_grid, mountain.ground)
+    passes = parse_passes(sources.fetch(search_url(mountain.ground, now.date())))
     log.info("%d passes in the last %d days", len(passes), DAYS_BACK)
     composite = build_composite(passes, frame, sources)
-    view = render_terrain(frame, sources)
+    view = render_terrain(frame, sources, scene_for(mountain))
     seen_pass = seen_values(view, composite.pass_index)
     never_clear = np.count_nonzero(np.equal(seen_pass, NO_PASS)) / seen_pass.size
     height, width = cast("tuple[int, int]", view.hit.shape)
     colors = shown_colors(composite)
     maps = map_images(
         colors,
-        MSH_SCENE.radius_m / frame.cell_m,
+        mountain.ground.radius_m / frame.cell_m,
         tuple(image.cells_per_px for image in SATELLITE_MAP_IMAGES),
     )
     summary: JsonObject = {
@@ -217,9 +240,9 @@ def publish(view: SatelliteView, out: Path) -> None:
     _ = (out / SATELLITE_FILE).write_text(json.dumps(view.summary, indent=1) + "\n")
 
 
-def run(out: Path, sources: Sources, now: dt.datetime) -> int:
+def run(out: Path, sources: Sources, now: dt.datetime, mountain: Mountain) -> int:
     try:
-        view = make_view(sources, now)
+        view = make_view(sources, now, mountain)
         publish(view, out)
     except (SourceError, ShapeError, RasterError, ElevationError, TooCloudyError) as error:
         log.error("Satellite view not written: %s", error)  # noqa: TRY400 (the message is the whole story)
@@ -242,7 +265,11 @@ def main(argv: list[str] | None = None) -> int:
     _ = parser.add_argument(
         "--elevation", type=Path, required=True, help="folder holding the kept elevation"
     )
+    _ = parser.add_argument(
+        "--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/"
+    )
     args = parser.parse_args(argv)
+    mountain = read_mountain(config_path(str(args.mountain)))  # pyright: ignore[reportAny]
     out = Path(str(args.out))  # pyright: ignore[reportAny]
     elevation_dir = Path(str(args.elevation))  # pyright: ignore[reportAny]
     sources = Sources(
@@ -251,4 +278,4 @@ def main(argv: list[str] | None = None) -> int:
         load_elevation=lambda frame: load_elevation(frame, elevation_dir),
         to_grid=to_grid,
     )
-    return run(out, sources, dt.datetime.now(dt.UTC))
+    return run(out, sources, dt.datetime.now(dt.UTC), mountain)

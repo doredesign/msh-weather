@@ -10,7 +10,7 @@ parts that could be worked out, never below zero.
 from collections.abc import Mapping
 from dataclasses import dataclass
 
-from pipeline.mountain import Estimate, Formula
+from pipeline.mountain import Estimate, Formula, Park
 
 
 @dataclass(frozen=True)
@@ -18,6 +18,21 @@ class ParkEstimate:
     depth_in: float
     method: str
     typical_error_in: int
+
+
+class SnowNotBuiltError(Exception):
+    """A base's snow comes from a kind the refresh cannot work out yet."""
+
+
+def fitted_estimate(park: Park) -> Estimate:
+    """The sno-park's fitted estimate. Measured, nearest-station and no-number
+    bases come with the first mountain that has one (plan 08, stage D)."""
+    if not isinstance(park.snow, Estimate):
+        kind = type(park.snow).__name__
+        raise SnowNotBuiltError(
+            f"update: {park.key}'s snow is {kind}; only an estimate is built yet"
+        )
+    return park.snow
 
 
 def _apply(formula: Formula, depths: Mapping[str, float | None]) -> float | None:

@@ -6,7 +6,17 @@ from typing import cast
 import pytest
 
 from pipeline.json_shape import ShapeError
-from pipeline.mountain import Season
+from pipeline.mountain import (
+    Estimate,
+    LatLon,
+    MeasuredAtBase,
+    NearestStation,
+    NoSnowNumber,
+    NoteFor,
+    Season,
+    SourceKind,
+    TextWindow,
+)
 from pipeline.mountain_read import config_path, read_mountain, to_mountain
 
 type Json = dict[str, object]
@@ -101,7 +111,7 @@ def test_a_box_drawn_backwards_fails() -> None:
 
 
 def estimate_of(config: Json, park: int) -> Json:
-    return cast("Json", items(config, "parks")[park]["estimate"])
+    return cast("Json", items(config, "parks")[park]["snow"])
 
 
 def test_an_estimate_on_an_unknown_station_fails() -> None:
@@ -139,4 +149,87 @@ def test_a_fraction_where_a_count_goes_fails() -> None:
     config = st_helens()
     items(config, "parks")[0]["elev_ft"] = 2700.5
     with pytest.raises(ShapeError, match="expected a whole number"):
+        _ = to_mountain(config, "test")
+
+
+def test_st_helens_sno_parks_are_fitted_estimates() -> None:
+    mountain = read_mountain(ST_HELENS_PATH)
+    assert [type(park.snow) for park in mountain.parks] == [Estimate, Estimate]
+
+
+@pytest.mark.parametrize(
+    ("snow", "expected"),
+    [
+        ({"kind": "measured", "station": "jl"}, MeasuredAtBase(station="jl")),
+        ({"kind": "nearest_station", "station": "sw"}, NearestStation(station="sw")),
+        ({"kind": "none"}, NoSnowNumber()),
+    ],
+)
+def test_a_base_snow_can_be_measured_nearest_or_none(snow: Json, expected: object) -> None:
+    config = st_helens()
+    items(config, "parks")[1]["snow"] = snow
+    assert to_mountain(config, "test").parks[1].snow == expected
+
+
+def test_an_unknown_snow_kind_fails() -> None:
+    config = st_helens()
+    items(config, "parks")[0]["snow"] = {"kind": "guessed"}
+    with pytest.raises(ShapeError, match=r"parks\[0\]\.snow\.kind: expected one of"):
+        _ = to_mountain(config, "test")
+
+
+def test_a_measured_base_on_an_unknown_station_fails() -> None:
+    config = st_helens()
+    items(config, "parks")[0]["snow"] = {"kind": "measured", "station": "xx"}
+    with pytest.raises(ShapeError, match=r"marble's snow names unknown stations \{'xx'\}"):
+        _ = to_mountain(config, "test")
+
+
+def test_the_written_sources_read_in_order() -> None:
+    mountain = read_mountain(ST_HELENS_PATH)
+    assert [(source.key, source.note_for) for source in mountain.notes] == [
+        ("cliff_mass", NoteFor.FORECASTERS),
+        ("mshi_conditions", "marble"),
+        ("parks_marble", "marble"),
+        ("parks_lone_butte", "lonebutte"),
+    ]
+    assert mountain.notes[0].kind is SourceKind.BLOG_FEED
+    assert mountain.notes[1].window == TextWindow(
+        start="Last update", ends=("CLIMBING ROUTE INFORMATION", "Northwest Avalanche Center")
+    )
+
+
+def test_a_note_for_an_unknown_sno_park_fails() -> None:
+    config = st_helens()
+    items(config, "notes")[2]["note_for"] = "timberline"
+    with pytest.raises(ShapeError, match="parks_marble is for 'timberline'"):
+        _ = to_mountain(config, "test")
+
+
+def test_written_source_keys_must_not_repeat() -> None:
+    config = st_helens()
+    items(config, "notes")[2]["key"] = "mshi_conditions"
+    with pytest.raises(ShapeError, match="written source keys repeat"):
+        _ = to_mountain(config, "test")
+
+
+def test_a_window_with_no_end_fails() -> None:
+    config = st_helens()
+    cast("Json", items(config, "notes")[1]["window"])["ends"] = []
+    with pytest.raises(ShapeError, match="a window needs at least one end"):
+        _ = to_mountain(config, "test")
+
+
+def test_the_ground_reads_as_the_satellite_step_had_it() -> None:
+    ground = read_mountain(ST_HELENS_PATH).ground
+    assert ground.center == LatLon(46.196817, -122.188954)
+    assert (ground.grid_half_m, ground.radius_m) == (9600.0, 9000.0)
+    assert ground.view.viewpoint == LatLon(46.0, -122.1218)
+    assert (ground.view.eye_m, ground.view.half_width_deg) == (1000.0, 16.0)
+
+
+def test_a_view_wider_than_its_grid_fails() -> None:
+    config = st_helens()
+    cast("Json", config["ground"])["radius_m"] = 9700
+    with pytest.raises(ShapeError, match="within the grid's grid_half_m"):
         _ = to_mountain(config, "test")

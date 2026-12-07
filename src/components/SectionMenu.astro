@@ -1,11 +1,50 @@
 ---
-// The desktop menu: the sections in this season's order, the one on screen
-// marked (scroll spy). The page script fills it.
+// The desktop menu: every mountain north to south, the one the page is about
+// marked (ADR-0020, layout 4), then the sections in this season's order, the
+// one on screen marked (scroll spy). The page script fills the sections.
+import { pickerEntries } from "../lib/liveMountains";
+import { mountainPath } from "../lib/peakPaths";
+import { LATER } from "../lib/pickerText";
+
+interface Props {
+  mountainId: string;
+}
+const { mountainId } = Astro.props;
+const entries = pickerEntries();
 ---
 
-<nav class="hidden lg:block" aria-label="On this page">
+<div class="hidden lg:block">
   <div class="sticky top-0 max-h-screen overflow-y-auto pt-8">
-    <p class="text-sm font-semibold text-mute">On this page</p>
-    <ol class="mt-3 space-y-0.5 border-l border-line text-[0.95rem]" id="toc"></ol>
+    <nav aria-labelledby="mountains-menu-title">
+      <p class="text-sm font-semibold text-mute" id="mountains-menu-title">
+        Mountains
+      </p>
+      <ol class="mt-3 mb-8 space-y-0.5 border-l border-line text-[0.95rem]">
+        {entries.map((entry) =>
+          entry.isLive ? (
+            <li>
+              <a
+                href={`${import.meta.env.BASE_URL}${mountainPath(entry.id)}`}
+                aria-current={entry.id === mountainId ? "page" : undefined}
+                class="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-mute hover:border-line hover:text-ink aria-[current=page]:border-cyan-dim aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+              >
+                {entry.short}
+              </a>
+            </li>
+          ) : (
+            <li class="-ml-px flex justify-between border-l-2 border-transparent py-1.5 pl-4 text-mute/70">
+              <span>{entry.short}</span>
+              <span class="text-sm">{LATER}</span>
+            </li>
+          ),
+        )}
+      </ol>
+    </nav>
+    <nav aria-labelledby="sections-menu-title">
+      <p class="text-sm font-semibold text-mute" id="sections-menu-title">
+        On this page
+      </p>
+      <ol class="mt-3 space-y-0.5 border-l border-line text-[0.95rem]" id="toc"></ol>
+    </nav>
   </div>
-</nav>
+</div>

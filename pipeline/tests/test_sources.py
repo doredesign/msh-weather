@@ -5,11 +5,14 @@ from pathlib import Path
 import pytest
 
 from pipeline.json_shape import ShapeError
-from pipeline.settings import NOTE_SOURCES, SOURCE_TEXT_MAX_CHARS, NoteSource, TextWindow
+from pipeline.mountain import NoteSource, TextWindow
+from pipeline.mountain_read import config_path, read_mountain
+from pipeline.settings import SOURCE_TEXT_MAX_CHARS
 from pipeline.sources import content_hash, read_source
 from pipeline.web import SourceError
 
 FIXTURES = Path(__file__).parent / "fixtures"
+NOTE_SOURCES = read_mountain(config_path("mt-st-helens")).notes
 SPECS = {spec.key: spec for spec in NOTE_SOURCES}
 BLOG = SPECS["cliff_mass"]
 CONDITIONS = SPECS["mshi_conditions"]

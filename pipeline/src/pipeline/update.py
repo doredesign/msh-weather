@@ -33,7 +33,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from pipeline.mountain_read import config_path, read_mountain
-from pipeline.park_estimate import estimate_depth
+from pipeline.park_estimate import estimate_depth, fitted_estimate
 from pipeline.settings import DEFAULT_MOUNTAIN, USER_AGENT
 
 PT = ZoneInfo("America/Los_Angeles")
@@ -289,11 +289,12 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
     for park in mountain.parks:
         pk, point = park.key, points[park.point]
         p = {"name": park.name, "elev": park.elev_ft, "lat": point.lat, "lon": point.lon, "grid": point.nws_grid}
-        found = estimate_depth(park.estimate, cur)
+        fitted = fitted_estimate(park)
+        found = estimate_depth(fitted, cur)
         est, method, err = (found.depth_in, found.method, found.typical_error_in) if found else (None, None, None)
         series = []
         for d, vals in hist.items():
-            e = estimate_depth(park.estimate, vals)
+            e = estimate_depth(fitted, vals)
             if e is not None:
                 series.append([d, round(e.depth_in, 1)])
         try:

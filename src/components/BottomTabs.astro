@@ -1,13 +1,23 @@
 ---
-// Phones and tablets: a bottom tab bar with the first four sections and More
-// for the rest, which opens a sheet (ADR-0005). The page script fills both.
+// Phones and tablets: a bottom tab bar with the mountain the page is about,
+// which opens the sheet of mountains (ADR-0020), then the first three sections
+// and More for the rest, which opens a sheet (ADR-0005). The page script fills
+// the tabs and the More sheet; the mountain sheet is built with the page.
+import MountainSheet from "./MountainSheet.astro";
+import { liveMountain, shortName } from "../lib/liveMountains";
+
+interface Props {
+  mountainId: string;
+}
+const { mountainId } = Astro.props;
+const mountainName = shortName(liveMountain(mountainId).name);
 ---
 
 <nav
   class="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-sheet/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden"
   aria-label="Sections"
 >
-  <ul id="tabs" class="mx-auto grid max-w-xl grid-cols-5"></ul>
+  <ul id="tabs" data-mountain={mountainName} class="mx-auto grid max-w-xl grid-cols-5"></ul>
 </nav>
 <dialog
   id="more-sheet"
@@ -31,3 +41,4 @@
     <ol id="more-list-nav" class="mt-2 grid"></ol>
   </div>
 </dialog>
+<MountainSheet mountainId={mountainId} />

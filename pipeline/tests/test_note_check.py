@@ -3,10 +3,14 @@ import json
 
 import pytest
 
+from pipeline.mountain_read import config_path, read_mountain
 from pipeline.note_check import NoteRejectedError, check_reply
-from pipeline.settings import NOTE_SOURCES
 
-SPEC = next(spec for spec in NOTE_SOURCES if spec.key == "mshi_conditions")
+SPEC = next(
+    spec
+    for spec in read_mountain(config_path("mt-st-helens")).notes
+    if spec.key == "mshi_conditions"
+)
 TODAY = dt.date(2026, 12, 3)
 GOOD_TEXT = "No snow at Marble Mountain Sno-Park yet; the Bivouac road is gated for winter."
 

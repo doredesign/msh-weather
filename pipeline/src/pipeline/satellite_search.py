@@ -10,15 +10,14 @@ import urllib.parse
 from dataclasses import dataclass
 
 from pipeline.json_shape import ShapeError, as_list, as_object, as_str, field, parse_json
+from pipeline.mountain import Ground
 from pipeline.satellite_settings import (
     DAYS_BACK,
-    GRID_HALF_M,
     METERS_PER_DEGREE,
     SEARCH_LIMIT,
     SENTINEL_COLLECTION,
     STAC_SEARCH_URL,
     Asset,
-    LatLon,
     StacField,
 )
 
@@ -34,10 +33,11 @@ class Pass:
     hrefs: dict[Asset, str]
 
 
-def search_url(center: LatLon, today: dt.date) -> str:
+def search_url(ground: Ground, today: dt.date) -> str:
     # A box a little wider than the grid around the grid's center, so its
     # corners are always inside.
-    half_lat = GRID_HALF_M / METERS_PER_DEGREE * 1.1
+    center = ground.center
+    half_lat = ground.grid_half_m / METERS_PER_DEGREE * 1.1
     half_lon = half_lat / math.cos(math.radians(center.lat))
     bbox = (
         center.lon - half_lon,

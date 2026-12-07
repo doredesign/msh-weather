@@ -1,0 +1,56 @@
+---
+// A sno-park's own page, at /peak/<id>/<slug>/ for each sno-park after a live
+// mountain's first (plan 04, ADR-0017): today Lone Butte, under Mount St.
+// Helens. The main page is about the mountain and Marble Mountain, and Lone
+// Butte sits far from it, so it is one bookmark away rather than woven
+// through. The same sections as the main page, with the sno-park fixed; the
+// page script is src/client/parkPage.ts. Its title and description are still
+// Lone Butte's own until a second mountain goes live (plan 08, stage D).
+import type { GetStaticPaths } from "astro";
+
+import MoreSection from "../../../components/MoreSection.astro";
+import ParkHeader from "../../../components/ParkHeader.astro";
+import ReportsSection from "../../../components/ReportsSection.astro";
+import SevenDaySection from "../../../components/SevenDaySection.astro";
+import SiteFooter from "../../../components/SiteFooter.astro";
+import SnowDepthSection from "../../../components/SnowDepthSection.astro";
+import BaseLayout from "../../../layouts/BaseLayout.astro";
+import { LIVE_MOUNTAINS } from "../../../lib/liveMountains";
+import { mountainPath, parkPath, parkSlug } from "../../../lib/peakPaths";
+import type { ParkKey } from "../../../lib/settings";
+import { LONE_BUTTE_DESCRIPTION, LONE_BUTTE_TITLE, PARK_KEYS } from "../../../lib/settings";
+
+export const getStaticPaths = (() =>
+  LIVE_MOUNTAINS.flatMap((mountain) =>
+    mountain.parks.slice(1).map((park) => ({
+      params: { mountain: mountain.id, park: parkSlug(park.name) },
+      props: { parkKey: park.key, parkName: park.name },
+    })),
+  )) satisfies GetStaticPaths;
+
+const { mountain } = Astro.params;
+const { parkKey, parkName } = Astro.props;
+const park: ParkKey | undefined = PARK_KEYS.find((key) => key === parkKey);
+if (park === undefined) {
+  throw new Error(`The page knows no sno-park ${parkKey} (src/lib/settings.ts, PARK_KEYS)`);
+}
+---
+
+<BaseLayout
+  title={LONE_BUTTE_TITLE}
+  description={LONE_BUTTE_DESCRIPTION}
+  path={parkPath(mountain, parkName)}
+>
+  <ParkHeader title={parkName} mountainPath={mountainPath(mountain)} />
+  <div class="mx-auto max-w-[78rem] px-5 sm:px-8">
+    <main>
+      <SevenDaySection />
+      <SnowDepthSection />
+      <ReportsSection />
+      <MoreSection park={park} />
+    </main>
+    <SiteFooter />
+  </div>
+</BaseLayout>
+
+<script src="../../../client/parkPage.ts"></script>

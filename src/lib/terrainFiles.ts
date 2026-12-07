@@ -1,6 +1,6 @@
 // The 3D satellite view's fixed files (plan 03): the checks that terrain.json,
 // heightmap.u16 and routes.json in public/terrain/ have the shapes
-// scripts/msh-terrain.py and scripts/msh-routes.py write. Model space: x east
+// scripts/mountain-setup.py write. Model space: x east
 // and z south of the mountain's fitted center, y up, all in meters.
 
 import type { RouteLayer } from "./settings";
@@ -52,7 +52,7 @@ function numberIn(file: string, record: JsonRecord, field: string): number {
   return value;
 }
 
-// terrain.json's field names, as scripts/msh-terrain.py writes them.
+// terrain.json's field names, as scripts/mountain-setup.py writes them.
 const TERRAIN_KEY = {
   BOUNDS: "bounds",
   CENTER: "center",
@@ -132,7 +132,7 @@ export function decodeHeights(bytes: ArrayBuffer, info: TerrainInfo): Float32Arr
   return heights;
 }
 
-// routes.json's field names, as scripts/msh-routes.py writes them. Each point
+// routes.json's field names, as scripts/mountain-setup.py writes them. Each point
 // is [x, z, y] in model space, whole meters.
 const ROUTES_KEY = { ROUTES: "routes", LAYER: "layer", NAME: "name", LINES: "lines" } as const;
 const POINT_LENGTH = 3;

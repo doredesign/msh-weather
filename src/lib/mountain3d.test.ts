@@ -50,7 +50,7 @@ const flat = groundOf(() => 500);
 const cone = groundOf((x, z) => Math.max(500, 2500 - (2000 * Math.hypot(x, z)) / 3000));
 
 describe("the terrain file", () => {
-  it("reads the shape scripts/msh-terrain.py writes", () => {
+  it("reads the shape scripts/mountain-setup.py writes", () => {
     const info: TerrainInfo = parseTerrainInfo(RAW_INFO);
     expect(info.viewpoint.eyeM).toBe(1000);
     expect(info.circleRadiusM).toBe(4500);
@@ -197,7 +197,7 @@ describe("touch", () => {
 });
 
 describe("the routes file", () => {
-  it("reads the shape scripts/msh-routes.py writes, and refuses an unknown layer", () => {
+  it("reads the shape scripts/mountain-setup.py writes, and refuses an unknown layer", () => {
     const routes = parseRoutes({
       routes: [
         {

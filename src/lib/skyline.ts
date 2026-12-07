@@ -1,11 +1,11 @@
-// Mount St. Helens from USGS 3DEP elevation data (scripts/msh-skyline.py, run
-// with --json): the skyline a camera sees from about 22 km south-southeast, and
+// Mount St. Helens from USGS 3DEP elevation data (mountains/mt-st-helens/
+// skyline.json, made by scripts/mountain-setup.py): the skyline a camera sees from about 22 km south-southeast, and
 // where the forecast levels sit on it. The header draws the skyline as it is;
 // the elevation picker crops it around the cone at one scale on both axes.
 
+import stHelensSkyline from "../../mountains/mt-st-helens/skyline.json";
 import { CHART_COLOR } from "./chartColors";
 import { formatNumber } from "./format";
-import mshSkyline from "./mshSkyline.json";
 import type { BaseLevelId, Pick } from "./settings";
 import { LEVEL_FT, PICK } from "./settings";
 import type { SvgNode } from "./svgNode";
@@ -18,9 +18,9 @@ export interface Landmark {
 }
 
 export const SKYLINE = {
-  viewBox: mshSkyline.viewBox,
-  path: mshSkyline.d,
-  landmarks: mshSkyline.landmarks,
+  viewBox: stHelensSkyline.viewBox,
+  path: stHelensSkyline.d,
+  landmarks: stHelensSkyline.landmarks,
 } as const;
 
 const [, , VIEW_WIDTH = 1000, VIEW_HEIGHT = 156] = SKYLINE.viewBox.split(" ").map(Number);

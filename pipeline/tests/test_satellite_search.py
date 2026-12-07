@@ -6,10 +6,13 @@ from pathlib import Path
 import pytest
 
 from pipeline.json_shape import JsonObject, ShapeError, as_object, read_json
+from pipeline.mountain_read import config_path, read_mountain
 from pipeline.satellite_search import parse_passes, search_url
-from pipeline.satellite_settings import MOUNTAIN_CENTER, STAC_SEARCH_URL, Asset
+from pipeline.satellite_settings import STAC_SEARCH_URL, Asset
 
 FIXTURE = Path(__file__).parent / "fixtures" / "stac_search.json"
+GROUND = read_mountain(config_path("mt-st-helens")).ground
+MOUNTAIN_CENTER = GROUND.center
 
 
 def fixture() -> JsonObject:
@@ -52,7 +55,7 @@ def test_a_pass_with_a_bad_date_fails_naming_it() -> None:
 
 
 def test_the_search_covers_the_last_thirty_days_around_the_center() -> None:
-    url = search_url(MOUNTAIN_CENTER, dt.date(2026, 12, 3))
+    url = search_url(GROUND, dt.date(2026, 12, 3))
     assert url.startswith(STAC_SEARCH_URL + "?")
     query = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)
     assert query["collections"] == ["sentinel-2-l2a"]

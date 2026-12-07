@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import stHelens from "../../mountains/mt-st-helens.json";
-import { SEASON, toMountainConfig } from "./mountainConfig";
+import type { EstimateConfig } from "./mountainConfig";
+import {
+  NOTE_FOR_FORECASTERS,
+  SEASON,
+  SNOW_KIND,
+  SOURCE_KIND,
+  toMountainConfig,
+} from "./mountainConfig";
 
 const FILE = "mt-st-helens.json";
 
@@ -41,11 +48,13 @@ describe("toMountainConfig", () => {
       SEASON.WINTER,
       SEASON.SUMMER,
     ]);
-    expect(mountain.parks[1]?.estimate.parts[1]?.[0]?.terms).toEqual([
+    const lonebutte = mountain.parks[1]?.snow as EstimateConfig;
+    expect(lonebutte.kind).toBe(SNOW_KIND.ESTIMATE);
+    expect(lonebutte.parts[1]?.[0]?.terms).toEqual([
       { station: "sl", coefficient: 0.353 },
       { station: "pc", coefficient: 0.832 },
     ]);
-    expect(mountain.parks[1]?.estimate.outcomes[2]?.formulas).toEqual([0, null]);
+    expect(lonebutte.outcomes[2]?.formulas).toEqual([0, null]);
     expect(mountain.access?.key).toBe("bivouac");
   });
 
@@ -93,18 +102,99 @@ describe("toMountainConfig", () => {
 
   it("refuses an estimate's parts that are not lists", () => {
     const raw = config();
-    const estimate = itemIn(raw, "parks", 0)["estimate"] as Record<string, unknown>;
+    const estimate = itemIn(raw, "parks", 0)["snow"] as Record<string, unknown>;
     estimate["parts"] = [{}];
     expect(() => toMountainConfig(raw, FILE)).toThrow(
-      "expected parks[0].estimate.parts[0] to be a list",
+      "expected parks[0].snow.parts[0] to be a list",
     );
   });
 
   it("refuses a formula index that is not a whole number or null", () => {
     const raw = config();
-    const estimate = itemIn(raw, "parks", 0)["estimate"] as Record<string, unknown>;
+    const estimate = itemIn(raw, "parks", 0)["snow"] as Record<string, unknown>;
     itemIn(estimate, "outcomes", 0)["formulas"] = ["first"];
     expect(() => toMountainConfig(raw, FILE)).toThrow("Expected a formula's index or null");
+  });
+
+  it.each([
+    [
+      { kind: "measured", station: "jl" },
+      { kind: SNOW_KIND.MEASURED, station: "jl" },
+    ],
+    [
+      { kind: "nearest_station", station: "sw" },
+      { kind: SNOW_KIND.NEAREST_STATION, station: "sw" },
+    ],
+    [{ kind: "none" }, { kind: SNOW_KIND.NONE }],
+  ])("reads a base's snow measured, from the nearest station, or none: %j", (snow, expected) => {
+    const raw = config();
+    itemIn(raw, "parks", 1)["snow"] = snow;
+    expect(toMountainConfig(raw, FILE).parks[1]?.snow).toEqual(expected);
+  });
+
+  it("refuses an unknown snow kind", () => {
+    const raw = config();
+    itemIn(raw, "parks", 0)["snow"] = { kind: "guessed" };
+    expect(() => toMountainConfig(raw, FILE)).toThrow(
+      "expected parks[0].snow.kind to be one of estimate, measured, nearest_station, none",
+    );
+  });
+
+  it("refuses a base measured at a station the config does not have", () => {
+    const raw = config();
+    itemIn(raw, "parks", 0)["snow"] = { kind: "measured", station: "xx" };
+    expect(() => toMountainConfig(raw, FILE)).toThrow("marble's snow names unknown stations xx");
+  });
+
+  it("refuses an estimate on a station the config does not have", () => {
+    const raw = config();
+    const estimate = itemIn(raw, "parks", 0)["snow"] as Record<string, unknown[][]>;
+    const formula = estimate["parts"]?.[0]?.[1] as Record<string, Record<string, unknown>[]>;
+    (formula["terms"] ?? [])[0] = { station: "xx", coefficient: 1 };
+    expect(() => toMountainConfig(raw, FILE)).toThrow("marble's snow names unknown stations xx");
+  });
+
+  it("reads the written sources in order, as the pipeline does", () => {
+    const notes = toMountainConfig(config(), FILE).notes;
+    expect(notes.map((source) => [source.key, source.noteFor])).toEqual([
+      ["cliff_mass", NOTE_FOR_FORECASTERS],
+      ["mshi_conditions", "marble"],
+      ["parks_marble", "marble"],
+      ["parks_lone_butte", "lonebutte"],
+    ]);
+    expect(notes[0]?.kind).toBe(SOURCE_KIND.BLOG_FEED);
+    expect(notes[1]?.window).toEqual({
+      start: "Last update",
+      ends: ["CLIMBING ROUTE INFORMATION", "Northwest Avalanche Center"],
+    });
+    expect(notes[2]?.window).toBeNull();
+  });
+
+  it("refuses a written source for a sno-park the config does not have", () => {
+    const raw = config();
+    itemIn(raw, "notes", 2)["note_for"] = "timberline";
+    expect(() => toMountainConfig(raw, FILE)).toThrow("parks_marble is for timberline");
+  });
+
+  it("refuses written source keys that repeat", () => {
+    const raw = config();
+    itemIn(raw, "notes", 2)["key"] = "mshi_conditions";
+    expect(() => toMountainConfig(raw, FILE)).toThrow("written source keys repeat");
+  });
+
+  it("reads the ground as the satellite step has it", () => {
+    expect(toMountainConfig(config(), FILE).ground).toEqual({
+      center: { lat: 46.196817, lon: -122.188954 },
+      gridHalfM: 9600,
+      radiusM: 9000,
+      view: { viewpoint: { lat: 46, lon: -122.1218 }, eyeM: 1000, halfWidthDeg: 16 },
+    });
+  });
+
+  it("refuses a view wider than its grid", () => {
+    const raw = config();
+    (raw["ground"] as Record<string, unknown>)["radius_m"] = 9700;
+    expect(() => toMountainConfig(raw, FILE)).toThrow("within the grid's grid_half_m");
   });
 
   it("refuses a file that is not an object", () => {

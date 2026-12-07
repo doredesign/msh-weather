@@ -1,4 +1,5 @@
 import datetime as dt
+import gzip
 import json
 import shutil
 from pathlib import Path
@@ -7,9 +8,10 @@ import pytest
 
 from pipeline import llm, notes
 from pipeline.json_shape import as_list, as_object, read_json
-from pipeline.note_store import NotesFile, WrittenNote
-from pipeline.notes import NotesState, Outcome, Reading, refresh
-from pipeline.settings import NOTE_SOURCES, NoteFile, NoteList
+from pipeline.mountain_read import config_path, read_mountain
+from pipeline.note_store import NotesFile, WrittenNote, note_lists, note_place
+from pipeline.notes import NotesRun, NotesState, Outcome, Reading, refresh
+from pipeline.settings import FORECASTERS_LIST, NoteFile
 from pipeline.sources import SourceText, content_hash
 from pipeline.web import SourceError
 
@@ -17,6 +19,8 @@ FIXTURES = Path(__file__).parent / "fixtures"
 # The starting state, as copied from the reference artifact.
 STARTING_STATE = FIXTURES / "state"
 NOW = dt.datetime(2026, 12, 3, 20, 0, tzinfo=dt.UTC)
+MOUNTAIN = read_mountain(config_path("mt-st-helens"))
+NOTE_SOURCES = MOUNTAIN.notes
 SPECS = {spec.key: spec for spec in NOTE_SOURCES}
 MSHI_URL = SPECS["mshi_conditions"].link_prefix
 BLOG_LINK = "https://cliffmass.blogspot.com/2026/12/wet.html"
@@ -36,6 +40,10 @@ class FakeClaude:
         raise llm.SummaryError(f"no fake reply for {user[:60]}")
 
 
+def run(summarize: notes.Summarize | None) -> NotesRun:
+    return NotesRun(mountain=MOUNTAIN, now=NOW, summarize=summarize)
+
+
 def answer(text: str = GOOD, date: str = "2026-12-03") -> str:
     return json.dumps({"text": text, "date": date})
 
@@ -52,7 +60,7 @@ def readings() -> dict[str, Reading]:
 
 
 def state_with_hashes(hashes: dict[str, str]) -> NotesState:
-    state = notes.read_state(STARTING_STATE)
+    state = notes.read_state(STARTING_STATE, note_lists(MOUNTAIN))
     return NotesState(files=state.files, hashes=hashes)
 
 
@@ -67,7 +75,7 @@ def all_hashes() -> dict[str, str]:
 def test_unchanged_sources_make_no_claude_call() -> None:
     claude = FakeClaude({})
     state = state_with_hashes(all_hashes())
-    new_state, results = refresh(state, readings(), claude, NOW)
+    new_state, results = refresh(state, readings(), run(claude))
     assert claude.calls == []
     assert {result.outcome for result in results} == {Outcome.UNCHANGED}
     assert new_state.files[NoteFile.NOTES].lists == state.files[NoteFile.NOTES].lists
@@ -77,8 +85,8 @@ def test_a_changed_page_gets_a_new_note_and_its_hash_is_kept() -> None:
     hashes = all_hashes()
     del hashes["mshi_conditions"]
     claude = FakeClaude({"mshi report": answer()})
-    new_state, _ = refresh(state_with_hashes(hashes), readings(), claude, NOW)
-    marble = new_state.files[NoteFile.NOTES].lists[NoteList.MARBLE]
+    new_state, _ = refresh(state_with_hashes(hashes), readings(), run(claude))
+    marble = new_state.files[NoteFile.NOTES].lists["marble"]
     assert marble[0] == WrittenNote("Mount St. Helens Institute", MSHI_URL, "2026-12-03", GOOD)
     assert new_state.hashes["mshi_conditions"] == content_hash("Last update: Dec 3 mshi report")
     assert len(claude.calls) == 1
@@ -90,8 +98,8 @@ def test_the_blog_note_carries_the_post_title_date_and_link() -> None:
     hashes = all_hashes()
     del hashes["cliff_mass"]
     reply = answer("Broader context, not a Mt St Helens forecast: a wet week ahead.", "2026-12-02")
-    new_state, _ = refresh(state_with_hashes(hashes), readings(), FakeClaude({"blog": reply}), NOW)
-    note = new_state.files[NoteFile.FORECASTERS].lists[NoteList.FORECASTERS][0]
+    new_state, _ = refresh(state_with_hashes(hashes), readings(), run(FakeClaude({"blog": reply})))
+    note = new_state.files[NoteFile.FORECASTERS].lists[FORECASTERS_LIST][0]
     assert note.text == (
         "Latest post: “Wet.” Broader context, not a Mt St Helens forecast: a wet week ahead."
     )
@@ -107,7 +115,7 @@ def test_a_failed_summary_keeps_the_old_note_and_retries_next_run() -> None:
     hashes = all_hashes()
     del hashes["mshi_conditions"]
     state = state_with_hashes(hashes)
-    new_state, results = refresh(state, readings(), FakeClaude({}), NOW)
+    new_state, results = refresh(state, readings(), run(FakeClaude({})))
     assert new_state.files[NoteFile.NOTES].lists == state.files[NoteFile.NOTES].lists
     assert "mshi_conditions" not in new_state.hashes
     failed = [result for result in results if result.outcome is Outcome.FAILED]
@@ -119,7 +127,7 @@ def test_a_rejected_reply_keeps_the_old_note() -> None:
     del hashes["mshi_conditions"]
     state = state_with_hashes(hashes)
     claude = FakeClaude({"mshi report": answer("See <a href=x>this</a> for snow at the park.")})
-    new_state, results = refresh(state, readings(), claude, NOW)
+    new_state, results = refresh(state, readings(), run(claude))
     assert new_state.files[NoteFile.NOTES].lists == state.files[NoteFile.NOTES].lists
     assert "angle bracket" in results[1].detail
 
@@ -129,7 +137,7 @@ def test_a_reply_older_than_the_stored_note_keeps_the_stored_one() -> None:
     del hashes["mshi_conditions"]
     state = state_with_hashes(hashes)
     claude = FakeClaude({"mshi report": answer(date="2026-11-01")})
-    new_state, results = refresh(state, readings(), claude, NOW)
+    new_state, results = refresh(state, readings(), run(claude))
     assert new_state.files[NoteFile.NOTES].lists == state.files[NoteFile.NOTES].lists
     assert results[1].outcome is Outcome.KEPT_NEWER
     assert "mshi_conditions" in new_state.hashes
@@ -138,13 +146,13 @@ def test_a_reply_older_than_the_stored_note_keeps_the_stored_one() -> None:
 def test_a_source_that_could_not_be_read_keeps_its_note() -> None:
     state = state_with_hashes({})
     failing: dict[str, Reading] = dict.fromkeys(SPECS, "Fetching x: timed out")
-    new_state, results = refresh(state, failing, FakeClaude({}), NOW)
+    new_state, results = refresh(state, failing, run(FakeClaude({})))
     assert new_state.files == state.files
     assert {result.outcome for result in results} == {Outcome.FAILED}
 
 
 def test_a_dry_run_reports_changes_without_calling_claude_or_keeping_hashes() -> None:
-    new_state, results = refresh(state_with_hashes({}), readings(), None, NOW)
+    new_state, results = refresh(state_with_hashes({}), readings(), run(None))
     assert {result.outcome for result in results} == {Outcome.CHANGED}
     assert new_state.hashes == {}
 
@@ -153,10 +161,10 @@ def test_notes_from_unknown_sources_are_dropped() -> None:
     state = state_with_hashes(all_hashes())
     nwac = WrittenNote("NWAC", "https://nwac.us/mountain-weather-forecast/", "2026-12-02", "x")
     forecasters = state.files[NoteFile.FORECASTERS]
-    lists = {NoteList.FORECASTERS: (nwac, *forecasters.lists[NoteList.FORECASTERS])}
+    lists = {FORECASTERS_LIST: (nwac, *forecasters.lists[FORECASTERS_LIST])}
     state.files[NoteFile.FORECASTERS] = NotesFile(forecasters.checked_utc, lists)
-    new_state, _ = refresh(state, readings(), FakeClaude({}), NOW)
-    kept = new_state.files[NoteFile.FORECASTERS].lists[NoteList.FORECASTERS]
+    new_state, _ = refresh(state, readings(), run(FakeClaude({})))
+    kept = new_state.files[NoteFile.FORECASTERS].lists[FORECASTERS_LIST]
     assert [note.source for note in kept] == ["Cliff Mass Weather Blog"]
 
 
@@ -235,7 +243,7 @@ def test_each_request_tells_claude_its_length_limit() -> None:
     claude = FakeClaude(
         {"blog": answer(), "mshi": answer(), "grooming": answer(), "lone": answer()}
     )
-    _ = refresh(state_with_hashes({}), readings(), claude, NOW)
+    _ = refresh(state_with_hashes({}), readings(), run(claude))
     named = sorted(
         (spec.key, f"at most {spec.max_chars} characters" in system)
         for spec in NOTE_SOURCES
@@ -243,3 +251,34 @@ def test_each_request_tells_claude_its_length_limit() -> None:
         if spec.brief in system
     )
     assert named == sorted((spec.key, True) for spec in NOTE_SOURCES)
+
+
+# Plan 08 moved the written sources from settings.py into the mountain's
+# config. note-sources.json.gz was written by the code before the move: every
+# source's fields and the exact system prompt Claude got. The config must give
+# back the same bytes, so the move changed nothing Claude is told.
+def test_the_config_gives_claude_exactly_what_settings_did() -> None:
+    pinned = gzip.decompress((FIXTURES / "golden" / "note-sources.json.gz").read_bytes())
+    rebuilt: list[dict[str, object]] = []
+    for spec in MOUNTAIN.notes:
+        note_file, note_list = note_place(spec)
+        rebuilt.append(
+            {
+                "key": spec.key,
+                "source": spec.source,
+                "fetch_url": spec.fetch_url,
+                "link_prefix": spec.link_prefix,
+                "note_file": str(note_file),
+                "note_list": note_list,
+                "kind": str(spec.kind),
+                "brief": spec.brief,
+                "max_chars": spec.max_chars,
+                "who": spec.who,
+                "window": None
+                if spec.window is None
+                else {"start": spec.window.start, "ends": list(spec.window.ends)},
+                "system_prompt": notes.system_prompt(spec, MOUNTAIN.name),
+            }
+        )
+    text = json.dumps(rebuilt, ensure_ascii=False, indent=1) + "\n"
+    assert text.encode() == pinned

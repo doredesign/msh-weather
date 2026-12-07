@@ -1,14 +1,16 @@
 ---
 // The header of a sno-park's own page (Lone Butte, plan 04): the same alpenglow
 // as the main page's, with the sno-park's name, when the data was refreshed, a
-// link back to the main page, and the two readouts the page script fills. It
+// link back to its mountain's page, and the two readouts the page script fills. It
 // has no mountain view and no season switch: the page is about one sno-park.
 import { SITE_TITLE } from "../lib/settings";
 
 interface Props {
   title: string;
+  // The mountain's page, relative to the site's base (peakPaths.ts).
+  mountainPath: string;
 }
-const { title } = Astro.props;
+const { title, mountainPath } = Astro.props;
 ---
 
 <header class="bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_70%,var(--color-glow)_84%,var(--color-peach)_92%,var(--color-snow)_100%)] text-white">
@@ -19,7 +21,7 @@ const { title } = Astro.props;
         <p class="text-xs text-white/70 tabular-nums" id="fresh"></p>
         <a
           class="text-xs text-white/70 underline decoration-white/30 underline-offset-3 hover:text-white hover:decoration-white"
-          href={import.meta.env.BASE_URL}
+          href={`${import.meta.env.BASE_URL}${mountainPath}`}
         >
           {SITE_TITLE}
         </a>

@@ -2,10 +2,12 @@
 
 Everything that differs between mountains lives in mountains/<id>.json: the
 summit, the points the models are read at, the levels of the mountain
-forecast, the SNOTEL stations, the sno-parks and their fitted estimates, the
-NWS office and the NOMADS boxes. The code keeps only what is the same for all
-(thresholds, models, the User-Agent). The site checks the same file against
-the same shape in src/lib/mountainConfig.ts.
+forecast, the SNOTEL stations, the sno-parks and where each one's snow depth
+comes from, the NWS office and the NOMADS boxes, the written sources Claude
+summarizes, and the ground the satellite view and the 3D view cover. The code
+keeps only what is the same for all (thresholds, models, the User-Agent).
+The site checks the same file against the same shape in
+src/lib/mountainConfig.ts.
 """
 
 from dataclasses import dataclass
@@ -114,12 +116,51 @@ class Estimate:
 
 
 @dataclass(frozen=True)
+class MeasuredAtBase:
+    """A SNOTEL station sits at the base (within 1 mile and 500 ft, Q-0015).
+
+    Its measured depth is the base's, and there is no estimate.
+    """
+
+    station: str
+
+
+@dataclass(frozen=True)
+class NearestStation:
+    """No station at the base and no past readings to fit a formula to.
+
+    The page names this station, the nearest that passes ADR-0018's rule, with
+    how far and how much higher or lower it is, and never calls its depth the
+    base's.
+    """
+
+    station: str
+
+
+@dataclass(frozen=True)
+class NoSnowNumber:
+    """No station passes ADR-0018's rule: the page shows no snow number."""
+
+
+class SnowKind(StrEnum):
+    """Where a base's snow depth comes from, as the config's snow.kind names it."""
+
+    ESTIMATE = "estimate"
+    MEASURED = "measured"
+    NEAREST_STATION = "nearest_station"
+    NONE = "none"
+
+
+type BaseSnow = Estimate | MeasuredAtBase | NearestStation | NoSnowNumber
+
+
+@dataclass(frozen=True)
 class Park:
     key: str
     name: str
     point: str
     elev_ft: int
-    estimate: Estimate
+    snow: BaseSnow
 
 
 @dataclass(frozen=True)
@@ -136,6 +177,75 @@ class Nomads:
     hrrr_box: Box
 
 
+class NoteFor(StrEnum):
+    """Who a written source's note is for, when it is not one sno-park's."""
+
+    FORECASTERS = "forecasters"
+
+
+class SourceKind(StrEnum):
+    PAGE = "page"
+    BLOG_FEED = "blog_feed"
+
+
+@dataclass(frozen=True)
+class TextWindow:
+    """Keep only the text from `start` up to the first of `ends`."""
+
+    start: str
+    ends: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class NoteSource:
+    """One written source Claude summarizes (docs/Data-sources.md has its row).
+
+    note_for is a sno-park's key (its note goes in notes.json under that key)
+    or NoteFor.FORECASTERS (forecasters.json).
+    """
+
+    key: str
+    source: str
+    who: str | None
+    fetch_url: str
+    link_prefix: str
+    note_for: str
+    kind: SourceKind
+    brief: str
+    max_chars: int
+    window: TextWindow | None
+
+
+@dataclass(frozen=True)
+class LatLon:
+    lat: float
+    lon: float
+
+
+@dataclass(frozen=True)
+class HeaderView:
+    """Where the header's skyline and the satellite still are seen from."""
+
+    viewpoint: LatLon
+    eye_m: float  # the eye's height above sea level
+    half_width_deg: float  # half the view's width, either side of the summit
+
+
+@dataclass(frozen=True)
+class Ground:
+    """The square of ground the satellite view and the 3D view cover.
+
+    center is the mountain's own center, fitted to its contours by
+    scripts/mountain-setup.py; the grid runs grid_half_m each way from it, in
+    UTM zone 10 north, and the views keep the ground within radius_m of it.
+    """
+
+    center: LatLon
+    grid_half_m: float
+    radius_m: float
+    view: HeaderView
+
+
 @dataclass(frozen=True)
 class Mountain:
     id: str
@@ -148,3 +258,5 @@ class Mountain:
     stations: tuple[Station, ...]
     parks: tuple[Park, ...]
     access: Access | None
+    notes: tuple[NoteSource, ...]
+    ground: Ground

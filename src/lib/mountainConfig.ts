@@ -3,214 +3,22 @@
 // and mountain_read.py check the same file the same way), then typed. The
 // site builds a page per mountain from it at /peak/<id> (ADR-0017).
 
-type JsonRecord = Record<string, unknown>;
+import { Reader } from "./configReader";
+import { checkNotes, readGround, readNoteSource } from "./mountainConfigNotes";
+import type {
+  BaseSnow,
+  Box,
+  EstimateConfig,
+  Formula,
+  MountainConfig,
+  MountainLevelConfig,
+  Season,
+  StationConfig,
+} from "./mountainConfigShape";
+import { KEY, SEASONS, SNOW_KIND } from "./mountainConfigShape";
 
-export const SEASON = { WINTER: "winter", SUMMER: "summer" } as const;
-export type Season = (typeof SEASON)[keyof typeof SEASON];
-const SEASONS: readonly string[] = Object.values(SEASON);
-
-// The config's field names, as mountains/*.json writes them.
-const KEY = {
-  ID: "id",
-  NAME: "name",
-  SUMMIT: "summit",
-  LAT: "lat",
-  LON: "lon",
-  ELEV_FT: "elev_ft",
-  NWS_OFFICE: "nws_office",
-  NOMADS: "nomads",
-  GFS_BOX: "gfs_box",
-  HRRR_BOX: "hrrr_box",
-  NORTH: "north",
-  SOUTH: "south",
-  WEST: "west",
-  EAST: "east",
-  POINTS: "points",
-  KEY: "key",
-  NWS_GRID: "nws_grid",
-  LEVELS: "levels",
-  PLACE: "place",
-  POINT: "point",
-  SEASON: "season",
-  STATIONS: "stations",
-  TRIPLET: "triplet",
-  NOHRSC_ID: "nohrsc_id",
-  PARKS: "parks",
-  ESTIMATE: "estimate",
-  FIT: "fit",
-  PARTS: "parts",
-  TERMS: "terms",
-  STATION: "station",
-  COEFFICIENT: "coefficient",
-  INTERCEPT: "intercept",
-  READINGS: "readings",
-  LOO_ERROR_IN: "loo_error_in",
-  OUTCOMES: "outcomes",
-  FORMULAS: "formulas",
-  METHOD: "method",
-  TYPICAL_ERROR_IN: "typical_error_in",
-  ACCESS: "access",
-  URL: "url",
-} as const;
-
-export interface Box {
-  north: number;
-  south: number;
-  west: number;
-  east: number;
-}
-
-export interface MountainPoint {
-  key: string;
-  lat: number;
-  lon: number;
-  nwsGrid: string;
-}
-
-export interface MountainLevelConfig {
-  id: string;
-  name: string;
-  place: string;
-  point: string;
-  elevFt: number;
-  season: Season | null;
-}
-
-export interface StationConfig {
-  key: string;
-  name: string;
-  triplet: string;
-  lat: number;
-  lon: number;
-  elevFt: number;
-  nwsGrid: string;
-  nohrscId: string | null;
-}
-
-export interface Formula {
-  terms: { station: string; coefficient: number }[];
-  intercept: number;
-  readings: number;
-  looErrorIn: number;
-}
-
-export interface EstimateConfig {
-  fit: string;
-  parts: Formula[][];
-  outcomes: { formulas: (number | null)[]; method: string; typicalErrorIn: number }[];
-}
-
-export interface ParkConfig {
-  key: string;
-  name: string;
-  point: string;
-  elevFt: number;
-  estimate: EstimateConfig;
-}
-
-export interface MountainConfig {
-  id: string;
-  name: string;
-  summit: { lat: number; lon: number; elevFt: number };
-  nwsOffice: string;
-  nomads: { gfsBox: Box; hrrrBox: Box };
-  points: MountainPoint[];
-  levels: MountainLevelConfig[];
-  stations: StationConfig[];
-  parks: ParkConfig[];
-  access: { key: string; url: string } | null;
-}
-
-// Each reader knows the file and the path inside it, so a failure names both.
-class Reader {
-  constructor(
-    private readonly file: string,
-    private readonly path: string,
-    private readonly record: JsonRecord,
-  ) {}
-
-  static of(file: string, raw: unknown): Reader {
-    return new Reader(file, "", Reader.recordAt(file, "", raw));
-  }
-
-  private static recordAt(file: string, path: string, raw: unknown): JsonRecord {
-    if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-      throw new Error(`Reading ${file}: expected ${path || "the file"} to be an object`);
-    }
-    return raw as JsonRecord;
-  }
-
-  private fail(field: string, wanted: string): never {
-    const value = JSON.stringify(this.record[field]);
-    throw new Error(
-      `Reading ${this.file}: expected ${this.at(field)} to be ${wanted}, got ${value}`,
-    );
-  }
-
-  private at(field: string): string {
-    return this.path ? `${this.path}.${field}` : field;
-  }
-
-  str(field: string): string {
-    const value = this.record[field];
-    return typeof value === "string" ? value : this.fail(field, "text");
-  }
-
-  optionalStr(field: string): string | null {
-    const value = this.record[field];
-    return value === null ? null : this.str(field);
-  }
-
-  num(field: string): number {
-    const value = this.record[field];
-    return typeof value === "number" && Number.isFinite(value)
-      ? value
-      : this.fail(field, "a number");
-  }
-
-  whole(field: string): number {
-    const value = this.num(field);
-    return Number.isInteger(value) ? value : this.fail(field, "a whole number");
-  }
-
-  child(field: string): Reader {
-    return new Reader(
-      this.file,
-      this.at(field),
-      Reader.recordAt(this.file, this.at(field), this.record[field]),
-    );
-  }
-
-  has(field: string): boolean {
-    return field in this.record;
-  }
-
-  list(field: string): unknown[] {
-    const value = this.record[field];
-    return Array.isArray(value) ? value : this.fail(field, "a list");
-  }
-
-  // A list of lists of objects, such as an estimate's parts and their formulas.
-  nestedChildren(field: string): Reader[][] {
-    return this.list(field).map((inner, outer) => {
-      const path = `${this.at(field)}[${String(outer)}]`;
-      if (!Array.isArray(inner)) {
-        throw new Error(`Reading ${this.file}: expected ${path} to be a list`);
-      }
-      return inner.map((item: unknown, index) => {
-        const itemPath = `${path}[${String(index)}]`;
-        return new Reader(this.file, itemPath, Reader.recordAt(this.file, itemPath, item));
-      });
-    });
-  }
-
-  children(field: string): Reader[] {
-    return this.list(field).map((item, index) => {
-      const path = `${this.at(field)}[${String(index)}]`;
-      return new Reader(this.file, path, Reader.recordAt(this.file, path, item));
-    });
-  }
-}
+export type * from "./mountainConfigShape";
+export { NOTE_FOR_FORECASTERS, SEASON, SNOW_KIND, SOURCE_KIND } from "./mountainConfigShape";
 
 function readBox(box: Reader): Box {
   return {
@@ -257,6 +65,7 @@ function formulaIndex(value: unknown, where: string): number | null {
 
 function readEstimate(estimate: Reader): EstimateConfig {
   return {
+    kind: SNOW_KIND.ESTIMATE,
     fit: estimate.str(KEY.FIT),
     parts: estimate.nestedChildren(KEY.PARTS).map((part) => part.map(readFormula)),
     outcomes: estimate.children(KEY.OUTCOMES).map((outcome) => ({
@@ -265,6 +74,45 @@ function readEstimate(estimate: Reader): EstimateConfig {
       typicalErrorIn: outcome.whole(KEY.TYPICAL_ERROR_IN),
     })),
   };
+}
+
+const SNOW_KINDS = Object.values(SNOW_KIND);
+
+function readSnow(snow: Reader): BaseSnow {
+  const kind = snow.oneOf(KEY.KIND, SNOW_KINDS);
+  switch (kind) {
+    case SNOW_KIND.ESTIMATE:
+      return readEstimate(snow);
+    case SNOW_KIND.MEASURED:
+    case SNOW_KIND.NEAREST_STATION:
+      return { kind, station: snow.str(KEY.STATION) };
+    case SNOW_KIND.NONE:
+      return { kind };
+  }
+}
+
+function snowStations(snow: BaseSnow): string[] {
+  switch (snow.kind) {
+    case SNOW_KIND.ESTIMATE:
+      return snow.parts.flat().flatMap((formula) => formula.terms.map((term) => term.station));
+    case SNOW_KIND.MEASURED:
+    case SNOW_KIND.NEAREST_STATION:
+      return [snow.station];
+    case SNOW_KIND.NONE:
+      return [];
+  }
+}
+
+function checkSnowStations(config: MountainConfig, file: string): void {
+  const stations = config.stations.map((station) => station.key);
+  for (const park of config.parks) {
+    const unknown = snowStations(park.snow).filter((station) => !stations.includes(station));
+    if (unknown.length > 0) {
+      throw new Error(
+        `Reading ${file}: ${park.key}'s snow names unknown stations ${unknown.join(", ")}`,
+      );
+    }
+  }
 }
 
 function readStation(station: Reader): StationConfig {
@@ -323,10 +171,14 @@ export function toMountainConfig(raw: unknown, file: string): MountainConfig {
       name: park.str(KEY.NAME),
       point: park.str(KEY.POINT),
       elevFt: park.whole(KEY.ELEV_FT),
-      estimate: readEstimate(park.child(KEY.ESTIMATE)),
+      snow: readSnow(park.child(KEY.SNOW)),
     })),
     access: access && { key: access.str(KEY.KEY), url: access.str(KEY.URL) },
+    notes: top.children(KEY.NOTES).map(readNoteSource),
+    ground: readGround(top.child(KEY.GROUND), file),
   };
   checkPointsExist(config, file);
+  checkSnowStations(config, file);
+  checkNotes(config, file);
   return config;
 }

@@ -28,6 +28,14 @@ setup = importlib.util.module_from_spec(spec)
 sys.modules[spec.name] = setup  # dataclasses look their module up here
 spec.loader.exec_module(setup)
 
+# The script's modules sit beside it; loading it put this folder and the pipeline on the path.
+import config_check  # noqa: E402
+import great_circle  # noqa: E402
+import nomads_boxes  # noqa: E402
+import nws_points  # noqa: E402
+import polite_fetch  # noqa: E402
+import snotel_stations  # noqa: E402
+
 FIXTURES = Path(__file__).parent / "fixtures" / "mountain-setup"
 REPO = Path(__file__).resolve().parent.parent
 ST_HELENS = json.loads((REPO / "mountains" / "mt-st-helens.json").read_text())
@@ -36,11 +44,11 @@ RECORDED_ON = dt.date(2026, 12, 4)
 SUMMIT = (45.0, -121.7)
 OREGON = "OR"
 CALIFORNIA = "CA"
-KM_PER_DEGREE = 2 * math.pi * setup.EARTH_RADIUS_KM / 360
+KM_PER_DEGREE = 2 * math.pi * great_circle.EARTH_RADIUS_KM / 360
 
 
 def recorded(url: str) -> bytes:
-    path = FIXTURES / setup.fixture_name(url)
+    path = FIXTURES / polite_fetch.fixture_name(url)
     if not path.exists():
         raise AssertionError(f"no recorded response for {url} (expected {path.name})")
     return path.read_bytes()
@@ -56,10 +64,10 @@ def st_helens_run() -> tuple[dict, str]:
     level_elev = {lvl["point"]: lvl["elev_ft"] for lvl in ST_HELENS["levels"]}
     park_elev = {park["point"]: park["elev_ft"] for park in ST_HELENS["parks"]}
     summit = ST_HELENS["summit"]
-    specs = [setup.PointSpec(setup.SUMMIT_KEY, summit["lat"], summit["lon"], summit["elev_ft"])]
+    specs = [nws_points.PointSpec(setup.SUMMIT_KEY, summit["lat"], summit["lon"], summit["elev_ft"])]
     for key in ("marble", "lonebutte", "bivouac"):
         elev = park_elev.get(key, level_elev.get(key))
-        specs.append(setup.PointSpec(key, point[key]["lat"], point[key]["lon"], elev))
+        specs.append(nws_points.PointSpec(key, point[key]["lat"], point[key]["lon"], elev))
     return run_recorded("mt-st-helens", ST_HELENS["name"], specs, {"marble", "lonebutte"})
 
 
@@ -67,47 +75,47 @@ def st_helens_run() -> tuple[dict, str]:
 
 
 def test_distance_along_the_equator_and_a_meridian() -> None:
-    assert abs(setup.distance_km((0, 0), (0, 1)) - KM_PER_DEGREE) < 1e-6
-    assert abs(setup.distance_km((45, -122), (46, -122)) - KM_PER_DEGREE) < 1e-6
+    assert abs(great_circle.distance_km((0, 0), (0, 1)) - KM_PER_DEGREE) < 1e-6
+    assert abs(great_circle.distance_km((45, -122), (46, -122)) - KM_PER_DEGREE) < 1e-6
     # A degree of longitude shrinks with the cosine of the latitude.
-    east = setup.distance_km((60, 0), (60, 1))
+    east = great_circle.distance_km((60, 0), (60, 1))
     assert abs(east - KM_PER_DEGREE * math.cos(math.radians(60))) < 0.02, east
 
 
 def test_bearings_point_the_right_way() -> None:
     start = (45.0, -122.0)
     for end, want in (((45.1, -122.0), 0), ((45.0, -121.9), 90), ((44.9, -122.0), 180), ((45.0, -122.1), 270)):
-        got = setup.bearing_deg(start, end)
-        assert setup.bearing_gap_deg(got, want) < 0.1, (end, got, want)
+        got = great_circle.bearing_deg(start, end)
+        assert great_circle.bearing_gap_deg(got, want) < 0.1, (end, got, want)
 
 
 def test_june_lake_from_the_st_helens_summit() -> None:
     summit = (ST_HELENS["summit"]["lat"], ST_HELENS["summit"]["lon"])
     june_lake = (46.14778, -122.15413)
-    assert abs(setup.distance_km(summit, june_lake) - 5.7) < 0.05
-    assert setup.compass_word(setup.bearing_deg(summit, june_lake)) == "SSE"
+    assert abs(great_circle.distance_km(summit, june_lake) - 5.7) < 0.05
+    assert great_circle.compass_word(great_circle.bearing_deg(summit, june_lake)) == "SSE"
 
 
 def test_bearing_gap_wraps_through_north() -> None:
-    assert setup.bearing_gap_deg(350, 10) == 20
-    assert setup.bearing_gap_deg(10, 350) == 20
-    assert setup.bearing_gap_deg(0, 180) == 180
-    assert setup.bearing_gap_deg(90, 90) == 0
+    assert great_circle.bearing_gap_deg(350, 10) == 20
+    assert great_circle.bearing_gap_deg(10, 350) == 20
+    assert great_circle.bearing_gap_deg(0, 180) == 180
+    assert great_circle.bearing_gap_deg(90, 90) == 0
 
 
 def test_utm_zones() -> None:
-    assert setup.utm_zone(-122.19) == 10
-    assert setup.utm_zone(-125.99) == 10
-    assert setup.utm_zone(-120.01) == 10
-    assert setup.utm_zone(-120.0) == 11
-    assert setup.utm_zone(-126.01) == 9
+    assert great_circle.utm_zone(-122.19) == 10
+    assert great_circle.utm_zone(-125.99) == 10
+    assert great_circle.utm_zone(-120.01) == 10
+    assert great_circle.utm_zone(-120.0) == 11
+    assert great_circle.utm_zone(-126.01) == 9
 
 
 def test_seasons_of_record_count_whole_seasons() -> None:
     today = dt.date(2026, 12, 4)
-    assert setup.seasons_of_record(dt.date(2001, 10, 1), today) == 25  # water years 2002 to 2026
-    assert setup.seasons_of_record(dt.date(2007, 8, 15), today) == 19  # starts with water year 2008
-    assert setup.seasons_of_record(dt.date(2026, 10, 1), today) == 0  # this season is not over
+    assert snotel_stations.seasons_of_record(dt.date(2001, 10, 1), today) == 25  # water years 2002 to 2026
+    assert snotel_stations.seasons_of_record(dt.date(2007, 8, 15), today) == 19  # starts with water year 2008
+    assert snotel_stations.seasons_of_record(dt.date(2026, 10, 1), today) == 0  # this season is not over
 
 
 # --- The Q-0013 rule -----------------------------------------------------------------------
@@ -122,55 +130,55 @@ def place_at(bearing: float, km: float, origin: tuple[float, float] = SUMMIT) ->
 
 def base(elev_ft: int, state: str = OREGON, bearing: float = 180, km: float = 6) -> object:
     lat, lon = place_at(bearing, km)
-    return setup.Point("base", lat, lon, elev_ft, "test", None, "PQR/1,1", "PQR", state, "town")
+    return nws_points.Point("base", lat, lon, elev_ft, "test", None, "PQR/1,1", "PQR", state, "town")
 
 
 def station(name: str, elev_ft: int, bearing: float, km: float, end: dt.date = dt.date(2100, 1, 1)) -> object:
     lat, lon = place_at(bearing, km)
-    return setup.Station(f"{name}:OR:SNTL", name, OREGON, lat, lon, elev_ft, None, dt.date(1980, 10, 1), end)
+    return snotel_stations.Station(f"{name}:OR:SNTL", name, OREGON, lat, lon, elev_ft, None, dt.date(1980, 10, 1), end)
 
 
 def sort(b, stations, past: bool = False):
-    return setup.sort_base(b, SUMMIT, stations, RECORDED_ON, past)
+    return snotel_stations.sort_base(b, SUMMIT, stations, RECORDED_ON, past)
 
 
 def test_a_station_on_the_same_side_within_reach_is_the_nearest_station() -> None:
     result = sort(base(5000), [station("near", 5900, 190, 12)])
-    assert result.sort == setup.Sort.NEAREST, result
+    assert result.sort == snotel_stations.Sort.NEAREST, result
     assert result.station is not None and result.station.gap_ft == 900
 
 
 def test_the_station_may_be_above_or_below() -> None:
-    assert sort(base(5000), [station("below", 4100, 180, 10)]).sort == setup.Sort.NEAREST
-    assert sort(base(5000), [station("above", 5990, 180, 10)]).sort == setup.Sort.NEAREST
-    assert sort(base(5000), [station("too low", 3990, 180, 10)]).sort == setup.Sort.NONE
+    assert sort(base(5000), [station("below", 4100, 180, 10)]).sort == snotel_stations.Sort.NEAREST
+    assert sort(base(5000), [station("above", 5990, 180, 10)]).sort == snotel_stations.Sort.NEAREST
+    assert sort(base(5000), [station("too low", 3990, 180, 10)]).sort == snotel_stations.Sort.NONE
 
 
 def test_more_than_ten_miles_from_the_base_is_too_far() -> None:
-    ten_miles = 10 * setup.KM_PER_MILE
-    assert sort(base(5000), [station("in", 5000, 180, 6 + ten_miles - 0.2)]).sort == setup.Sort.NEAREST
+    ten_miles = 10 * great_circle.KM_PER_MILE
+    assert sort(base(5000), [station("in", 5000, 180, 6 + ten_miles - 0.2)]).sort == snotel_stations.Sort.NEAREST
     result = sort(base(5000), [station("out", 5000, 180, 6 + ten_miles + 0.2)])
-    assert result.sort == setup.Sort.NONE and result.nearby[0].misses == (setup.Miss.FAR,), result
+    assert result.sort == snotel_stations.Sort.NONE and result.nearby[0].misses == (snotel_stations.Miss.FAR,), result
 
 
 def test_the_rain_snow_zone_tightens_the_gap_to_500_ft() -> None:
     """A Washington or Oregon base below 4,000 ft allows 500 ft; elsewhere 1,000 ft."""
     six_hundred_above = [station("s", 4100, 180, 10)]
-    assert sort(base(3500, OREGON), six_hundred_above).sort == setup.Sort.NONE
-    assert sort(base(3500, "WA"), six_hundred_above).sort == setup.Sort.NONE
-    assert sort(base(3500, CALIFORNIA), six_hundred_above).sort == setup.Sort.NEAREST
-    assert sort(base(4000, OREGON), [station("s", 4600, 180, 10)]).sort == setup.Sort.NEAREST
-    assert sort(base(3500, OREGON), [station("s", 3990, 180, 10)]).sort == setup.Sort.NEAREST
+    assert sort(base(3500, OREGON), six_hundred_above).sort == snotel_stations.Sort.NONE
+    assert sort(base(3500, "WA"), six_hundred_above).sort == snotel_stations.Sort.NONE
+    assert sort(base(3500, CALIFORNIA), six_hundred_above).sort == snotel_stations.Sort.NEAREST
+    assert sort(base(4000, OREGON), [station("s", 4600, 180, 10)]).sort == snotel_stations.Sort.NEAREST
+    assert sort(base(3500, OREGON), [station("s", 3990, 180, 10)]).sort == snotel_stations.Sort.NEAREST
 
 
 def test_a_station_round_the_mountain_is_refused() -> None:
     """The base lies south of the summit; the side check compares bearings from the summit."""
-    assert sort(base(5000), [station("s", 5000, 180 + 59, 8)]).sort == setup.Sort.NEAREST
+    assert sort(base(5000), [station("s", 5000, 180 + 59, 8)]).sort == snotel_stations.Sort.NEAREST
     result = sort(base(5000), [station("s", 5000, 180 + 61, 8)])
-    assert result.sort == setup.Sort.NONE and setup.Miss.SIDE in result.nearby[0].misses, result
+    assert result.sort == snotel_stations.Sort.NONE and snotel_stations.Miss.SIDE in result.nearby[0].misses, result
     # Across north: a base at 350 degrees and a station at 20 are 30 degrees apart.
     north_base = base(5000, bearing=350)
-    assert sort(north_base, [station("s", 5000, 20, 6)]).sort == setup.Sort.NEAREST
+    assert sort(north_base, [station("s", 5000, 20, 6)]).sort == snotel_stations.Sort.NEAREST
 
 
 def test_the_smallest_height_gap_wins_over_the_nearest() -> None:
@@ -180,16 +188,16 @@ def test_the_smallest_height_gap_wins_over_the_nearest() -> None:
 
 def test_a_station_at_the_base_makes_it_measured() -> None:
     result = sort(base(5000), [station("at", 5250, 180, 6.5)], past=True)
-    assert result.sort == setup.Sort.MEASURED, result
+    assert result.sort == snotel_stations.Sort.MEASURED, result
 
 
 def test_past_readings_make_it_fitted_when_no_station_is_at_the_base() -> None:
-    assert sort(base(5000), [station("near", 5600, 180, 9)], past=True).sort == setup.Sort.FITTED
+    assert sort(base(5000), [station("near", 5600, 180, 9)], past=True).sort == snotel_stations.Sort.FITTED
 
 
 def test_a_closed_station_is_left_out() -> None:
     closed = station("closed", 5000, 180, 8, end=dt.date(2020, 1, 1))
-    assert sort(base(5000), [closed]).sort == setup.Sort.NONE
+    assert sort(base(5000), [closed]).sort == snotel_stations.Sort.NONE
 
 
 # --- NOMADS boxes ----------------------------------------------------------------------------
@@ -204,9 +212,9 @@ POINT_SETS = (
 
 
 def test_the_gfs_box_is_on_grid_lines_with_a_cell_to_spare() -> None:
-    cell = setup.GFS_CELL_DEG
+    cell = nomads_boxes.GFS_CELL_DEG
     for points in POINT_SETS:
-        box = setup.gfs_box(points)
+        box = nomads_boxes.gfs_box(points)
         for edge in (box.north, box.south, box.west, box.east):
             assert abs(edge / cell - round(edge / cell)) < 1e-9, (points, box)
         for lat, lon in points:
@@ -215,12 +223,12 @@ def test_the_gfs_box_is_on_grid_lines_with_a_cell_to_spare() -> None:
 
 
 def test_the_hrrr_box_has_two_cells_to_spare() -> None:
-    margin_km = setup.HRRR_MARGIN_CELLS * setup.HRRR_CELL_KM
+    margin_km = nomads_boxes.HRRR_MARGIN_CELLS * nomads_boxes.HRRR_CELL_KM
     for points in POINT_SETS:
-        box = setup.hrrr_box(points)
+        box = nomads_boxes.hrrr_box(points)
         for lat, lon in points:
             for edge in ((box.north, lon), (box.south, lon), (lat, box.west), (lat, box.east)):
-                assert setup.distance_km((lat, lon), edge) >= margin_km - 1e-6, (lat, lon, edge, box)
+                assert great_circle.distance_km((lat, lon), edge) >= margin_km - 1e-6, (lat, lon, edge, box)
 
 
 # --- Refusals ---------------------------------------------------------------------------------
@@ -230,7 +238,7 @@ def test_a_mountain_outside_utm_zone_10_is_refused_before_any_fetch() -> None:
     def no_fetch(url: str) -> bytes:
         raise AssertionError(f"fetched {url}")
 
-    specs = [setup.PointSpec(setup.SUMMIT_KEY, 44.0, -119.5, None)]
+    specs = [nws_points.PointSpec(setup.SUMMIT_KEY, 44.0, -119.5, None)]
     try:
         setup.run_setup(no_fetch, "x", None, specs, set(), None, RECORDED_ON, "test")
     except SystemExit as error:
@@ -243,7 +251,7 @@ def test_a_point_outside_nws_coverage_is_refused() -> None:
     def not_found(url: str) -> bytes:
         raise urllib.error.HTTPError(url, 404, "Not Found", Message(), io.BytesIO(b"{}"))
 
-    specs = [setup.PointSpec(setup.SUMMIT_KEY, 49.5, -123.5, 1000)]
+    specs = [nws_points.PointSpec(setup.SUMMIT_KEY, 49.5, -123.5, 1000)]
     try:
         setup.run_setup(not_found, "x", None, specs, set(), None, RECORDED_ON, "test")
     except SystemExit as error:
@@ -288,8 +296,8 @@ def test_st_helens_candidates_hold_its_six_stations() -> None:
             assert kept["nohrsc_id"] is None and got["nohrsc_id"] == "SHPW1"
         else:
             assert got["nohrsc_id"] == kept["nohrsc_id"], (got, kept)
-    distances = [setup.distance_km((46.1912, -122.1944), (s["lat"], s["lon"])) for s in config["stations"]]
-    assert distances == sorted(distances) and max(distances) <= setup.CANDIDATE_RADIUS_KM
+    distances = [great_circle.distance_km((46.1912, -122.1944), (s["lat"], s["lon"])) for s in config["stations"]]
+    assert distances == sorted(distances) and max(distances) <= snotel_stations.CANDIDATE_RADIUS_KM
 
 
 def test_st_helens_boxes_contain_every_point_with_margin() -> None:
@@ -302,7 +310,7 @@ def test_st_helens_boxes_contain_every_point_with_margin() -> None:
     hrrr = config["nomads"]["hrrr_box"]
     for point in ST_HELENS["points"]:
         lat, lon = point["lat"], point["lon"]
-        lat_margin, lon_margin = setup.hrrr_margin_deg(lat)
+        lat_margin, lon_margin = nomads_boxes.hrrr_margin_deg(lat)
         assert hrrr["north"] - lat >= lat_margin and lat - hrrr["south"] >= lat_margin, (point, hrrr)
         assert hrrr["east"] - lon >= lon_margin and lon - hrrr["west"] >= lon_margin, (point, hrrr)
 
@@ -322,9 +330,9 @@ def test_a_draft_cannot_pass_the_reader() -> None:
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "draft.json"
         path.write_text(json.dumps(config))
-        error = setup.check_shape(path)
+        error = config_check.check_shape(path)
     assert error is not None and "expected a string, got dict" in error, error
-    assert any(d.startswith("levels[1].elev_ft:") for d in setup.drafts_in(config))
+    assert any(d.startswith("levels[1].elev_ft:") for d in config_check.drafts_in(config))
 
 
 # --- Mount Hood from recorded responses ---------------------------------------------------------
@@ -333,8 +341,8 @@ def test_a_draft_cannot_pass_the_reader() -> None:
 def test_mount_hood_from_its_summit_and_timberline() -> None:
     """Heights from USGS 3DEP; Timberline is nearest-station to Mt Hood Test Site, 559 ft below."""
     specs = [
-        setup.PointSpec(setup.SUMMIT_KEY, 45.3733674, -121.6957784, None),
-        setup.PointSpec("timberline", 45.3309, -121.7113, None),
+        nws_points.PointSpec(setup.SUMMIT_KEY, 45.3733674, -121.6957784, None),
+        nws_points.PointSpec("timberline", 45.3309, -121.7113, None),
     ]
     config, report = run_recorded("mt-hood", "Mount Hood", specs, set())
     assert config["summit"]["elev_ft"] == 11235
@@ -365,8 +373,8 @@ def test_a_station_far_from_its_cell_gets_a_neighbor() -> None:
 
 def test_timberline_gets_a_cell_nearer_its_height() -> None:
     specs = [
-        setup.PointSpec(setup.SUMMIT_KEY, 45.3733674, -121.6957784, None),
-        setup.PointSpec("timberline", 45.3309, -121.7113, None),
+        nws_points.PointSpec(setup.SUMMIT_KEY, 45.3733674, -121.6957784, None),
+        nws_points.PointSpec("timberline", 45.3309, -121.7113, None),
     ]
     config, report = run_recorded("mt-hood", "Mount Hood", specs, set())
     assert "- timberline: its own cell PQR/142,89 stands at 6,339 ft, 400 ft above it" in report
@@ -379,7 +387,7 @@ def test_every_drafted_station_has_a_grid_cell() -> None:
 
 
 def test_neighbors_surround_the_cell() -> None:
-    assert setup.neighbor_grids("PQR/10,20") == [
+    assert nws_points.neighbor_grids("PQR/10,20") == [
         "PQR/9,19", "PQR/9,20", "PQR/9,21", "PQR/10,19", "PQR/10,21", "PQR/11,19", "PQR/11,20", "PQR/11,21",
     ]
 
@@ -388,32 +396,84 @@ def test_neighbors_surround_the_cell() -> None:
 
 
 def test_st_helens_config_passes_the_check() -> None:
-    assert setup.check_shape(REPO / "mountains" / "mt-st-helens.json") is None
-    rows = setup.read_source_rows(setup.DATA_SOURCES)
+    assert config_check.check_shape(REPO / "mountains" / "mt-st-helens.json") is None
+    rows = config_check.read_source_rows(config_check.DATA_SOURCES)
     # A terrain folder that exists, as r2/terrain/<id>/ does once made, so the
     # 3DEP row is asked for too.
     with tempfile.TemporaryDirectory() as terrain_dir:
-        assert setup.check_sources(ST_HELENS, rows, Path(terrain_dir)) == []
-    assert setup.check_files(ST_HELENS, REPO) == []
+        assert config_check.check_sources(ST_HELENS, rows, Path(terrain_dir)) == []
+    assert config_check.check_files(ST_HELENS, REPO) == []
 
 
 def test_a_source_without_a_row_is_reported() -> None:
-    rows = setup.read_source_rows(setup.DATA_SOURCES)
+    rows = config_check.read_source_rows(config_check.DATA_SOURCES)
     config = json.loads(json.dumps(ST_HELENS))
     config["access"]["url"] = "https://www.fs.usda.gov/r06/mthood/recreation/timberline-lodge-ski-area"
-    config["parks"][0]["estimate"]["fit"] = "Least squares against depths from a ski patrol log."
-    missing = setup.check_sources(config, rows, REPO / "no-such-folder")
+    config["parks"][0]["snow"]["fit"] = "Least squares against depths from a ski patrol log."
+    missing = config_check.check_sources(config, rows, REPO / "no-such-folder")
     assert len(missing) == 2, missing
     assert "access page" in missing[0] and "past readings" in missing[1], missing
 
 
 def test_a_named_file_that_does_not_exist_is_reported() -> None:
     config = {"terrain": "r2/terrain/no-such-mountain/terrain.json", "url": "https://example.com/a/b.json"}
-    assert setup.check_files(config, REPO) == ["r2/terrain/no-such-mountain/terrain.json: no such file"]
+    assert config_check.check_files(config, REPO) == ["r2/terrain/no-such-mountain/terrain.json: no such file"]
+
+
+# --- Each base's snow, the written sources and the ground in a draft ---------------------------------
+
+
+def test_every_base_gets_a_snow_block_from_its_sort() -> None:
+    """Fitted waits on its fit; nearest-station names the station by the key the draft gives it."""
+    config, _ = st_helens_run()
+    snow = {park["key"]: park["snow"] for park in config["parks"]}
+    assert snow["marble"] == {"draft": "Fit the estimate with scripts/fit-estimate.py from the past depth readings"}
+    assert snow["bivouac"] == {"kind": "nearest_station", "station": "june-lake"}, snow["bivouac"]
+    assert "june-lake" in {s["key"] for s in config["stations"]}
+
+
+def test_mount_hood_timberline_is_nearest_station_and_the_draft_waits_on_notes_and_ground() -> None:
+    specs = [
+        nws_points.PointSpec(setup.SUMMIT_KEY, 45.3733674, -121.6957784, None),
+        nws_points.PointSpec("timberline", 45.3309, -121.7113, None),
+    ]
+    config, _ = run_recorded("mt-hood", "Mount Hood", specs, set())
+    assert config["parks"][0]["snow"] == {"kind": "nearest_station", "station": "mt-hood-test-site"}
+    drafts = config_check.drafts_in(config)
+    assert any(d.startswith("notes:") for d in drafts) and any(d.startswith("ground:") for d in drafts), drafts
+
+
+def test_a_measured_base_needs_its_station_at_the_base() -> None:
+    config = json.loads(json.dumps(ST_HELENS))
+    june_lake = next(s for s in config["stations"] if s["name"] == "June Lake")
+    config["parks"][0]["snow"] = {"kind": "measured", "station": june_lake["key"]}
+    (problem,) = config_check.check_snow(config)
+    assert problem.startswith("marble: measured, but June Lake is 1.5 mi away and 740 ft above the base"), problem
+
+
+def test_a_nearest_station_base_must_pass_adr_0018() -> None:
+    config = json.loads(json.dumps(ST_HELENS))
+    sheep_canyon = next(s for s in config["stations"] if s["name"] == "Sheep Canyon")
+    config["parks"][0]["snow"] = {"kind": "nearest_station", "station": sheep_canyon["key"]}
+    (problem,) = config_check.check_snow(config)
+    assert "fails ADR-0018's rule" in problem and snotel_stations.Miss.SIDE in problem, problem
+    config["parks"][0]["snow"] = {"kind": "nearest_station", "station": "no-such-station"}
+    assert "is not in the config" in config_check.check_snow(config)[0]
+
+
+def test_st_helens_snow_passes_the_check() -> None:
+    assert config_check.check_snow(ST_HELENS) == []
 
 
 if __name__ == "__main__":
-    tests = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
+    import types
+
+    import test_ground_setup  # beside this file; run here so one command runs every setup test
+
+    def tests_in(names: dict) -> list:
+        return [v for k, v in sorted(names.items()) if k.startswith("test_") and isinstance(v, types.FunctionType)]
+
+    tests = tests_in(globals()) + tests_in(vars(test_ground_setup))
     for test in tests:
         test()
         print(f"ok {test.__name__}")

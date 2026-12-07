@@ -55,7 +55,9 @@ export const FALLS_CHIP: Record<FallsAs, string> = {
 };
 
 export const MORE_ICON = "more-sections";
-type TabIconKey = Section | typeof MORE_ICON;
+// Two peaks and a turn arrow: the bottom tab that switches mountain (ADR-0020).
+export const SWITCH_MOUNTAIN_ICON = "switch-mountain";
+type TabIconKey = Section | typeof MORE_ICON | typeof SWITCH_MOUNTAIN_ICON;
 
 const TAB_ICON_PATHS: Record<TabIconKey, SvgNode[]> = {
   [SECTION.MOUNTAIN]: [
@@ -86,6 +88,11 @@ const TAB_ICON_PATHS: Record<TabIconKey, SvgNode[]> = {
     svg("circle", { cx: 12, cy: 12, r: 8.5 }),
     svg("path", { d: "M12 11v5.5" }),
     svg("circle", { cx: 12, cy: 7.8, r: 0.4 }),
+  ],
+  [SWITCH_MOUNTAIN_ICON]: [
+    svg("path", { d: "M2.5 19.5 8 10l3 5" }),
+    svg("path", { d: "M8.5 19.5 14.5 8.5l7 11Z" }),
+    svg("path", { d: "M3.5 6.5a5 5 0 0 1 8-1.5M11.5 2.8V5h-2.3" }),
   ],
   [MORE_ICON]: [
     svg("circle", { cx: 6, cy: 12, r: 1.3 }),

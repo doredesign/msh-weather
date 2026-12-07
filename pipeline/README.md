@@ -6,13 +6,14 @@ Everything runs through the uv already on this Mac. The project, its lockfile (`
 
 ## The steps
 
-| Command         | Module                        | Reads                                                           | Writes                                                                                             |
-| --------------- | ----------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `msh-notes`     | `notes.py`                    | the four written sources, `state/`                              | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`                           |
-| `msh-forecast`  | `forecast.py` (moved, pinned) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL    | `forecast.json`, appends to `state/forecast_log.json`                                              |
-| `msh-update`    | `update.py` (moved, pinned)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov            | `data.json`                                                                                        |
-| `msh-check`     | `check.py`                    | `data.json`, `forecast.json`, the forecast log before and after | nothing; exits 1 naming each failed check                                                          |
-| `msh-satellite` | `satellite.py`                | Earth Search, the Sentinel-2 bucket                             | `satellite.webp`, the two top-down photos, `satellite.json`; exits 1 and writes nothing on failure |
+| Command                    | Module                        | Reads                                                           | Writes                                                                                                                |
+| -------------------------- | ----------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `msh-notes`                | `notes.py`                    | the mountain's written sources, `state/`                        | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`                                              |
+| `msh-forecast`             | `forecast.py` (moved, pinned) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL    | `forecast.json`, appends to `state/forecast_log.json`                                                                 |
+| `msh-update`               | `update.py` (moved, pinned)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov            | `data.json`                                                                                                           |
+| `msh-check`                | `check.py`                    | `data.json`, `forecast.json`, the forecast log before and after | nothing; exits 1 naming each failed check                                                                             |
+| `msh-satellite`            | `satellite.py`                | Earth Search, the Sentinel-2 bucket                             | `satellite.webp`, the two top-down photos, `satellite.json`; exits 1 and writes nothing on failure                    |
+| `python -m pipeline.climo` | `climo.py`                    | SNOTEL (NRCS AWDB)                                              | the stations' past seasons in `climo.json`, keeping the rest of the file; run by hand once a year, not by the refresh |
 
 `state/` (the forecast log, both notes files and the source hashes) is the refresh's working memory. It lives in the R2 bucket under `state/`, never in git (ADR-0016): the workflow's `state` job downloads it, refuses to go on if a file is missing, and `publish` uploads it back once the run's data is live. `msh-check` refuses a forecast log with fewer issued forecasts than the one downloaded, because `forecast.py` starts an empty log when it cannot read one.
 
@@ -28,13 +29,14 @@ uv run --project pipeline msh-check /tmp/msh-run --log /tmp/msh-run/forecast_log
 uv run --project pipeline msh-satellite --out /tmp/msh-run --elevation r2/ground/mt-st-helens
 ```
 
-- `msh-satellite --elevation` reads the kept elevation from `r2/ground/mt-st-helens/`, there when `scripts/msh-terrain.py` made it on this machine. Otherwise download it from the bucket (Peter runs it, as for the state): `mkdir -p r2/ground/mt-st-helens && for name in elevation-10m.u16.gz elevation-10m.json; do npx wrangler r2 object get "msh-weather-data/ground/mt-st-helens/$name" --file "r2/ground/mt-st-helens/$name" --remote; done`
-- `msh-notes --dry-run` fetches and hashes the four sources and says which changed; it calls no API and writes nothing. Without `--dry-run` it needs `ANTHROPIC_API_KEY` in the environment (the workflow's `notes` environment secret; never a file), and takes the model from `CLAUDE_MODEL`, default `claude-haiku-5-5`.
+- Every step reads one mountain's config, `mountains/<id>.json`, and takes `--mountain <id>` (default `mt-st-helens`, `DEFAULT_MOUNTAIN` in `settings.py`).
+- `msh-satellite --elevation` reads the kept elevation from `r2/ground/mt-st-helens/`, there when `scripts/mountain-setup.py` made it on this machine. Otherwise download it from the bucket (Peter runs it, as for the state): `mkdir -p r2/ground/mt-st-helens && for name in elevation-10m.u16.gz elevation-10m.json; do npx wrangler r2 object get "msh-weather-data/ground/mt-st-helens/$name" --file "r2/ground/mt-st-helens/$name" --remote; done`
+- `msh-notes --dry-run` fetches and hashes the mountain's sources and says which changed; it calls no API and writes nothing. Without `--dry-run` it needs `ANTHROPIC_API_KEY` in the environment (the workflow's `notes` environment secret; never a file), and takes the model from `CLAUDE_MODEL`, default `claude-haiku-5-5`.
 - `msh-forecast` takes about 15 minutes, almost all of it waiting: NOMADS asks for 10 seconds between grib filter requests, and the GFS and HRRR runs need 66 of them (`request_spacing.py`). `--cache` keeps finished models, so a rerun after a failure skips them.
 
 ## What the notes step does
 
-For each source in `settings.NOTE_SOURCES` (the Cliff Mass blog feed, the Mount St. Helens Institute conditions report, and the WA State Parks pages for both sno-parks; NWAC is linked only, ADR-0002):
+For each source in the mountain's config, `notes` (for Mount St. Helens: the Cliff Mass blog feed, the Mount St. Helens Institute conditions report, and the WA State Parks pages for both sno-parks; NWAC is linked only, ADR-0002):
 
 1. Fetch it with the site's User-Agent, take the main text (`scrape.py`, the only module that imports bs4), and cut it to 6,000 characters. The Institute's report is cut to the part between "Last update" and its climbing route section, which quotes NWAC, so NWAC's text is never sent.
 2. Hash the text. If the hash matches `source_hashes.json` in the state, keep the note and make no call.
@@ -46,11 +48,11 @@ For each source in `settings.NOTE_SOURCES` (the Cliff Mass blog feed, the Mount 
 
 ## What the satellite step does
 
-Plan 02: the mountain as it looks lately, from free Sentinel-2 images, seen from the header skyline's viewpoint (`scripts/msh-skyline.py`). Settings live in `satellite_settings.py`.
+Plan 02: the mountain as it looks lately, from free Sentinel-2 images, seen from the header skyline's viewpoint (`scripts/mountain-setup.py`). Settings live in `satellite_settings.py`.
 
 1. One search of the Earth Search catalog for every Sentinel-2 L2A pass over the mountain in the last 30 days (`satellite_search.py`), newest first.
-2. For each pass, read the scene classification and cloud probability onto a 10 m grid 19.2 km square around the mountain's center (`MOUNTAIN_CENTER`, found by `scripts/msh-terrain.py` from the cone's shape; plan 03). Only if some pixel no newer pass filled is clear there, read the red, green, blue and shortwave infrared bands too, and fill those pixels, dropping "snow" whose snow index says it is cloud (`satellite_composite.py`). Each pixel ends up as its most recent clear view, marked with the pass it came from.
-3. Read the grid's USGS 3DEP elevation from the folder given as `--elevation` (fetched once by `scripts/msh-terrain.py` and kept in the R2 bucket under `ground/<id>/`, never in git; the refresh's state job downloads it, and no refresh fetches it from USGS: the ground does not change) and render the composite over it from the viewpoint (`satellite_render.py`): one ray per image column, aimed so the summit sits in the middle, keeping only ground within 9 km of the mountain's center; the nearest ground covering each row shows, nothing below the nearest ground in view. Ground no pass saw clear is gray.
+2. For each pass, read the scene classification and cloud probability onto a 10 m grid 19.2 km square around the mountain's center (`MOUNTAIN_CENTER`, found by `scripts/mountain-setup.py` from the cone's shape; plan 03). Only if some pixel no newer pass filled is clear there, read the red, green, blue and shortwave infrared bands too, and fill those pixels, dropping "snow" whose snow index says it is cloud (`satellite_composite.py`). Each pixel ends up as its most recent clear view, marked with the pass it came from.
+3. Read the grid's USGS 3DEP elevation from the folder given as `--elevation` (fetched once by `scripts/mountain-setup.py` and kept in the R2 bucket under `ground/<id>/`, never in git; the refresh's state job downloads it, and no refresh fetches it from USGS: the ground does not change) and render the composite over it from the viewpoint (`satellite_render.py`): one ray per image column, aimed so the summit sits in the middle, keeping only ground within 9 km of the mountain's center; the nearest ground covering each row shows, nothing below the nearest ground in view. Ground no pass saw clear is gray.
 4. Write the image as a transparent WebP, with only a few rows of sky above the summit (the page sets its own gap above it), and `satellite.json`: when it was made, the image size, and each day's share of the ground in view (`passes`), plus the share no pass saw clear (`never_clear_share`). The page (`src/lib/satelliteView.ts`) words the line under the image from those.
 5. Write the composite itself as the 3D view's top-down photo (`satellite_map.py`, plan 03): cut to the same 9 km circle, transparent outside it, as `satellite-map-1920.webp` (the grid's own 10 m pixels) and `satellite-map-960.webp` (half that, for phones), listed with their sizes under `maps` in `satellite.json`. It lies exactly over `public/terrain/heightmap.u16`, which covers the same grid.
 6. If less than half the ground in view had a clear pass, write nothing and exit 1; the live images stay.
@@ -77,14 +79,15 @@ A change that is meant to move a number goes through a plan and makes the golden
 
 ## Layout
 
-- `src/pipeline/settings.py`: every setting the new modules use (User-Agent, URLs, the sources and their prompts, the model, limits, file and field names).
+- `src/pipeline/settings.py`: every setting the new modules use that is the same for every mountain (User-Agent, URLs, the summary rules, the model, limits, file and field names). Each mountain's own settings, its written sources and their briefs among them, are its config's.
 - `src/pipeline/notes.py`, `sources.py`, `scrape.py`, `llm.py`, `note_check.py`, `note_store.py`: the notes step.
 - `src/pipeline/check.py`: the sanity checks.
 - `src/pipeline/web.py`, `json_shape.py`, `request_spacing.py`: fetching, narrowing JSON, and the NOMADS spacing.
 - `src/pipeline/satellite.py`, `satellite_settings.py`, `satellite_search.py`, `satellite_composite.py`, `satellite_render.py`, `satellite_map.py`, `satellite_files.py`: the satellite step.
 - `typings/rasterio/`: type stubs for the rasterio calls `satellite_files.py` makes.
 - `src/pipeline/forecast.py`, `update.py`: moved from the artifact, pinned by the golden tests (above).
-- `src/pipeline/mountain.py`, `mountain_read.py`: one mountain's config (`mountains/<id>.json`), its types and the check of its shape.
+- `src/pipeline/mountain.py`, `mountain_fields.py`, `mountain_read.py`, `mountain_read_notes.py`: one mountain's config (`mountains/<id>.json`), its types, its field names and the check of its shape.
+- `src/pipeline/climo.py`: the stations' past seasons for `climo.json`, moved from the old page's `tools/climo_stations.py`. Run once a year after the season ends: `uv run --project pipeline python -m pipeline.climo --out r2/climo.json`, then upload it with `npx tsx src/scripts/ground/uploadGround.ts` (Peter runs that).
 - `src/pipeline/park_estimate.py`: a sno-park's estimate from its config's fitted formulas.
 - `tests/`, `tests/fixtures/`: the tests and their sample pages, feed and starting state.
 - `scripts/check.sh`, `scripts/check_structure.py`: the checks.

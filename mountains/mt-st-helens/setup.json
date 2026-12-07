@@ -1,0 +1,75 @@
+{
+  "landmarks": [
+    {
+      "key": "dome",
+      "name": "lava dome",
+      "lat": 46.1989981,
+      "lon": -122.188899,
+      "source": "USGS GNIS 1528456, Lava Dome, an official name (Board decision, 1983), from the GNIS Washington names file (checked 2026-12-04). One label point; GNIS does not say it is the dome's high point"
+    },
+    {
+      "key": "monitor-rock",
+      "name": "Monitor Rock",
+      "lat": 46.17252,
+      "lon": -122.19075,
+      "source": "Peter, 2026-12-03 (6,001 ft, on the Monitor Ridge climbing route)"
+    },
+    {
+      "key": "red-rock-pass-trailhead",
+      "name": "Red Rock Pass trailhead",
+      "lat": 46.1438341,
+      "lon": -122.2337567,
+      "source": "USDA Forest Service EDW_InfraRecreationSites_01, RED ROCK PASS TH, at UTM 10N 559178 E, 5110314 N"
+    }
+  ],
+  "terrain_marks": ["dome"],
+  "skyline_marks": [
+    { "level": "summit" },
+    { "level": "mid", "landmark": "monitor-rock" },
+    { "level": "bivouac" },
+    { "level": "marble" }
+  ],
+  "routes": {
+    "trails": [
+      { "number": "244", "layer": "climbing", "name": "Swift Creek Trail 244 (lower Worm Flows)" },
+      { "number": "216A", "layer": "climbing", "name": "Ptarmigan Trail 216A (Monitor Ridge)" },
+      { "number": "216H", "layer": "climbing", "name": "Monitor Ridge climbing route 216H" },
+      { "number": "216", "layer": "loowit", "name": "Loowit Trail 216" },
+      { "number": "234", "layer": "trails", "name": "Ape Canyon Trail 234" },
+      { "number": "216B", "layer": "trails", "name": "June Lake Trail 216B" },
+      { "number": "238A", "layer": "trails", "name": "Butte Camp Trail 238A" },
+      {
+        "number": "238",
+        "layer": "trails",
+        "name": "Toutle Trail 238, Red Rock Pass to Butte Camp"
+      },
+      { "number": "240", "layer": "trails", "name": "Sheep Canyon Trail 240" },
+      { "number": "237", "layer": "trails", "name": "Blue Lake Trail 237" }
+    ],
+    "roads": [
+      { "number": "8300000", "layer": "roads", "name": "Forest Road 83" },
+      { "number": "8100830", "layer": "roads", "name": "Forest Road 830 (to Climbers Bivouac)" },
+      { "number": "8123000", "layer": "roads", "name": "Forest Road 8123" }
+    ],
+    "own_lines": {
+      "file": "own-routes.geojson",
+      "lines": [
+        {
+          "title": "Worm Flows Winter Climbing Route",
+          "key": "worm-flows",
+          "layer": "climbing",
+          "name": "Worm Flows winter climbing route"
+        },
+        {
+          "title": "West Fork Snowmobile trail",
+          "key": "west-fork",
+          "layer": "trails",
+          "name": "West Fork snowmobile trail"
+        }
+      ]
+    },
+    "stretches": [
+      { "number": "238", "start": "red-rock-pass-trailhead", "to_nearer_end_of": "238A" }
+    ]
+  }
+}

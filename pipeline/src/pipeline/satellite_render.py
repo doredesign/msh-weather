@@ -15,11 +15,11 @@ from typing import cast
 import numpy as np
 from numpy.typing import NDArray
 
+from pipeline.mountain import LatLon
 from pipeline.satellite_settings import (
     EARTH_RADIUS_M,
     METERS_PER_DEGREE,
     REFRACTION,
-    LatLon,
     Scene,
 )
 

@@ -5,6 +5,7 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
+from pipeline.mountain import LatLon
 from pipeline.satellite_render import (
     Floats,
     GridFrame,
@@ -14,7 +15,7 @@ from pipeline.satellite_render import (
     render_view,
     seen_values,
 )
-from pipeline.satellite_settings import METERS_PER_DEGREE, LatLon, Scene
+from pipeline.satellite_settings import METERS_PER_DEGREE, Scene
 
 # A small cone of a mountain 11 km north of the viewpoint, on a 40 m grid.
 SUMMIT = LatLon(46.0, -122.0)

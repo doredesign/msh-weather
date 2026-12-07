@@ -12,7 +12,13 @@ import { fileURLToPath } from "node:url";
 import { expect, type Page, test } from "@playwright/test";
 
 import { PERIOD_TYPE } from "../src/lib/mountain";
-import { LEVEL, SATELLITE_MAP_FILE, TERRAIN_DIRECTORY } from "../src/lib/settings";
+import {
+  LEVEL,
+  LONE_BUTTE_PATH,
+  MAIN_PAGE_PATH,
+  SATELLITE_MAP_FILE,
+  TERRAIN_DIRECTORY,
+} from "../src/lib/settings";
 
 const REFERENCE = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -20,6 +26,9 @@ const REFERENCE = join(
   "reference",
   "artifact-2026-12-02",
 );
+// Mount St. Helens' page and Lone Butte's, at /peak/<id>/ (ADR-0017).
+const MAIN = `/${MAIN_PAGE_PATH}`;
+const LONE_BUTTE = `/${LONE_BUTTE_PATH}`;
 const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const DATA_FILES = ["data.json", "forecast.json", "climo.json"] as const;
 const SATELLITE_FILES = [
@@ -74,7 +83,7 @@ async function horizontalOverflow(page: Page): Promise<number> {
 
 test.beforeEach(async ({ page }) => {
   await serveReferenceData(page);
-  await page.goto("/");
+  await page.goto(MAIN);
   // The data has loaded once the header has its readouts. (WebKit and Chrome
   // word the refreshed time differently, so the test does not wait on it.)
   await expect(page.getByRole("banner")).toContainText("Not enough");
@@ -87,7 +96,7 @@ test.beforeEach(async ({ page }) => {
 test("shows Marble Mountain's depth and the most pressing condition in the header", async ({
   page,
 }) => {
-  await page.goto("/?today=2026-12-02");
+  await page.goto(`${MAIN}?today=2026-12-02`);
   const header = page.getByRole("banner");
   await expect(header).toContainText("Marble Mountain2inNot enough");
   await expect(header).toContainText("Rain at Marble Mountain0.2inToday, on the snow");
@@ -108,7 +117,7 @@ test.describe("on a windy day", () => {
       }
       await route.fulfill({ json: forecast });
     });
-    await page.goto("/?today=2026-12-02");
+    await page.goto(`${MAIN}?today=2026-12-02`);
   });
 
   test("the header shows the summit wind", async ({ page }) => {
@@ -117,14 +126,14 @@ test.describe("on a windy day", () => {
 });
 
 test("on a quiet day the header shows the snow coming", async ({ page }) => {
-  await page.goto("/?today=2026-12-09");
+  await page.goto(`${MAIN}?today=2026-12-09`);
   await expect(page.getByRole("banner")).toContainText("Snow coming0inNext 3 days");
 });
 
 // Holds plan 05 in climbing season: the Bivouac leads while it is news, and the
 // saved run's 2 in of new snow at the summit takes the second readout.
 test("the climbing-season header shows the Bivouac and the weather up top", async ({ page }) => {
-  await page.goto("/?today=2026-12-02#climbing");
+  await page.goto(`${MAIN}?today=2026-12-02#climbing`);
   const header = page.getByRole("banner");
   await expect(header).toContainText("Climbers BivouacClosedSince December 1");
   await expect(header).toContainText("New snow up top2inNext 24 hours");
@@ -143,9 +152,22 @@ test("links to Lone Butte's page from the first screen, with no sno-park switch"
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lone Butte Sno-Park");
 });
 
+// Holds ADR-0017's move: the old addresses forward to the pages at /peak/<id>/,
+// so links shared before the move keep working, the date to show kept.
+test("the old addresses forward to the pages under /peak", async ({ page }) => {
+  await page.goto("/?today=2026-12-02");
+  await expect(page).toHaveURL(`${MAIN}?today=2026-12-02`);
+  await expect(page.getByRole("banner")).toContainText("Marble Mountain2inNot enough");
+  await page.goto("/lone-butte/?today=2026-12-02");
+  await expect(page).toHaveURL(`${LONE_BUTTE}?today=2026-12-02`);
+  await page.goto("/lone-butte");
+  await expect(page).toHaveURL(LONE_BUTTE);
+});
+
 // Holds the old page's "#lone-butte" link: it now opens Lone Butte's page.
 test("the old #lone-butte link opens Lone Butte's page", async ({ page }) => {
-  // A fresh load, as from a bookmark: the page is already open on "/".
+  // A fresh load, as from a bookmark: the page is already open. The old link
+  // is at the old address, which forwards to the mountain's page first.
   await page.goto("about:blank");
   await page.goto("/#lone-butte");
   await expect(page).toHaveURL(/\/lone-butte\/?$/);
@@ -449,7 +471,7 @@ test("a tap on a chart leaves its readout showing", async ({ page, hasTouch }) =
 // estimate works) and links back to the main page.
 test.describe("Lone Butte's page", () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto("/lone-butte/?today=2026-12-02");
+    await page.goto(`${LONE_BUTTE}?today=2026-12-02`);
     await expect(page.getByRole("banner")).toContainText("Not enough");
   });
 
@@ -459,7 +481,7 @@ test.describe("Lone Butte's page", () => {
     await expect(header).toContainText("Snow coming0.7in");
     await expect(header.getByRole("link", { name: /Mount St. Helens/ })).toHaveAttribute(
       "href",
-      "/",
+      MAIN,
     );
   });
 
@@ -627,7 +649,7 @@ test.describe("without WebGL", () => {
         return Reflect.apply(original as (...rest: unknown[]) => unknown, this, args);
       });
     });
-    await page.goto("/");
+    await page.goto(MAIN);
     const header = page.getByRole("banner");
     await expect(header).toContainText("Mostly from the satellite pass on Dec 2.");
     await expect(header.getByRole("img", { name: /latest clear satellite passes/ })).toBeVisible();

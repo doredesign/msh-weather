@@ -10,7 +10,7 @@ import { DEPTH_RANGE, LONE_BUTTE_PATH, MAIN_PARK, PICK } from "../lib/settings";
 import { drawMeteogram, drawPeak, renderPeriodTable } from "./chartView";
 import { byId, whenWidthChanges } from "./dom";
 import { renderHeader, renderLoadError, wireModeSwitch } from "./headerView";
-import { applyOrder, fitLastSection, renderMenus, spy, wireMoreSheet } from "./menus";
+import { applyOrder, fitLastSection, renderMenus, spy, wireSheets } from "./menus";
 import { startMountain3d } from "./mountain3dStart";
 import {
   currentLevel,
@@ -156,7 +156,7 @@ function start(page: PageData): void {
   };
   const actions = makeActions(redraw);
   wireModeSwitch(actions);
-  wireMoreSheet();
+  wireSheets();
   byId("to-winter").addEventListener("click", () => {
     actions.setMode(MODE.WINTER);
     window.scrollTo({ top: 0 });

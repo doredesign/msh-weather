@@ -1,6 +1,6 @@
 """The mountain's ground for the still: the 10 m elevation grid, kept in the R2 bucket.
 
-scripts/msh-terrain.py fetches it once from USGS 3DEP (public domain) over exactly
+scripts/mountain-setup.py fetches it once from USGS 3DEP (public domain) over exactly
 the satellite grid; Peter uploads it to the bucket under ground/<mountain id>/
 (plan 08, stage B2), and the refresh downloads it into the folder the satellite
 step is given. The ground does not change between refreshes, so no refresh
@@ -56,7 +56,7 @@ def load_elevation(frame: GridFrame, folder: Path) -> NDArray[np.float32]:
     ):
         kept_text = f"{ELEVATION_INFO_FILE} covers {size} cells from west, north, cell {kept}"
         grid_text = f"the grid is {frame.size} from {wanted}"
-        raise ElevationError(f"{kept_text}, but {grid_text}: run scripts/msh-terrain.py again")
+        raise ElevationError(f"{kept_text}, but {grid_text}: run scripts/mountain-setup.py again")
     raw = gzip.decompress(packed)
     if len(raw) != size * size * np.dtype(HEIGHT_DTYPE).itemsize:
         raise ElevationError(f"{ELEVATION_FILE} holds {len(raw)} bytes, expected {size} x {size}")

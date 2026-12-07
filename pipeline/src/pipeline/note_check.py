@@ -10,7 +10,8 @@ import re
 from dataclasses import dataclass
 
 from pipeline.json_shape import ShapeError, as_object, as_str, parse_json
-from pipeline.settings import NOTE_TEXT_MIN_CHARS, NoteSource, ReplyField
+from pipeline.mountain import NoteSource
+from pipeline.settings import NOTE_TEXT_MIN_CHARS, ReplyField
 
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 EARLIEST_NOTE_DATE = dt.date(2000, 1, 1)

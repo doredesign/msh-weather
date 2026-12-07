@@ -11,8 +11,10 @@ from pipeline.note_store import (
     write_notes_file,
     write_source_hashes,
 )
-from pipeline.settings import NoteFile, NoteList
+from pipeline.settings import FORECASTERS_LIST, NoteFile
 
+PARK_KEYS = ("marble", "lonebutte")
+FORECASTERS_KEYS = (FORECASTERS_LIST,)
 REFERENCE = Path(__file__).parents[2] / "reference" / "artifact-2026-12-02"
 BLOG_NOTE = WrittenNote(
     source="Cliff Mass Weather Blog",
@@ -24,22 +26,20 @@ BLOG_NOTE = WrittenNote(
 
 
 def test_the_reference_forecasters_file_reads_in_full() -> None:
-    notes = read_notes_file(REFERENCE, NoteFile.FORECASTERS)
+    notes = read_notes_file(REFERENCE, NoteFile.FORECASTERS, FORECASTERS_KEYS)
     assert notes.checked_utc == "2026-12-02T22:54:22Z"
-    assert [note.source for note in notes.lists[NoteList.FORECASTERS]] == [
-        "Cliff Mass Weather Blog"
-    ]
+    assert [note.source for note in notes.lists[FORECASTERS_LIST]] == ["Cliff Mass Weather Blog"]
 
 
 def test_a_missing_file_reads_as_empty_lists(tmp_path: Path) -> None:
-    notes = read_notes_file(tmp_path, NoteFile.NOTES)
-    assert notes == NotesFile(None, {NoteList.MARBLE: (), NoteList.LONE_BUTTE: ()})
+    notes = read_notes_file(tmp_path, NoteFile.NOTES, PARK_KEYS)
+    assert notes == NotesFile(None, {"marble": (), "lonebutte": ()})
 
 
 def test_write_then_read_keeps_every_field_and_the_old_shape(tmp_path: Path) -> None:
-    written = NotesFile("2026-12-03T12:00:00Z", {NoteList.FORECASTERS: (BLOG_NOTE,)})
+    written = NotesFile("2026-12-03T12:00:00Z", {FORECASTERS_LIST: (BLOG_NOTE,)})
     write_notes_file(tmp_path, NoteFile.FORECASTERS, written)
-    assert read_notes_file(tmp_path, NoteFile.FORECASTERS) == written
+    assert read_notes_file(tmp_path, NoteFile.FORECASTERS, FORECASTERS_KEYS) == written
     raw = as_object(read_json(tmp_path / "forecasters.json"), "forecasters")
     assert list(raw) == ["checked_utc", "items"]
     first = as_object(as_list(raw["items"], "items")[0], "note")
@@ -51,7 +51,7 @@ def test_a_note_without_who_is_written_without_it(tmp_path: Path) -> None:
     write_notes_file(
         tmp_path,
         NoteFile.NOTES,
-        NotesFile(None, {NoteList.MARBLE: (note,), NoteList.LONE_BUTTE: ()}),
+        NotesFile(None, {"marble": (note,), "lonebutte": ()}),
     )
     raw = read_json(tmp_path / "notes.json")
     assert raw == {
@@ -63,7 +63,7 @@ def test_a_note_without_who_is_written_without_it(tmp_path: Path) -> None:
 def test_a_note_missing_a_field_fails_naming_the_file(tmp_path: Path) -> None:
     _ = (tmp_path / "notes.json").write_text('{"marble": [{"source": "x"}]}', encoding="utf-8")
     with pytest.raises(ShapeError, match=r"notes\.json\.marble\[0\]: missing url"):
-        _ = read_notes_file(tmp_path, NoteFile.NOTES)
+        _ = read_notes_file(tmp_path, NoteFile.NOTES, PARK_KEYS)
 
 
 def test_source_hashes_round_trip_sorted(tmp_path: Path) -> None:
