@@ -5,7 +5,7 @@
 // groundSettings.ts's MOUNTAIN_IDS, which the Worker reads too; a test holds
 // the two lists together.
 
-import stHelens from "../../mountains/mt-st-helens.json";
+import stHelens from "../../mountains/mt-st-helens.json" with { type: "json" };
 import type { MountainConfig } from "./mountainConfig";
 import { toMountainConfig } from "./mountainConfig";
 
@@ -39,36 +39,16 @@ export function shortName(mountainName: string): string {
   return mountainName.replace(MOUNT_PREFIX, "");
 }
 
-// Mountains on plan 08's list without a page yet (Q-0014), shown in the
-// picker as later (ADR-0020's layout 4). A mountain leaves this list when its
-// config joins CONFIG_FILES. The latitude is the summit's, for the order.
-const COMING_MOUNTAINS = [
-  { id: "mt-rainier", name: "Mount Rainier", summitLat: 46.853 },
-  { id: "mt-adams", name: "Mount Adams", summitLat: 46.202 },
-  { id: "mt-hood", name: "Mount Hood", summitLat: 45.3736 },
-  { id: "mt-shasta", name: "Mount Shasta", summitLat: 41.4092 },
-] as const;
-
 export interface PickerEntry {
   id: string;
   name: string;
   short: string;
-  isLive: boolean;
 }
 
-// Every mountain the picker lists, north to south, live or later.
+// The mountains the picker lists, north to south: only the ones with a page
+// (Peter, 2026-12-07, Q-0019), never one still to come.
 export function pickerEntries(): PickerEntry[] {
-  const live = LIVE_MOUNTAINS.map((mountain) => ({
-    id: mountain.id,
-    name: mountain.name,
-    summitLat: mountain.summit.lat,
-    isLive: true,
-  }));
-  const liveIds = new Set(live.map((mountain) => mountain.id));
-  const coming = COMING_MOUNTAINS.filter((mountain) => !liveIds.has(mountain.id)).map(
-    (mountain) => ({ ...mountain, isLive: false }),
-  );
-  return [...live, ...coming]
-    .sort((north, south) => south.summitLat - north.summitLat)
-    .map(({ id, name, isLive }) => ({ id, name, short: shortName(name), isLive }));
+  return [...LIVE_MOUNTAINS]
+    .sort((north, south) => south.summit.lat - north.summit.lat)
+    .map((mountain) => ({ id: mountain.id, name: mountain.name, short: shortName(mountain.name) }));
 }

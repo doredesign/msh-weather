@@ -11,6 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { expect, type Page, test } from "@playwright/test";
 
+import { LIVE_MOUNTAINS } from "../src/lib/liveMountains";
 import { PERIOD_TYPE } from "../src/lib/mountain";
 import {
   LEVEL,
@@ -656,5 +657,48 @@ test.describe("without WebGL", () => {
     await expect(page.locator("#satellite-image")).not.toHaveClass(/opacity-0/);
     await expect(page.locator("#mountain-controls")).toBeHidden();
     await expect(page.locator("#mountain-3d canvas")).toHaveCount(0);
+  });
+});
+
+// Holds layout 4's picker (ADR-0020) and Peter's rule for it (Q-0019): it
+// lists only mountains that have a page, never one still to come. On phones
+// and iPad the first tab names the mountain and opens a sheet of them; on
+// desktop the same list sits above "On this page".
+const DESKTOP_MENU_FROM_PX = 1024; // Tailwind's lg, where the side menu shows
+test.describe("the mountain picker", () => {
+  test("on phones and iPad the first tab opens the mountains, this one marked", async ({
+    page,
+  }) => {
+    const width = page.viewportSize()?.width ?? 0;
+    test.skip(width >= DESKTOP_MENU_FROM_PX, "desktop lists them beside the page");
+    const tabs = page.getByRole("navigation", { name: "Sections" }).getByRole("listitem");
+    await expect(tabs).toHaveCount(5);
+    await expect(tabs.first()).toContainText("St. Helens");
+    await tabs.first().getByRole("button", { name: "Mountains, on St. Helens" }).click();
+    const sheet = page.getByRole("dialog", { name: "Mountains" });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("listitem")).toHaveCount(LIVE_MOUNTAINS.length);
+    const here = sheet.getByRole("link", { name: /Mount St\. Helens/ });
+    await expect(here).toHaveAttribute("aria-current", "page");
+    await expect(here).toContainText("You're here");
+    await expect(sheet).not.toContainText(/later/i);
+    await sheet.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
+  });
+
+  test("on desktop the Mountains list sits above the sections, this one marked", async ({
+    page,
+  }) => {
+    const width = page.viewportSize()?.width ?? 0;
+    test.skip(width < DESKTOP_MENU_FROM_PX, "phones and iPad use the first tab");
+    const list = page.getByRole("navigation", { name: "Mountains" });
+    await expect(list).toBeVisible();
+    await expect(list.getByRole("listitem")).toHaveCount(LIVE_MOUNTAINS.length);
+    await expect(list.getByRole("link", { name: "St. Helens" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(list).not.toContainText(/later/i);
+    await expect(page.getByRole("navigation", { name: "On this page" })).toBeVisible();
   });
 });

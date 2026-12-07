@@ -1,10 +1,10 @@
 ---
-// The desktop menu: every mountain north to south, the one the page is about
-// marked (ADR-0020, layout 4), then the sections in this season's order, the
+// The desktop menu: every mountain that has a page, north to south, the one
+// the page is about marked (ADR-0020, layout 4; never one still to come,
+// Q-0019), then the sections in this season's order, the
 // one on screen marked (scroll spy). The page script fills the sections.
 import { pickerEntries } from "../lib/liveMountains";
 import { mountainPath } from "../lib/peakPaths";
-import { LATER } from "../lib/pickerText";
 
 interface Props {
   mountainId: string;
@@ -20,24 +20,17 @@ const entries = pickerEntries();
         Mountains
       </p>
       <ol class="mt-3 mb-8 space-y-0.5 border-l border-line text-[0.95rem]">
-        {entries.map((entry) =>
-          entry.isLive ? (
-            <li>
-              <a
-                href={`${import.meta.env.BASE_URL}${mountainPath(entry.id)}`}
-                aria-current={entry.id === mountainId ? "page" : undefined}
-                class="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-mute hover:border-line hover:text-ink aria-[current=page]:border-cyan-dim aria-[current=page]:font-semibold aria-[current=page]:text-ink"
-              >
-                {entry.short}
-              </a>
-            </li>
-          ) : (
-            <li class="-ml-px flex justify-between border-l-2 border-transparent py-1.5 pl-4 text-mute/70">
-              <span>{entry.short}</span>
-              <span class="text-sm">{LATER}</span>
-            </li>
-          ),
-        )}
+        {entries.map((entry) => (
+          <li>
+            <a
+              href={`${import.meta.env.BASE_URL}${mountainPath(entry.id)}`}
+              aria-current={entry.id === mountainId ? "page" : undefined}
+              class="-ml-px block border-l-2 border-transparent py-1.5 pl-4 text-mute hover:border-line hover:text-ink aria-[current=page]:border-cyan-dim aria-[current=page]:font-semibold aria-[current=page]:text-ink"
+            >
+              {entry.short}
+            </a>
+          </li>
+        ))}
       </ol>
     </nav>
     <nav aria-labelledby="sections-menu-title">

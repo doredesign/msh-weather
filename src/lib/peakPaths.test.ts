@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { MOUNTAIN_ID, MOUNTAIN_IDS } from "./groundSettings";
-import { LIVE_MOUNTAINS, liveMountain } from "./liveMountains";
+import { LIVE_MOUNTAINS, liveMountain, pickerEntries } from "./liveMountains";
 import { mountainPath, parkPath, parkSlug } from "./peakPaths";
 import { LONE_BUTTE_PATH, MAIN_PAGE_PATH } from "./settings";
 
@@ -32,6 +32,15 @@ describe("page paths", () => {
 describe("live mountains", () => {
   it("are the ones the Worker serves ground data for", () => {
     expect(LIVE_MOUNTAINS.map((mountain) => mountain.id)).toEqual(MOUNTAIN_IDS);
+  });
+
+  // Peter, 2026-12-07 (Q-0019): the picker lists only mountains with a page.
+  it("are all the picker lists, north to south", () => {
+    const byLatitude = [...LIVE_MOUNTAINS].sort((one, two) => two.summit.lat - one.summit.lat);
+    expect(pickerEntries().map((entry) => entry.id)).toEqual(byLatitude.map((live) => live.id));
+    expect(pickerEntries()).toEqual([
+      { id: "mt-st-helens", name: "Mount St. Helens", short: "St. Helens" },
+    ]);
   });
 
   it("refuses a mountain that has no page", () => {
