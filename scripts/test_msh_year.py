@@ -217,6 +217,117 @@ def test_a_hazy_day_is_dropped_but_a_snowy_low_ground_day_is_kept() -> None:
     assert len(snowy) == 2
 
 
+def weather(days: int, sea_level_c: float, storms: dict[int, float]) -> "year.Weather":
+    """A made-up year: the same temperature every day, and storms on the given days with these snow levels."""
+    precip = np.zeros(days)
+    sea_level = np.full(days, sea_level_c)
+    for day, level_m in storms.items():
+        precip[day] = 2.0
+        sea_level[day] = year.SNOW_BELOW_C + year.LAPSE_C_PER_M * level_m
+    return year.Weather(precip_in=precip, sea_level_c=sea_level)
+
+
+def test_a_storm_drops_the_snowline_at_once() -> None:
+    made_up = weather(10, 5.0, {4: 800.0})
+    line = year.storm_path(1500.0, range(1, 10), made_up, made_up.storm(), made_up.snow_level_m(), 0.0)
+    assert np.allclose(line[:3], 1500.0), line
+    assert abs(line[3] - 800.0) < 1e-6, line  # day 4
+    assert np.allclose(line[3:], 800.0), "with no melt it stays down"
+
+
+def test_melt_lifts_the_snowline_to_meet_the_next_view() -> None:
+    made_up = weather(21, 12.0, {})  # 12 C at sea level: freezing near 1,850 m
+    line = year.storm_gap(1000.0, 1400.0, range(1, 21), made_up)
+    assert abs(line[-1] - 1400.0) < 1.0, line[-1]
+    assert np.all(np.diff(line) >= -1e-9), "with no storm the snowline only climbs"
+
+
+def test_a_drop_the_records_missed_lands_on_the_wettest_day_not_spread_over_the_gap() -> None:
+    made_up = weather(21, 5.0, {})
+    made_up.precip_in[12] = 0.2  # rain the records saw, under STORM_PRECIP_IN
+    line = year.storm_gap(1500.0, 900.0, range(1, 21), made_up)
+    assert line[10] > 1400.0, f"the day before the wettest should still be high: {line[10]}"
+    assert abs(line[11] - 900.0) < 50.0, f"the wettest day should drop it: {line[11]}"
+    assert abs(line[-1] - 900.0) < 1.0
+
+
+def test_awdb_daily_values_become_the_mountains_weather() -> None:
+    import datetime as dt
+    import json
+
+    stations = (
+        year.Station("low", "Low", "1:WA:SNTL", 46.0, -122.0, 1000, "PQR/1,1", None),
+        year.Station("high", "High", "2:WA:SNTL", 46.0, -122.0, 4000, "PQR/1,1", None),
+    )
+
+    def element(code: str, values: list[float | None]) -> dict:
+        return {
+            "stationElement": {"elementCode": code},
+            "values": [
+                {"date": f"2024-10-0{day + 1}", "value": value} for day, value in enumerate(values) if value is not None
+            ],
+        }
+
+    body = json.dumps([
+        {"stationTriplet": "1:WA:SNTL", "data": [element("PRCP", [0.0, 1.0, 0.0]), element("TAVG", [50.0, 40.0, None])]},
+        {"stationTriplet": "2:WA:SNTL", "data": [element("PRCP", [0.0, 0.5, None]), element("TAVG", [41.0, 32.0, 30.0])]},
+    ]).encode()
+    found = year.parse_weather(body, stations, dt.date(2024, 10, 1), 3)
+    assert np.allclose(found.precip_in, [0.0, 0.75, 0.0]), found.precip_in
+    assert found.storm().tolist() == [False, True, False]
+    low_c = (40.0 - 32) * 5 / 9 + year.LAPSE_C_PER_M * 1000 * year.METERS_PER_FOOT
+    high_c = (32.0 - 32) * 5 / 9 + year.LAPSE_C_PER_M * 4000 * year.METERS_PER_FOOT
+    assert abs(found.sea_level_c[1] - (low_c + high_c) / 2) < 1e-6, found.sea_level_c
+
+
+def test_a_storm_between_two_bare_views_whitens_open_ground_but_not_forest() -> None:
+    height = slope()
+    side = np.zeros(height.shape, dtype=np.int8)
+    bins = year.height_bins(height)
+    lines = np.full((len(year.Side), GAP_DAYS + 1), 2500.0)
+    lines[:, 8:12] = 1200.0  # a storm on day 8 snows down to 1,200 m, melted off by day 12
+    before, after = look(0, BARE, snow=False), look(GAP_DAYS, BARE, snow=False)
+    snowy = year.Remembered.empty(SIZE)
+    snowy.rgb[:] = SNOW
+    snowy.has[:, : SIZE // 2] = True  # the west half is open ground seen snowy once; the rest is forest
+    bare = year.Remembered.empty(SIZE)
+    shown = year.with_storm_events(BARE_FRAME.copy(), 9, before, after, lines, side, bins, snowy, bare)
+    high_open, high_forest = shown[0, SIZE // 2 - 1], shown[0, -1]
+    low = shown[0, 0]  # 1,000 m: under the storm's snow level
+    assert is_color(high_open, SNOW), high_open
+    assert is_color(high_forest, BARE), "forest never seen snowy stays as it is"
+    assert is_color(low, BARE), low
+    later = year.with_storm_events(BARE_FRAME.copy(), 14, before, after, lines, side, bins, snowy, bare)
+    assert is_color(later[0, SIZE // 2 - 1], BARE), "melted off again"
+
+
+BARE_FRAME = np.tile(BARE, (SIZE, SIZE, 1))
+
+
+def test_in_the_storms_version_snow_lands_at_once_with_no_see_through_ring() -> None:
+    before, after = look(0, BARE, snow=False), look(GAP_DAYS, SNOW, snow=True)
+    switch = np.full((SIZE, SIZE), 8.0)  # the storm's day
+    on_the_day = year.frame_colors(8, before, after, year.Method.STORMS, switch)
+    the_day_before = year.frame_colors(7, before, after, year.Method.STORMS, switch)
+    assert is_color(on_the_day[0, 0], SNOW), on_the_day[0, 0]
+    assert is_color(the_day_before[0, 0], BARE), the_day_before[0, 0]
+
+
+def test_every_date_label_is_set_before_its_own_frame_is_drawn() -> None:
+    """A label timed after its frame's timestamp shows on the next frame: two frames read Oct 16."""
+    import datetime as dt
+    import tempfile
+
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "dates.txt"
+        year.date_commands(dt.date(2024, 10, 1), [float(day) for day in range(48)], path)
+        lines = path.read_text().splitlines()
+    for number, line in enumerate(lines):
+        at = float(line.split()[0])
+        assert at <= number / year.FRAMES_PER_SECOND, f"frame {number}: label set at {at}, frame at {number / year.FRAMES_PER_SECOND}"
+        assert number == 0 or at > (number - 1) / year.FRAMES_PER_SECOND, f"frame {number}: label lands on the frame before"
+
+
 if __name__ == "__main__":
     tests = [value for name, value in sorted(globals().items()) if name.startswith("test_")]
     for test in tests:
