@@ -13,7 +13,8 @@ import site from "../../site.json";
 import { SITE_URL } from "./settings";
 
 const ROOT = join(import.meta.dirname, "../..");
-const WORKFLOW = join(ROOT, ".github/workflows/refresh.yml");
+// The env that names the address is the one-mountain refresh's (plan 08, stage D).
+const WORKFLOW = join(ROOT, ".github/workflows/refresh-mountain.yml");
 const WRANGLER = join(ROOT, "wrangler.jsonc");
 // The workflow's env names that carry the address, and the address's parts.
 const ENV = { ORIGIN: "SITE_ORIGIN", DATA: "SITE_DATA_URL" };

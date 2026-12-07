@@ -29,6 +29,10 @@ JSON holds no comments, so the reasons live here.
 - Climbers Bivouac: `PQR/134,130` (3,691 ft), not Marble Mountain's `PQR/135,129` (2,710 ft) (Q-0017).
 - June Lake: `PQR/136,128` (3,478 ft), not `PQR/135,129`; Swift Creek: `PQR/136,131` (4,446 ft), not `PQR/135,130` (4,003 ft).
 
+## Which mountains are live
+
+`live.json` lists the mountains that have pages and are refreshed, in one place: the site builds a page for each (`src/lib/liveMountains.ts`, which also needs the config's import line), the Worker serves their data (`src/lib/groundSettings.ts`), and the refresh runs once for each (`.github/workflows/refresh.yml`). A draft config is never listed. A test holds the three together.
+
 ## Beside each config
 
 `mountains/<id>/` holds what the setup script reads or writes for that mountain, in git because it is small: `setup.json` (the picks neither the pipeline nor the site reads: which trails are the climbing routes and their names, landmarks, a person's own route lines such as St. Helens' `own-routes.geojson`), `skyline.json` (the header's drawn skyline, read at build time), and `setup-report.md` (what the script found and the checklist). The ground data itself (the 3D view's files and the satellite step's elevation) goes to `r2/` and the bucket, never git (ADR-0022). How each mountain's center, grid, radius, heightmap and viewpoint are worked out is ADR-0025.

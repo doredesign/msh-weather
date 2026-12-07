@@ -15,8 +15,13 @@ import { DATA_DIRECTORY } from "./settings";
 
 const WORKFLOWS_DIR = join(import.meta.dirname, "../../.github/workflows");
 const WORKFLOW_EXTENSION = ".yml";
+const ROOT = join(import.meta.dirname, "../..");
 const REFRESH_WORKFLOW = "refresh.yml";
+const MOUNTAIN_WORKFLOW = "refresh-mountain.yml";
 const MOUNTAIN_ID_ENV = "MOUNTAIN_ID";
+const MOUNTAIN_INPUT = "${{ inputs.mountain }}";
+const LIVE_MOUNTAINS_ENV = "LIVE_MOUNTAINS_FILE";
+const LIVE_MOUNTAINS_FILE = "mountains/live.json";
 // The shell words the workflow writes each key with.
 const PUBLISH_KEY = `"s3://$R2_BUCKET/${DATA_DIRECTORY}$MOUNTAIN_ID/$1"`;
 const STATE_KEY = `"s3://$R2_BUCKET/state/$MOUNTAIN_ID/$name"`;
@@ -26,8 +31,9 @@ const workflowNames = readdirSync(WORKFLOWS_DIR).filter((name) =>
 );
 
 describe("workflow files", () => {
-  it("finds the refresh workflow", () => {
-    expect(workflowNames).toContain("refresh.yml");
+  it("finds the refresh workflow and the one it runs for each mountain", () => {
+    expect(workflowNames).toContain(REFRESH_WORKFLOW);
+    expect(workflowNames).toContain(MOUNTAIN_WORKFLOW);
   });
 
   it.each(workflowNames)("%s parses with no errors and no duplicate keys", (name) => {
@@ -38,18 +44,28 @@ describe("workflow files", () => {
   });
 });
 
-// Plan 08, B3: the refresh publishes each mountain's files where the Worker
-// serves them, data/<id>/<file>, and only for a mountain the Worker knows.
-describe("the refresh's keys", () => {
-  const refresh = readFileSync(join(WORKFLOWS_DIR, REFRESH_WORKFLOW), "utf8");
-  const env = (parseDocument(refresh).toJS() as { env: Record<string, string> }).env;
+// Plan 08, B3 and stage D: refresh.yml runs refresh-mountain.yml once for each
+// mountain in mountains/live.json, which publishes that mountain's files where
+// the Worker serves them, data/<id>/<file>, and keeps its state at state/<id>/.
+describe("the refresh's mountains and keys", () => {
+  const dispatcher = parseDocument(
+    readFileSync(join(WORKFLOWS_DIR, REFRESH_WORKFLOW), "utf8"),
+  ).toJS() as { env: Record<string, string> };
+  const oneMountain = readFileSync(join(WORKFLOWS_DIR, MOUNTAIN_WORKFLOW), "utf8");
+  const oneMountainEnv = (parseDocument(oneMountain).toJS() as { env: Record<string, string> }).env;
 
-  it("are for a mountain the Worker serves", () => {
-    expect(MOUNTAIN_IDS).toContain(env[MOUNTAIN_ID_ENV]);
+  it("are the live mountains the Worker serves", () => {
+    expect(dispatcher.env[LIVE_MOUNTAINS_ENV]).toBe(LIVE_MOUNTAINS_FILE);
+    const live = JSON.parse(readFileSync(join(ROOT, LIVE_MOUNTAINS_FILE), "utf8")) as unknown;
+    expect(live).toEqual(MOUNTAIN_IDS);
+  });
+
+  it("run each mountain under its own id", () => {
+    expect(oneMountainEnv[MOUNTAIN_ID_ENV]).toBe(MOUNTAIN_INPUT);
   });
 
   it("put the published files at data/<id>/ and the state at state/<id>/", () => {
-    expect(refresh).toContain(PUBLISH_KEY);
-    expect(refresh).toContain(STATE_KEY);
+    expect(oneMountain).toContain(PUBLISH_KEY);
+    expect(oneMountain).toContain(STATE_KEY);
   });
 });

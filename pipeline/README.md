@@ -1,6 +1,6 @@
 # pipeline
 
-The Python job behind the page. Twice a day `.github/workflows/refresh.yml` runs it on GitHub Actions, started by the Worker's Cron Trigger: it downloads its state from the R2 bucket, summarizes the written sources, fetches five weather models and SNOTEL, estimates the depth at each sno-park, checks the result, and uploads `data.json` and `forecast.json` to the R2 bucket the Worker serves at `/data/` (plan 01, ADR-0007), then the state back under `state/` (ADR-0016).
+The Python job behind the page. Twice a day `.github/workflows/refresh.yml` runs it on GitHub Actions, started by the Worker's Cron Trigger. It downloads the weather models once for every live mountain (`mountains/live.json`), then runs `refresh-mountain.yml` for each mountain side by side (plan 08, stage D): each downloads its state from the R2 bucket, summarizes its written sources, builds its forecast from its share of the models, fetches SNOTEL, estimates the depth at each sno-park, checks the result, and uploads `data.json` and `forecast.json` under its id to the R2 bucket the Worker serves at `/data/<id>/` (plan 01, ADR-0007), then its state back under `state/<id>/` (ADR-0016).
 
 Everything runs through the uv already on this Mac. The project, its lockfile (`uv.lock`, a sha256 for every file) and its Python version (`.python-version`, 3.12) live here, apart from the Node site. Nothing is installed globally.
 
@@ -32,7 +32,7 @@ uv run --project pipeline msh-satellite --out /tmp/msh-run --elevation r2/ground
 - Every step reads one mountain's config, `mountains/<id>.json`, and takes `--mountain <id>` (default `mt-st-helens`, `DEFAULT_MOUNTAIN` in `settings.py`).
 - `msh-satellite --elevation` reads the kept elevation from `r2/ground/mt-st-helens/`, there when `scripts/mountain-setup.py` made it on this machine. Otherwise download it from the bucket (Peter runs it, as for the state): `mkdir -p r2/ground/mt-st-helens && for name in elevation-10m.u16.gz elevation-10m.json; do npx wrangler r2 object get "msh-weather-data/ground/mt-st-helens/$name" --file "r2/ground/mt-st-helens/$name" --remote; done`
 - `msh-notes --dry-run` fetches and hashes the mountain's sources and says which changed; it calls no API and writes nothing. Without `--dry-run` it needs `ANTHROPIC_API_KEY` in the environment (the workflow's `notes` environment secret; never a file), and takes the model from `CLAUDE_MODEL`, default `claude-haiku-5-5`.
-- `msh-forecast` takes about 15 minutes, almost all of it waiting: NOMADS asks for 10 seconds between grib filter requests, and the GFS and HRRR runs need 66 of them (`request_spacing.py`). `--cache` keeps finished models, so a rerun after a failure skips them.
+- `msh-forecast` takes about 15 minutes, almost all of it waiting: NOMADS asks for 10 seconds between grib filter requests, and the GFS and HRRR runs need 66 of them (`request_spacing.py`). `--cache` keeps finished models, so a rerun after a failure skips them. The refresh runs it in two halves: `msh-forecast --fetch-for <id> [<id> ...] --models models.pkl` downloads once, read at every mountain's points inside one box holding them all (`shared_models.py`; the NOMADS requests stay 66 however many mountains), and `msh-forecast --mountain <id> --models models.pkl --out ...` builds one mountain's forecast from its share, which holds exactly what downloading for it alone would (`tests/test_shared_models.py`).
 
 ## What the notes step does
 
@@ -88,6 +88,7 @@ A change that is meant to move a number goes through a plan and makes the golden
 - `src/pipeline/forecast.py`, `update.py`: moved from the artifact, pinned by the golden tests (above).
 - `src/pipeline/mountain.py`, `mountain_fields.py`, `mountain_read.py`, `mountain_read_notes.py`: one mountain's config (`mountains/<id>.json`), its types, its field names and the check of its shape.
 - `src/pipeline/climo.py`: the stations' past seasons for `climo.json`, moved from the old page's `tools/climo_stations.py`. Run once a year after the season ends: `uv run --project pipeline python -m pipeline.climo --out r2/data/mt-st-helens/climo.json`, then upload it with `npx tsx src/scripts/ground/uploadGround.ts` (Peter runs that).
+- `src/pipeline/shared_models.py`: one model download for every live mountain, and each mountain's share of it.
 - `src/pipeline/park_estimate.py`: a sno-park's estimate from its config's fitted formulas.
 - `tests/`, `tests/fixtures/`: the tests and their sample pages, feed and starting state.
 - `scripts/check.sh`, `scripts/check_structure.py`: the checks.

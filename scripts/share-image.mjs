@@ -10,6 +10,9 @@
 // Usage: node scripts/share-image.mjs <data-folder> <out-file> [--chromium]
 //   <data-folder>  data.json, forecast.json, climo.json, satellite.json and
 //                  satellite-map-1920.webp, as a refresh writes or takes them
+//   --mountain ID  the mountain this run is for; any but the share page's
+//                  makes no image and exits 0 (one share image per mountain
+//                  comes with plan 07)
 //   --chromium     Playwright's own Chromium, drawing WebGL in software
 //                  (SwiftShader), for the GitHub runner, which has no GPU.
 //                  Without it, the installed Chrome (this Mac).
@@ -40,6 +43,7 @@ const CONTENT_TYPE = {
 };
 const DRAW_TIMEOUT_MS = 120_000;
 const CHROMIUM_FLAG = "--chromium";
+const MOUNTAIN_FLAG = "--mountain";
 // WebGL in software where there is no GPU. Chrome no longer falls back to
 // SwiftShader for WebGL on its own.
 const SOFTWARE_GL_ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
@@ -50,11 +54,18 @@ const say = (line) => {
 
 const args = process.argv.slice(2);
 const isChromium = args.includes(CHROMIUM_FLAG);
+const mountainAt = args.indexOf(MOUNTAIN_FLAG);
+const mountainId = mountainAt === -1 ? MOUNTAIN_ID : args[mountainAt + 1];
 const [dataFolder, outFile] = args
-  .filter((arg) => arg !== CHROMIUM_FLAG)
+  .filter((arg, at) => arg !== CHROMIUM_FLAG && at !== mountainAt && at !== mountainAt + 1)
   .map((arg) => resolve(arg));
 if (dataFolder === undefined || outFile === undefined) {
   throw new Error("usage: node scripts/share-image.mjs <data-folder> <out-file> [--chromium]");
+}
+
+if (mountainId !== MOUNTAIN_ID) {
+  say(`no share image for ${mountainId}: the share page is ${MOUNTAIN_ID}'s (plan 07)`);
+  process.exit(0);
 }
 
 async function isFile(path) {

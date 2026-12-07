@@ -1,7 +1,7 @@
 # 08. More mountains: Rainier, Hood, Adams, Shasta and others, set up mostly by scripts
 
 **Status:** In progress
-**Blocked by:** Stage B3 (data paths with the mountain id) and stage D's matrix refresh wait on Peter's approval of their plans below (they change the Worker and the workflow). Hood's written sources wait on Peter's approval of their rows. The new domain waits on Peter; nothing else does. The work stays on the branch `plan-08-more-mountains` until Hood is live (Peter, 2026-12-07).
+**Blocked by:** B3 and the matrix refresh are built on this branch and go live at the merge. Hood's written sources wait on Peter's approval of their rows. The new domain waits on Peter; nothing else does. The work stays on the branch `plan-08-more-mountains` until Hood is live (Peter, 2026-12-07).
 **Lands in:** `mountains/` (new: one config per mountain), `pipeline/` (settings, `forecast.py` and `update.py` lifted to read the config, a regional fetch), `scripts/` (the setup scripts, generalized from `msh-terrain.py`, `msh-routes.py`, `msh-skyline.py`), `src/pages/`, `src/lib/settings.ts`, `src/lib/dataRoute.ts`, `.github/workflows/refresh.yml`, `docs/Data-sources.md`, `mockups/mountains/`, `e2e/`
 **Last touched:** 2026-12-05, session 2026-12-05-01: the refresh workflow's duplicate keys fixed, St. Helens' written sources, ground and climo step in its config, the base snow kinds, the site at /peak/<id> with layout 4's picker, Hood's source rows drafted.
 
@@ -118,7 +118,7 @@ Changes the Worker, the refresh workflow and the bucket's keys. Peter approved t
   3. Push `main`, so the next refresh reads and writes the new keys. Steps 2 and 3 go between two refreshes (12:52 and 22:52 UTC): a refresh between them would write keys no longer served, and the page would show that run's data only after the next one.
   4. A week later, delete the old keys (a printed command).
 
-### D's refresh as a matrix of mountains (plan for Peter; not built)
+### D's refresh as a matrix of mountains (built; goes live at the merge)
 
 Shown before it is built (CLAUDE.md, Scope). Builds on B3's keys.
 
@@ -177,7 +177,7 @@ Peter, 2026-12-04: data belongs in R2; test fixtures stay in git. The ground fil
   - [x] Its config drafted with the ground, snow and notes blocks, its terrain, routes and skyline made (`mountains/mt-hood.json`, `mountains/mt-hood/`, `r2/terrain/mt-hood/`, `r2/ground/mt-hood/`). Timberline sorts as nearest station (Mt Hood Test Site); Mountaineer Trail 798 and Timberline Trail 600 are drawn, marked for Peter to confirm.
   - [x] Its written sources found and their rows drafted in `docs/Data-sources.md` under "Proposed for Mount Hood", evidence in `mountains/mt-hood/sources-draft.md`.
   - [ ] Peter approves the source rows (and Q-0020, asking Timberline), confirms the two routes, and the checklist in `mountains/mt-hood/setup-report.md` is done.
-- [ ] The refresh: one model fetch for all mountains, a matrix job per mountain, each publishing on its own. Stop and show Peter the workflow change before building it (CLAUDE.md, Scope).
+- [x] The refresh: one model fetch for all mountains, a matrix job per mountain, each publishing on its own. Stop and show Peter the workflow change before building it (CLAUDE.md, Scope). Peter approved the plan on 2026-12-07. Built as `refresh.yml` (the live list, the shared `models` download, then `refresh-mountain.yml` once per mountain, `fail-fast: false`) with `mountains/live.json` the one list; a mountain whose models download failed downloads for itself. Proved by pipeline/tests/test_shared_models.py (a mountain's share equals downloading for it alone, on the recorded run), the goldens unchanged, src/lib/workflowFiles.test.ts and src/lib/peakPaths.test.ts. Not yet run on GitHub: a run by hand from this branch is the test (session 2026-12-07-04).
 - [ ] Screenshots of the pilot's pages at phone, iPad and desktop widths, shown to Peter before its browser tests are final.
 
 ### E. The rest
@@ -215,3 +215,4 @@ Peter, 2026-12-04: data belongs in R2; test fixtures stay in git. The ground fil
 - 2026-12-07: Peter: hold this plan's work off `main` until a second mountain is live. It lives on the branch `plan-08-more-mountains` (the session's work of 2026-12-05 is its first commit), and later sessions on this plan work there; `main` keeps today's site and refresh. It merges into `main` with Hood's pages. Until then, a change on `main` to a file this plan touches (`src/lib/settings.ts`, `src/lib/README.md`, the pipeline's settings) means a small merge later.
 - 2026-12-07: Peter answered Q-0019: the picker lists only mountains that have a page, never one still to come. The "Coming later" entries are gone from the sheet and the desktop list, and the picker's browser tests are written. With St. Helens alone the sheet holds one mountain; the branch merges only once Hood is live, so the site never ships it that way.
 - 2026-12-07: Peter approved B3 and the matrix refresh plan. Built B3 on this branch: the Worker serves `/data/<id>/<file>` from the key of the same name and the old `/data/<file>` from St. Helens' files; the page, the link preview, the share image script, the refresh's keys, the local bucket fill and the ground scripts use the new paths; `copyToMountainKeys.ts` is the merge's first step. B2's refresh task ticked on run 47894165906. The matrix refresh is next; it builds on B3's keys and needs `forecast.py`'s fetch split from its per-mountain work.
+- 2026-12-07: Built the matrix refresh on this branch. `forecast.py`'s download is one function; `--fetch-for` downloads once for every mountain named, each point keyed by its mountain's id inside one box (`shared_models.py`), and `--models` builds one mountain's forecast from its share, which a test shows holds exactly what downloading for it alone gives. `refresh.yml` reads `mountains/live.json`, downloads the models once, and runs `refresh-mountain.yml` for each mountain with every artifact named by its id; a mountain whose shared download is missing downloads for itself. The share image is made only for the share page's mountain until plan 07 gives each its own. `mountains/live.json` is now the one list the site, the Worker and the refresh read. Not split: `forecast.py` and `update.py` into typed modules, which stays its own task.

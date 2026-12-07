@@ -2,10 +2,14 @@
 // setup scripts make once, kept in the R2 bucket under the mountain's id, not
 // in git (Q-0018). Apart from settings.ts, which is at its length limit.
 
-// The mountain this site's page is about, until each mountain has its page at
-// /peak/<id> (ADR-0017); the id names its files in the bucket.
+import liveMountainIds from "../../mountains/live.json" with { type: "json" };
+
+// The mountain whose sections the pages hold until each page follows its own
+// mountain (plan 08, stage D); the id names its files in the bucket.
 export const MOUNTAIN_ID = "mt-st-helens";
-export const MOUNTAIN_IDS: readonly string[] = [MOUNTAIN_ID];
+// Every live mountain, from mountains/live.json, the one list the site, the
+// Worker and the refresh workflow read (plan 08, stage D).
+export const MOUNTAIN_IDS: readonly string[] = liveMountainIds;
 // The old /data/<file> addresses, from before each mountain's data had its id
 // in the path (plan 08, B3), answer from this mountain's files: links shared
 // earlier name /data/share.jpg as their picture. Until the domain moves.

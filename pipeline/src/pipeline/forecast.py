@@ -16,6 +16,8 @@ and SNOTEL precipitation/depth, appended to forecast_log.json for later
 calibration of model snow against what actually fell.
 
 Usage: msh-forecast [--mountain ID] [--out forecast.json] [--log forecast_log.json] [--notes forecasters.json]
+       msh-forecast --fetch-for ID [ID ...] --models models.pkl   download once for every mountain named
+       msh-forecast --mountain ID --models models.pkl [--out ...]   one mountain's forecast from that download
 Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 """
 # MOVED UNCHANGED from reference/artifact-2026-12-02/tools/forecast.py.txt.
@@ -39,6 +41,10 @@ Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 #      GitHub's runners, so a refresh asks for the same days as before), and
 #      the clock is passed in, so tests/test_golden.py can pin
 #      forecast.json and the log byte for byte. No formula changed.
+#   8. Plan 08, stage D: the download is one function, so the refresh can
+#      download once for every live mountain (--fetch-for, shared_models.py)
+#      and build each mountain's forecast from its share (--models). Run
+#      without either, it downloads for one mountain as before.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
 # later step refactors it under the strict checks.
 import argparse, json, math, os, re, tempfile, time, statistics as st, datetime as dt
@@ -52,6 +58,8 @@ import pygrib
 from pipeline.mountain import Box, Mountain, Summit
 from pipeline.mountain_read import config_path, read_mountain
 from pipeline.request_spacing import RequestSpacing
+from pipeline.shared_models import ModelDownload, covering_box, mountain_share, shared_points
+from pipeline.shared_models import model_points as model_points  # tests read it here
 from pipeline.settings import DEFAULT_MOUNTAIN, GRIB_FILTER_SPACING_S, GRIB_FILTER_URL_PREFIX, USER_AGENT
 
 PT = ZoneInfo("America/Los_Angeles")
@@ -60,14 +68,6 @@ UA = {"User-Agent": USER_AGENT}
 GRIB_FILTER_TURNS = RequestSpacing(GRIB_FILTER_URL_PREFIX, GRIB_FILTER_SPACING_S, time.monotonic, time.sleep)
 GRIB_DIR = tempfile.gettempdir()
 
-
-
-def model_points(mountain: Mountain) -> dict[str, dict[str, object]]:
-    """Every place the models are read at: the config's points, then its SNOTEL stations."""
-    points = {p.key: {"lat": p.lat, "lon": p.lon, "nws": p.nws_grid} for p in mountain.points}
-    for st_ in mountain.stations:
-        points[st_.key] = {"lat": st_.lat, "lon": st_.lon, "nws": st_.nws_grid}
-    return points
 
 
 FT = 0.3048
@@ -694,23 +694,9 @@ def update_log(path, fc, obs, park_keys):
 
 
 # ------------------------------------------------------------------ main
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", default="forecast.json")
-    ap.add_argument("--log", default="forecast_log.json")
-    ap.add_argument("--notes", help="forecasters.json: short human-read summaries (NWAC etc.)")
-    ap.add_argument("--cache", help="save downloaded model data here (pickle) for reuse with --from-cache")
-    ap.add_argument("--from-cache", action="store_true", help="skip downloading; reuse --cache")
-    ap.add_argument("--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/")
-    a = ap.parse_args()
-    mountain = read_mountain(config_path(a.mountain))
-    points = model_points(mountain)
-    clock = lambda: dt.datetime.now(UTC)
-    if a.from_cache:
-        import pickle
-        runs, raw, nws_meta, errors = pickle.loads(Path(a.cache).read_bytes())
-        return finish(a, mountain, runs, raw, nws_meta, errors, clock)
-
+def download(points, gfs_box: Box, hrrr_box: Box, clock, cache=None) -> ModelDownload:
+    """Every model's latest run, read at the points; a model that fails is named in errors.
+    cache: a path whose .partial file keeps finished models, so a rerun skips them."""
     runs, raw, errors = {}, {}, {}
     jobs = {
         "gfs":  lambda: (latest_gfs(clock()), None),
@@ -724,17 +710,17 @@ def main():
         except Exception as e:
             errors[name] = str(e)
     fetchers = {
-        "gfs":  lambda: fetch_gfs(runs["gfs"], points, mountain.nomads.gfs_box),
+        "gfs":  lambda: fetch_gfs(runs["gfs"], points, gfs_box),
         "ifs":  lambda: fetch_ecmwf("ifs/0p25/oper", runs["ifs"], ECMWF_HOURS, points),
         "aifs": lambda: fetch_ecmwf("aifs-single/0p25/oper", runs["aifs"], AIFS_HOURS, points),
-        "hrrr": lambda: fetch_hrrr(runs["hrrr"], points, mountain.nomads.hrrr_box),
+        "hrrr": lambda: fetch_hrrr(runs["hrrr"], points, hrrr_box),
     }
     import pickle, threading
     lock = threading.Lock()
     partial = {}
-    if a.cache:
+    if cache:
         try:
-            partial = pickle.loads(Path(a.cache + ".partial").read_bytes())   # models finished by an earlier, interrupted run
+            partial = pickle.loads(Path(cache + ".partial").read_bytes())   # models finished by an earlier, interrupted run
         except Exception:
             partial = {}
     def run_one(n):
@@ -742,10 +728,10 @@ def main():
         if key in partial:
             return partial[key]
         res = fetchers[n]()
-        if a.cache:
+        if cache:
             with lock:
                 partial[key] = res
-                Path(a.cache + ".partial").write_bytes(pickle.dumps(partial))
+                Path(cache + ".partial").write_bytes(pickle.dumps(partial))
         return res
     with cf.ThreadPoolExecutor(4) as ex:
         futs = {n: ex.submit(run_one, n) for n in fetchers if n in runs}
@@ -762,10 +748,44 @@ def main():
         raw["nws"] = nws_raw
     except Exception as e:
         errors["nws"] = str(e); nws_meta = {}
+    return ModelDownload(runs=runs, raw=raw, nws_meta=nws_meta, errors=errors)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", default="forecast.json")
+    ap.add_argument("--log", default="forecast_log.json")
+    ap.add_argument("--notes", help="forecasters.json: short human-read summaries (NWAC etc.)")
+    ap.add_argument("--cache", help="save downloaded model data here (pickle) for reuse with --from-cache")
+    ap.add_argument("--from-cache", action="store_true", help="skip downloading; reuse --cache")
+    ap.add_argument("--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/")
+    ap.add_argument("--fetch-for", nargs="+", metavar="ID",
+                    help="download once for every mountain named, into --models, and stop")
+    ap.add_argument("--models", help="a shared download (pickle): written with --fetch-for, else read for --mountain")
+    a = ap.parse_args()
+    clock = lambda: dt.datetime.now(UTC)
+    import pickle
+    if a.fetch_for:
+        if not a.models:
+            raise SystemExit("forecast: --fetch-for needs --models, the file to write")
+        mountains = [read_mountain(config_path(m)) for m in a.fetch_for]
+        shared = download(shared_points(mountains),
+                          covering_box(m.nomads.gfs_box for m in mountains),
+                          covering_box(m.nomads.hrrr_box for m in mountains), clock, a.cache)
+        Path(a.models).write_bytes(pickle.dumps(shared))
+        print("runs:", {m: t.strftime("%d %HZ") for m, t in shared.runs.items()}, "errors:", shared.errors)
+        return
+    mountain = read_mountain(config_path(a.mountain))
+    if a.models:
+        share = mountain_share(pickle.loads(Path(a.models).read_bytes()), mountain.id)
+        return finish(a, mountain, share.runs, share.raw, share.nws_meta, share.errors, clock)
+    if a.from_cache:
+        runs, raw, nws_meta, errors = pickle.loads(Path(a.cache).read_bytes())
+        return finish(a, mountain, runs, raw, nws_meta, errors, clock)
+    got = download(model_points(mountain), mountain.nomads.gfs_box, mountain.nomads.hrrr_box, clock, a.cache)
     if a.cache:
-        import pickle
-        Path(a.cache).write_bytes(pickle.dumps((runs, raw, nws_meta, errors)))
-    finish(a, mountain, runs, raw, nws_meta, errors, clock)
+        Path(a.cache).write_bytes(pickle.dumps((got.runs, got.raw, got.nws_meta, got.errors)))
+    finish(a, mountain, got.runs, got.raw, got.nws_meta, got.errors, clock)
 
 
 def finish(a: object, mountain: Mountain, runs: object, raw: object, nws_meta: object, errors: object,

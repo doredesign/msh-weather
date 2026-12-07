@@ -29,7 +29,7 @@ The project record lives in the repo, in `docs/hub/`. **`docs/hub/README.md` is 
 | Changing the 3D view's ground or its routes        | `plans/03-turn-the-mountain.md`, then `scripts/mountain-setup.py --ground <id>` and `mountains/<id>/setup.json` (it writes `r2/`; see README, Ground data) |
 | Changing the share image (link previews)           | `plans/07-share-image.md`, then `src/pages/share.astro` and `scripts/share-image.mjs`                                                                      |
 | Changing a mountain's settings, or adding one      | `mountains/README.md`, then `plans/08-more-mountains.md`                                                                                                   |
-| Changing the refresh pipeline or its schedule      | `pipeline/README.md`, then `.github/workflows/refresh.yml`                                                                                                 |
+| Changing the refresh pipeline or its schedule      | `pipeline/README.md`, then `.github/workflows/refresh.yml` and `refresh-mountain.yml`                                                                      |
 | Creating the bucket, tokens or GitHub secrets      | `docs/One-time-setup.md` (Peter runs every command in it)                                                                                                  |
 
 Each directory under `src/` and `pipeline/` has a README of its own. A plan that lands a directory adds it to this table in the same change.

@@ -1,9 +1,9 @@
 // The mountains that have pages, each read from its config and checked
 // (mountainConfig.ts). A config is listed here only once its setup checklist
 // is done: a draft such as mountains/mt-hood.json is refused by the reader on
-// purpose, so the site never reads every file in mountains/. The ids are
-// groundSettings.ts's MOUNTAIN_IDS, which the Worker reads too; a test holds
-// the two lists together.
+// purpose, so the site never reads every file in mountains/. The live ids
+// are mountains/live.json (groundSettings.ts's MOUNTAIN_IDS); this table only
+// finds each one's config, and a test holds the two together.
 
 import stHelens from "../../mountains/mt-st-helens.json" with { type: "json" };
 import type { MountainConfig } from "./mountainConfig";
