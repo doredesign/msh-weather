@@ -2,7 +2,7 @@
 # generated data never enter git.
 
 # Dependencies and build output
-node_modules/
+node_modules
 dist/
 .astro/
 .wrangler/
@@ -35,7 +35,7 @@ public/data/
 # Ground data, made once per mountain and kept in the R2 bucket, never in git
 # (plan 08, stage B2). r2/ mirrors the bucket's keys for uploads; the copies
 # in public/ are for local viewing (src/scripts/ground/fetchGround.ts) and the share job.
-/r2/
+/r2
 public/terrain/
 # The pipeline's state lives in the R2 bucket under state/ (ADR-0016); a local
 # copy is only ever a scratch download
