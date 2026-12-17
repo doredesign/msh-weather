@@ -1,6 +1,7 @@
 // The header's moving parts: when the data was refreshed, the season switch
 // and the two readouts (src/lib/readouts.ts picks the main page's).
 
+import { estimateMark } from "../lib/estimateBasis";
 import { parkShortName, refreshedText } from "../lib/pageText";
 import { pickReadouts, readConditions } from "../lib/readouts";
 import type { Mode, Readout } from "../lib/seasonView";
@@ -8,6 +9,7 @@ import { isHugeReadout, MODES, parkReadout, snowComingReadout } from "../lib/sea
 import { MAIN_PARK } from "../lib/settings";
 import { toVerdict } from "../lib/verdict";
 import { byId, make, replaceChildren, setPressed } from "./dom";
+import { MARK_PLACE, markNodes } from "./estimateMarkView";
 import type { PageActions, PageState } from "./state";
 
 const MODE_ATTRIBUTE = "data-mode";
@@ -24,6 +26,7 @@ export function headerReadouts(state: PageState): Readout[] {
       shortName: parkShortName(park),
       now: park.now,
       verdict: toVerdict(park.verdict),
+      mark: estimateMark(park),
     }),
     snowComingReadout(state.page.forecast.parks[state.park].days, state.today),
   ];
@@ -40,13 +43,20 @@ function readoutElement(readout: Readout, isHuge: boolean): HTMLElement {
     figure.append(make("span", "font-display text-xl font-bold sm:text-3xl", [readout.unit]));
   }
   const tone = readout.isLoud ? "text-white" : "text-peach";
-  return make("div", "min-w-0", [
-    make("p", "font-display text-[0.95rem] leading-tight font-bold sm:text-xl", [readout.name]),
-    figure,
-    make("p", `mt-2 text-[0.95rem] leading-snug font-medium sm:mt-3 sm:text-lg ${tone}`, [
-      readout.note,
-    ]),
+  const noteClass = `mt-2 text-[0.95rem] leading-snug font-medium sm:mt-3 sm:text-lg ${tone}`;
+  const name = make("p", "font-display text-[0.95rem] leading-tight font-bold sm:text-xl", [
+    readout.name,
   ]);
+  if (readout.mark === null) {
+    return make("div", "min-w-0", [name, figure, make("p", noteClass, [readout.note])]);
+  }
+  // The give or take chip sits beside the verdict; its panel follows it.
+  const [chip, panel] = markNodes(readout.mark, MARK_PLACE.HEADER);
+  const note = make("p", `flex flex-wrap items-center gap-x-2.5 gap-y-1 sm:gap-x-3 ${noteClass}`, [
+    make("span", "", [readout.note]),
+    chip,
+  ]);
+  return make("div", "min-w-0", [name, figure, note, panel]);
 }
 
 export function renderHeader(state: PageState): void {

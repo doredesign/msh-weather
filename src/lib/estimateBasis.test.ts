@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { BASIS_LEAD, estimateBasisBlurb } from "./estimateBasis";
+import { BASIS_LEAD, estimateBasisBlurb, estimateMark, splitAtLink } from "./estimateBasis";
 import { ESTIMATE_WAY, REPORT_SOURCE, REPORT_STATUS } from "./reportSettings";
 import { CALIBRATION_CREDIT } from "./settings";
 import {
@@ -13,12 +13,13 @@ import {
 
 const FS_URL = "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain";
 const MSHI_URL = "https://www.mshinstitute.org/current-conditions";
-const FS_USED = 'Forest Service, Dec 14: “about 8" of snow at Marble Mountain” (8 in).';
-const MSHI_WORDS =
-  "Mount St. Helens Institute, Dec 10, “about a foot of snow at Marble Mtn Sno-Park” (12 in).";
-const GIVE_OR_TAKE = "Give or take 8 in. Not a measurement.";
+const FS_LINK = { text: "Forest Service", url: FS_URL };
+const MSHI_LINK = { text: "Mount St. Helens Institute", url: MSHI_URL };
+const FS_USED = "Forest Service, Dec 14: about 8\u00a0in.";
+const MSHI_WORDS = "Mount St. Helens Institute, Dec 10: about 12\u00a0in.";
+const GIVE_OR_TAKE = "Give or take 8\u00a0in. Not a measurement.";
 const STATION_READINGS =
-  "Worked out by a formula from the SNOTEL stations nearby: June Lake 14 in (Wed 4:00 AM) and Pepper Creek 9 in (Wed 4:00 AM).";
+  "Worked out by a formula from the SNOTEL stations nearby: June Lake 14\u00a0in (Wed 4:00 AM) and Pepper Creek 9\u00a0in (Wed 4:00 AM).";
 
 const texts = (marble: ReturnType<typeof park>): string[] =>
   estimateBasisBlurb(marble)?.lines.map((line) => line.text) ?? [];
@@ -32,34 +33,36 @@ describe("the estimate's basis, in words", () => {
   it("starts from a fresh report, carried forward by the stations, and says why another was not used", () => {
     const blurb = estimateBasisBlurb(park({ now: 6.4, basis: estimateBasis() }));
     expect(blurb).toEqual({
-      title: "About 6 in.",
+      title: "About 6\u00a0in.",
       lead: BASIS_LEAD,
       lines: [
-        { text: FS_USED, url: FS_URL },
+        { text: FS_USED, link: FS_LINK, isAside: false },
         {
-          text: "Since then the SNOTEL stations nearby (June Lake and Pepper Creek) point to 1.6 in less.",
-          url: null,
+          text: "Since then the SNOTEL stations nearby (June Lake and Pepper Creek) show the snow down 1.6\u00a0in.",
+          link: null,
+          isAside: false,
         },
         {
-          text: `Not used: ${MSHI_WORDS} The snow changed too much since (the stations point to 9 in more).`,
-          url: MSHI_URL,
+          text: `Not used: ${MSHI_WORDS} The snow changed too much since (the stations show it up 9\u00a0in).`,
+          link: MSHI_LINK,
+          isAside: true,
         },
-        { text: GIVE_OR_TAKE, url: null },
+        { text: GIVE_OR_TAKE, link: null, isAside: true },
       ],
     });
   });
 
-  it("says the stations point to more snow after a rise", () => {
+  it("says the stations show the snow up after a rise", () => {
     const basis = estimateBasis({ reports: [basisReport({ change_in: 2.04 })] });
     expect(texts(park({ now: 10, basis }))).toContain(
-      "Since then the SNOTEL stations nearby (June Lake and Pepper Creek) point to 2 in more.",
+      "Since then the SNOTEL stations nearby (June Lake and Pepper Creek) show the snow up 2\u00a0in.",
     );
   });
 
   it("says about the same when the change rounds to nothing", () => {
     const basis = estimateBasis({ reports: [basisReport({ change_in: -0.3 })] });
     expect(texts(park({ now: 7.7, basis }))).toContain(
-      "Since then the SNOTEL stations nearby (June Lake and Pepper Creek) point to about the same depth.",
+      "Since then the SNOTEL stations nearby (June Lake and Pepper Creek) show the snow about the same.",
     );
   });
 
@@ -74,9 +77,9 @@ describe("the estimate's basis, in words", () => {
     const basis = estimateBasis({ reports: [basisReport(), sameDay] });
     expect(texts(park({ now: 6.9, basis }))).toEqual([
       FS_USED,
-      "Mount St. Helens Institute, Dec 14: “about a foot of snow at Marble Mtn Sno-Park” (9 in).",
-      "They are from the same day, so this starts from halfway between them: 8.5 in.",
-      "Since then the SNOTEL stations nearby (June Lake and Pepper Creek) point to 1.6 in less.",
+      "Mount St. Helens Institute, Dec 14: about 9\u00a0in.",
+      "They are from the same day, so this starts halfway between them, at 8.5\u00a0in.",
+      "Since then the SNOTEL stations nearby (June Lake and Pepper Creek) show the snow down 1.6\u00a0in.",
       GIVE_OR_TAKE,
     ]);
   });
@@ -113,13 +116,13 @@ describe("the estimate's basis when the formula is used", () => {
 
   it("names the stations, their latest depths and Pacific times, and the formula's calibration", () => {
     expect(estimateBasisBlurb(formula([]))).toEqual({
-      title: "About 11 in.",
+      title: "About 11\u00a0in.",
       lead: BASIS_LEAD,
       lines: [
-        { text: STATION_READINGS, url: null },
-        { text: CALIBRATION_CREDIT, url: null },
-        { text: "No recent depth report from the sno-park.", url: null },
-        { text: GIVE_OR_TAKE, url: null },
+        { text: STATION_READINGS, link: null, isAside: false },
+        { text: CALIBRATION_CREDIT, link: null, isAside: false },
+        { text: "No recent depth report from the sno-park.", link: null, isAside: false },
+        { text: GIVE_OR_TAKE, link: null, isAside: true },
       ],
     });
   });
@@ -129,7 +132,7 @@ describe("the estimate's basis when the formula is used", () => {
     expect(texts(formula([old]))).toEqual([
       STATION_READINGS,
       CALIBRATION_CREDIT,
-      'Not used: Forest Service, Dec 1, “about 8" of snow at Marble Mountain” (8 in). More than a week old.',
+      "Not used: Forest Service, Dec 1: about 8\u00a0in. More than a week old.",
       GIVE_OR_TAKE,
     ]);
   });
@@ -141,7 +144,7 @@ describe("the estimate's basis when the formula is used", () => {
       status: REPORT_STATUS.NO_FORMULA,
     });
     expect(texts(formula([unread]))).toContain(
-      `Not used: ${FS_USED.replace(":", ",")} No station reading that day to carry it forward.`,
+      `Not used: ${FS_USED} No station reading that day to carry it forward.`,
     );
   });
 
@@ -150,8 +153,8 @@ describe("the estimate's basis when the formula is used", () => {
     expect(texts(formula([dropped, instituteReport()]))).toEqual([
       STATION_READINGS,
       CALIBRATION_CREDIT,
-      `Not used: ${FS_USED.replace(":", ",")} The snow changed too much since (the stations point to 7.2 in less).`,
-      `Not used: ${MSHI_WORDS} The snow changed too much since (the stations point to 9 in more).`,
+      `Not used: ${FS_USED} The snow changed too much since (the stations show it down 7.2\u00a0in).`,
+      `Not used: ${MSHI_WORDS} The snow changed too much since (the stations show it up 9\u00a0in).`,
       GIVE_OR_TAKE,
     ]);
   });
@@ -176,12 +179,71 @@ describe("the estimate's basis when the formula is used", () => {
     expect(() => estimateBasisBlurb(formula([basisReport()]))).toThrow("formula was used");
   });
 
-  it("keeps a report's phrase exactly as the source wrote it, as plain text", () => {
+  // Holds the phone layout: "down 1.6" ended one line and "in." began the next.
+  it("never lets a number and its inches split across lines", () => {
+    const blurb = estimateBasisBlurb(park({ now: 6.4, basis: estimateBasis() }));
+    const words = [blurb?.title ?? "", ...(blurb?.lines.map((line) => line.text) ?? [])].join(" ");
+    expect(words).toMatch(/\d\u00a0in\b/);
+    expect(words).not.toMatch(/\d in\b/);
+  });
+
+  // Holds the page's one way of writing inches (Vocabulary, docs/hub/README.md):
+  // the source's own wording put an inch mark inside a quote ("about 8"" of
+  // snow"), and "1.6\u00a0in less" read as if "in" were a preposition.
+  it("writes inches the page's one way: no inch marks, no quoted source text, up or down", () => {
     const markup = basisReport({
       source: REPORT_SOURCE.MSHI,
-      phrase: "<b>a foot</b>",
-      status: REPORT_STATUS.TOO_OLD,
+      phrase: '<b>about 8" of snow</b>',
+      change_in: 7.2,
+      status: REPORT_STATUS.CHANGED,
     });
-    expect(texts(formula([markup])).join(" ")).toContain("“<b>a foot</b>”");
+    const words = [
+      ...texts(formula([markup, instituteReport({ status: REPORT_STATUS.TOO_OLD })])),
+      ...texts(park({ now: 6.4, basis: estimateBasis() })),
+    ].join(" ");
+    expect(words).not.toMatch(/["“”]/);
+    expect(words).not.toContain("<b>");
+    expect(words).not.toMatch(/ in (less|more)\b/);
+  });
+});
+
+describe("a line cut around its link", () => {
+  it("sets the source's name apart so the page can link it", () => {
+    const line = { text: `Not used: ${MSHI_WORDS}`, link: MSHI_LINK, isAside: true };
+    expect(splitAtLink(line)).toEqual({
+      before: "Not used: ",
+      link: MSHI_LINK,
+      after: ", Dec 10: about 12\u00a0in.",
+    });
+  });
+
+  it("leaves a line without a link whole", () => {
+    const line = { text: GIVE_OR_TAKE, link: null, isAside: true };
+    expect(splitAtLink(line)).toEqual({ before: GIVE_OR_TAKE, link: null, after: "" });
+  });
+
+  it("refuses a link whose words are not in the line", () => {
+    const line = { text: GIVE_OR_TAKE, link: FS_LINK, isAside: false };
+    expect(() => splitAtLink(line)).toThrow('"Forest Service" is not in the line');
+  });
+});
+
+describe("the mark beside the estimate", () => {
+  it("is a give or take chip that names the number it explains", () => {
+    const mark = estimateMark(park({ now: 6.4, err: 8, basis: estimateBasis() }));
+    expect(mark?.chip).toBe("±\u00a08\u00a0in");
+    expect(mark?.name).toBe("Give or take 8 in: how 6 in was worked out");
+    expect(mark?.blurb.title).toBe("About 6\u00a0in.");
+  });
+
+  it("is absent for data written before reported depths, so the page looks as before", () => {
+    expect(estimateMark(park())).toBeNull();
+  });
+
+  it("names a missing estimate plainly", () => {
+    const basis = estimateBasis({ way: ESTIMATE_WAY.FORMULA, reports: [] });
+    expect(estimateMark(park({ now: null, basis }))?.name).toBe(
+      "Give or take 8 in: how this was worked out",
+    );
   });
 });

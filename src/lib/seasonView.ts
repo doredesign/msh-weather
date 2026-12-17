@@ -3,6 +3,7 @@
 // link fragment that picks one, and the header's two readouts.
 
 import type { ParkModelDay } from "./dataShapes";
+import type { EstimateMark } from "./estimateBasis";
 import { formatInches, formatSnow, sum } from "./format";
 import { LONE_BUTTE_HASH, SNOW_COMING_DAYS } from "./settings";
 import type { Verdict } from "./verdict";
@@ -84,12 +85,16 @@ export interface Readout {
   unit: string | null;
   note: string;
   isLoud: boolean;
+  // How a sno-park's estimate was worked out, beside the note; null for any
+  // other readout, and for data written before reported depths (plan 09).
+  mark: EstimateMark | null;
 }
 
 export interface ParkReadoutInput {
   shortName: string;
   now: number | null;
   verdict: Verdict;
+  mark: EstimateMark | null;
 }
 
 export function parkReadout(park: ParkReadoutInput): Readout {
@@ -99,6 +104,7 @@ export function parkReadout(park: ParkReadoutInput): Readout {
     unit: "in",
     note: VERDICT_SHORT[park.verdict],
     isLoud: false,
+    mark: park.mark,
   };
 }
 
@@ -115,6 +121,7 @@ export function snowComingReadout(days: readonly ParkModelDay[], today: string):
     unit: "in",
     note: `Next ${String(SNOW_COMING_DAYS)} days`,
     isLoud: false,
+    mark: null,
   };
 }
 

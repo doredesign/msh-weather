@@ -96,3 +96,4 @@ It may adopt new math only if, fitted on the older two thirds of the log and tes
 
 - 2026-12-16: Written after Peter asked how to learn from our misses, and noted the data is messy and the real world has to be taken into account (session 2026-12-16-01).
 - 2026-12-16: Peter: assume the Forest Service's depth is measured until we know otherwise (Q-0020). An echo flag warns; it no longer drops pairs.
+- 2026-12-16: Peter's first observation on site, kept in `mountains/mt-st-helens/observations.json` for the scorecard: 6 in measured at Marble Mountain Sno-Park at noon, and snow falling above about 2,200 ft while the page showed rain there. The page showed 11.0 in from the formula that day; a run at 5:42 PM gave 13.1 in by the formula and 8.5 in carried forward from the Forest Service's Dec 14 report. A measurement by us is the best check the scorecard will have, and the rain or snow call is a miss the plan does not yet score.

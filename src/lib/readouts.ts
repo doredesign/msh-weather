@@ -8,6 +8,7 @@
 import type { BivouacStatus } from "./bivouac";
 import { bivouacStatus } from "./bivouac";
 import type { DatedValue, LevelPeriod, MountainLevel, PageData, ParkModelDay } from "./dataShapes";
+import { estimateMark } from "./estimateBasis";
 import { DASH, DATE_STYLE, formatDate, formatNumber, formatSnow, sum } from "./format";
 import type { NextDay } from "./mountain";
 import { levelById, nextDay, PERIOD_TYPE, rainSpread, TRACE_IN } from "./mountain";
@@ -75,6 +76,7 @@ const rainOnSnow: Rule = (conditions) => {
     unit: "in",
     note: `${wordedDay(rain.date, conditions.today)}, on the snow`,
     isLoud: true,
+    mark: null,
   };
 };
 
@@ -84,6 +86,7 @@ const summitWindReadout = (summit: NextDay, isLoud: boolean): Readout => ({
   unit: "mph",
   note: "Next 24 hours",
   isLoud,
+  mark: null,
 });
 
 const highWind: Rule = (conditions) =>
@@ -105,6 +108,7 @@ const freshSnowRule: Rule = (conditions) => {
     unit: "in",
     note: `Last ${String(RULE.FRESH_SNOW_DAYS)} days at ${conditions.park.shortName}`,
     isLoud: true,
+    mark: null,
   };
 };
 
@@ -119,6 +123,7 @@ const warmUp: Rule = (conditions) => {
     unit: "ft",
     note: "Above the summit, next 24 hours",
     isLoud: true,
+    mark: null,
   };
 };
 
@@ -130,6 +135,7 @@ const stormUpHigh: Rule = ({ summit }) => {
       unit: "in",
       note: "Next 24 hours",
       isLoud: true,
+      mark: null,
     };
   }
   if (summit.rain >= RULE.STORM_RAIN_IN) {
@@ -139,6 +145,7 @@ const stormUpHigh: Rule = ({ summit }) => {
       unit: "in",
       note: "Next 24 hours",
       isLoud: true,
+      mark: null,
     };
   }
   return null;
@@ -153,6 +160,7 @@ const summitWindow: Rule = ({ summit }) => {
     unit: null,
     note: `Wind to ${String(summit.wind)} mph, next 24 hours`,
     isLoud: false,
+    mark: null,
   };
 };
 
@@ -165,6 +173,7 @@ const freezingLevel = ({ summit }: Conditions): Readout => ({
       ? `${formatSnow(summit.snow)} in new snow up top`
       : "No new snow up top",
   isLoud: false,
+  mark: null,
 });
 
 const bivouacReadout = (bivouac: BivouacStatus): Readout => ({
@@ -173,6 +182,7 @@ const bivouacReadout = (bivouac: BivouacStatus): Readout => ({
   unit: null,
   note: bivouac.since === null ? "Forest Service" : `Since ${bivouac.since}`,
   isLoud: true,
+  mark: null,
 });
 
 const firstThatApplies = (rules: readonly Rule[], conditions: Conditions): Readout | null => {
@@ -221,6 +231,7 @@ export function readConditions(page: PageData, today: string): Conditions {
       shortName: parkShortName(estimate),
       now: estimate.now,
       verdict: toVerdict(estimate.verdict),
+      mark: estimateMark(estimate),
     },
     series: estimate.series,
     parkDays: forecast.parks[MAIN_PARK].days,

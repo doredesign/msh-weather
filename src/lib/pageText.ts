@@ -3,6 +3,8 @@
 
 import type { ForecastData, ParkData, SiteData, WrittenNote } from "./dataShapes";
 import { lastOf } from "./dataShapes";
+import type { EstimateMark } from "./estimateBasis";
+import { estimateMark } from "./estimateBasis";
 import {
   DATE_STYLE,
   formatDate,
@@ -45,8 +47,20 @@ export function refreshedText(generatedUtc: string, now: Date): string {
   return `Refreshed ${when}${isStale ? " (more than a day old)" : ""}`;
 }
 
-export function snowDepthIntro(park: ParkData, pastSeasons: number): string {
-  return `Estimated depth at ${park.name} now: ${formatInches(park.now)} in, give or take ${String(park.err)} in. The chart runs from October 1, with a rough projection through the 7-day forecast and what the same dates looked like in ${String(pastSeasons)} past seasons. To see what a SNOTEL station measured, pick it under Show.`;
+// The snow depth chart's opening words, cut around "give or take 8 in", which
+// becomes the mark on how the estimate was worked out when the data has one.
+export interface SnowDepthIntro {
+  before: string;
+  giveOrTake: string;
+  after: string;
+}
+
+export function snowDepthIntro(park: ParkData, pastSeasons: number): SnowDepthIntro {
+  return {
+    before: `Estimated depth at ${park.name} now: ${formatInches(park.now)} in, `,
+    giveOrTake: `give or take ${String(park.err)} in`,
+    after: `. The chart runs from October 1, with a rough projection through the 7-day forecast and what the same dates looked like in ${String(pastSeasons)} past seasons. To see what a SNOTEL station measured, pick it under Show.`,
+  };
 }
 
 export function stationDepthIntro(title: string, elev: number, pastSeasons: number): string {
@@ -172,14 +186,23 @@ export function modelRunsLead(forecast: ForecastData): string {
 export const MODEL_RUNS_TAIL = ", which is built on the GFS model included here.";
 
 // Climbing season: the sno-park in one line.
+// Below this the sno-parks line says there is no snow rather than a depth.
+const NO_SNOW_BELOW_IN = 0.5;
+const hasSnow = (park: ParkData): boolean => (park.now ?? 0) >= NO_SNOW_BELOW_IN;
+
 export function parkOneLine(park: ParkData): string {
   const name = parkShortName(park);
-  if ((park.now ?? 0) < 0.5) {
+  if (!hasSnow(park)) {
     const snowDays = park.series.filter(([, inches]) => inches >= 1).map(([date]) => date);
     if (snowDays.length === 0) return `No snow at ${name} this season.`;
     return `No snow at ${name} since ${formatDate(lastOf(snowDays, "snow day"), DATE_STYLE.LONG)}.`;
   }
   return `Snow at ${name}: about ${formatInches(park.now)} in.`;
+}
+
+// The mark goes on the sno-parks line only when the line gives a depth.
+export function parksLineMark(park: ParkData): EstimateMark | null {
+  return hasSnow(park) ? estimateMark(park) : null;
 }
 
 export function pastPeek(enough: number, count: number, date: string, park: ParkData): string {

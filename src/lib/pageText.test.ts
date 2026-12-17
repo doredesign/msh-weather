@@ -8,6 +8,7 @@ import {
   dataUrl,
   forecasterNotes,
   parkOneLine,
+  parksLineMark,
   pastIntro,
   refreshedText,
   reportCards,
@@ -19,7 +20,14 @@ import {
   stationsPeek,
 } from "./pageText";
 import { LEVEL, PARK } from "./settings";
-import { levelPeriod, modelPeriod, mountainLevel, park, spread } from "./testing/fixtures";
+import {
+  estimateBasis,
+  levelPeriod,
+  modelPeriod,
+  mountainLevel,
+  park,
+  spread,
+} from "./testing/fixtures";
 import { toVerdict, VERDICT } from "./verdict";
 
 const NOTE = {
@@ -141,6 +149,19 @@ describe("notes", () => {
   });
 });
 
+describe("the sno-parks line's mark", () => {
+  it("shows when the line gives a depth and the data says how it was worked out", () => {
+    expect(parksLineMark(park({ now: 6.4, basis: estimateBasis() }))?.chip).toBe(
+      "±\u00a08\u00a0in",
+    );
+  });
+
+  it("stays off a line that says there is no snow, and off data without a basis", () => {
+    expect(parksLineMark(park({ now: 0, basis: estimateBasis() }))).toBeNull();
+    expect(parksLineMark(park({ now: 6.4 }))).toBeNull();
+  });
+});
+
 describe("parkOneLine", () => {
   it("gives the sno-park's depth, or its last snow day when it has none", () => {
     expect(parkOneLine(siteData().parks.marble)).toBe("Snow at Marble Mountain: about 2 in.");
@@ -232,8 +253,16 @@ describe("the data boundary", () => {
 
 describe("the snow depth chart's words", () => {
   it("points the reader at the station picker, as the old page did", () => {
-    expect(snowDepthIntro(park(), 18)).toContain(
+    expect(snowDepthIntro(park(), 18).after).toContain(
       "To see what a SNOTEL station measured, pick it under Show.",
+    );
+  });
+
+  it("sets the give or take apart, so it can become the mark, and reads whole when joined", () => {
+    const intro = snowDepthIntro(park({ now: 6.4 }), 18);
+    expect(intro.giveOrTake).toBe("give or take 8 in");
+    expect(`${intro.before}${intro.giveOrTake}${intro.after}`).toMatch(
+      /^Estimated depth at Marble Mountain Sno-Park now: 6 in, give or take 8 in\. The chart runs/,
     );
   });
 

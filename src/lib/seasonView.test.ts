@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { ParkModelDay } from "./dataShapes";
+import { estimateMark } from "./estimateBasis";
 import {
   hashForMode,
   isHugeReadout,
@@ -12,6 +13,7 @@ import {
   SECTION_ORDER,
   snowComingReadout,
 } from "./seasonView";
+import { estimateBasis, park } from "./testing/fixtures";
 import { VERDICT } from "./verdict";
 
 describe("section order", () => {
@@ -48,13 +50,24 @@ describe("readHash and hashForMode", () => {
 
 describe("header readouts", () => {
   it("shows the sno-park's depth and short verdict in winter", () => {
-    expect(parkReadout({ shortName: "Marble Mountain", now: 1.5, verdict: VERDICT.BARE })).toEqual({
+    expect(
+      parkReadout({ shortName: "Marble Mountain", now: 1.5, verdict: VERDICT.BARE, mark: null }),
+    ).toEqual({
       name: "Marble Mountain",
       big: "2",
       unit: "in",
       note: "Not enough",
       isLoud: false,
+      mark: null,
     });
+  });
+
+  it("carries the mark on how the estimate was worked out, when the data has one", () => {
+    const mark = estimateMark(park({ now: 6.4, basis: estimateBasis() }));
+    expect(mark).not.toBeNull();
+    expect(
+      parkReadout({ shortName: "Marble Mountain", now: 6.4, verdict: VERDICT.THIN, mark }).mark,
+    ).toBe(mark);
   });
 
   it("adds up the middle forecast's snow for the next 3 days from today", () => {
@@ -76,14 +89,22 @@ describe("header readouts", () => {
       unit: "in",
       note: "Next 3 days",
       isLoud: false,
+      mark: null,
     });
   });
 
   it("sizes both readouts large only when both are short", () => {
-    expect(isHugeReadout([parkReadout({ shortName: "A", now: 12, verdict: VERDICT.FAIR })])).toBe(
-      true,
-    );
-    const closed = { name: "Climbers Bivouac", big: "Closed", unit: null, note: "", isLoud: true };
+    expect(
+      isHugeReadout([parkReadout({ shortName: "A", now: 12, verdict: VERDICT.FAIR, mark: null })]),
+    ).toBe(true);
+    const closed = {
+      name: "Climbers Bivouac",
+      big: "Closed",
+      unit: null,
+      note: "",
+      isLoud: true,
+      mark: null,
+    };
     expect(isHugeReadout([closed])).toBe(false);
   });
 });

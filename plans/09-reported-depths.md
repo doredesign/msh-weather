@@ -1,7 +1,7 @@
 # 09. Reported depths, and how each estimate was worked out
 
 **Status:** In progress
-**Blocked by:** Nothing. Stage D waits on Peter's pick of the info mark (stage C).
+**Blocked by:** Nothing.
 **Lands in:** `pipeline/` (the estimate log, a new step that reads reported depths, the carry forward rule, `update.py`), `.github/workflows/refresh.yml`, `src/lib/`, `src/client/`, `src/components/`, `mockups/estimate-info/`, `e2e/`, `docs/Data-sources.md`, `docs/hub/`
 **Last touched:** 2026-12-16, built up to Peter's pick of the info mark (session 2026-12-16-02).
 
@@ -92,7 +92,7 @@ With no usable report it names the stations, their latest depths and their times
 
 **C. The info mark, shown first (must)**
 
-- [ ] 3 variants in `mockups/estimate-info/` (with an `index.html` table) of the mark and its panel in the header readout, the snow depth section and the sno-parks line, on today's real example, at phone, iPad and desktop widths. Peter picks one.
+- [x] 3 variants in `mockups/estimate-info/` (with an `index.html` table) of the mark and its panel in the header readout, the snow depth section and the sno-parks line, on today's real example, at phone, iPad and desktop widths. Peter picks one. Peter picked variant 3, the give or take chip (ADR-0025).
 
 **D. The rule and the page (must)**
 
@@ -126,3 +126,5 @@ With no usable report it names the stations, their latest depths and their times
 - 2026-12-16: Written after checking what the Forest Service, the Institute, State Parks, the groomers and the plow contract publish (session 2026-12-16-01).
 - 2026-12-16: Added the estimate log as stage A, ahead of everything else, so plan 10 can measure the misses (Peter). Stages re-lettered.
 - 2026-12-16: Built everything that does not wait on Peter (session 2026-12-16-02): stages A, B and E, the rule, `update.py`, the workflow, the page's wording of `basis`, reported depths as rings on the season chart, and three info mark mockups (`mockups/estimate-info/`). Waiting on Peter: the `pyproject.toml` patch for the two new commands, seeding the two state files before the workflow is pushed, the info mark pick, and an OK of the rings. Then: the info mark in the three places on both pages, and the browser tests.
+- 2026-12-16: Peter picked variant 3, the give or take chip, and asked for one way of writing inches across the page (ADR-0025, the Vocabulary). The panel no longer quotes a source's words; it gives the number read and links the source, and a change reads "up 9 in" or "down 1.6 in". Building the chip into the page.
+- 2026-12-16: The chip is in the page: beside the verdict in the header, as the "give or take" in the snow depth intro, and on the sno-parks line, on both pages; a popover on iPad and desktop, the More menu's sheet on phones; nothing shows until the data carries `basis`. Numbers and "in" no longer split across lines in the panel. Not ticked until Peter OKs the screenshots and its browser tests are written. Found, not fixed: the header's focus ring is a low-contrast teal on the dark sky (the season pills too), and in dark mode the sheets dim the page lighter instead of darker (the More sheet too).

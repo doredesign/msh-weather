@@ -8,6 +8,7 @@ import { HIT_INDEX, READOUT_ROLE } from "../lib/chartTip";
 import { pastSeasonValues, pastSummary, seasonDayIndex } from "../lib/climo";
 import type { ClimoSeries } from "../lib/dataShapes";
 import { lastOf } from "../lib/dataShapes";
+import { estimateMark } from "../lib/estimateBasis";
 import { DATE_STYLE, formatDate } from "../lib/format";
 import {
   calibrationCaption,
@@ -44,6 +45,7 @@ import {
   replaceChildren,
   setPressed,
 } from "./dom";
+import { MARK_PLACE, markNodes } from "./estimateMarkView";
 import type { DepthActions, PageState } from "./state";
 import { isTouch, makeTooltip } from "./tooltip";
 
@@ -76,7 +78,15 @@ function renderSeasonIntro(state: PageState, source: SeasonSource): void {
   const sub = byId("season-sub");
   if (source.station === null) {
     const park = state.page.data.parks[state.park];
-    sub.textContent = snowDepthIntro(park, pastSummary(pastValues(state).values).count);
+    const intro = snowDepthIntro(park, pastSummary(pastValues(state).values).count);
+    const mark = estimateMark(park);
+    // With a mark, the sentence's own "give or take 8 in" is the chip.
+    replaceChildren(
+      sub,
+      mark === null
+        ? [`${intro.before}${intro.giveOrTake}${intro.after}`]
+        : [intro.before, ...markNodes(mark, MARK_PLACE.SEASON, intro.giveOrTake), intro.after],
+    );
     return;
   }
   const today = lastOf(source.chart.series, "snow depth reading")[0];

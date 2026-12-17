@@ -4,8 +4,11 @@
 import type { Tip } from "../lib/chartTip";
 import { make, replaceChildren } from "./dom";
 
-const TOOLTIP_CLASS =
-  "pointer-events-none absolute z-10 hidden max-w-[240px] min-w-[180px] rounded-lg border border-line bg-sheet px-2.5 py-2 text-[13px] leading-snug text-ink shadow-[0_6px_18px_rgba(13,27,42,.16)]";
+// The box's look, shared with the panel on how an estimate was worked out
+// (estimateMarkView.ts), so the page has one look for "more about this number".
+export const READOUT_BOX =
+  "rounded-lg border border-line bg-sheet px-2.5 py-2 text-[13px] leading-snug text-ink shadow-[0_6px_18px_rgba(13,27,42,.16)]";
+const TOOLTIP_CLASS = `pointer-events-none absolute z-10 hidden max-w-[240px] min-w-[180px] ${READOUT_BOX}`;
 const HIDDEN = "hidden";
 const OFFSET = 14;
 

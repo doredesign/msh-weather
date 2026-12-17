@@ -9,6 +9,7 @@ import {
   discussionIssued,
   forecasterNotes,
   parkOneLine,
+  parksLineMark,
   reportCards,
   reportsChecked,
   stationRows,
@@ -16,6 +17,7 @@ import {
 } from "../lib/pageText";
 import { AI_SUMMARY_LABEL } from "../lib/settings";
 import { byId, byIdOf, externalLink, LINK_CLASS, make, replaceChildren } from "./dom";
+import { MARK_PLACE, markNodes } from "./estimateMarkView";
 import type { PageState } from "./state";
 
 function noteCard(note: NoteCard): HTMLElement {
@@ -76,5 +78,10 @@ export function renderStations(state: PageState): void {
 }
 
 export function renderParksLine(state: PageState): void {
-  byId("parks-line").textContent = parkOneLine(state.page.data.parks[state.park]);
+  const park = state.page.data.parks[state.park];
+  const mark = parksLineMark(park);
+  replaceChildren(byId("parks-line"), [
+    parkOneLine(park),
+    ...(mark === null ? [] : [" ", ...markNodes(mark, MARK_PLACE.PARKS)]),
+  ]);
 }

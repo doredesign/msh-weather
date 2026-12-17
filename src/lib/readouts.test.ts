@@ -7,7 +7,14 @@ import type { Conditions } from "./readouts";
 import { freshSnow, pickReadouts, rainAhead, readConditions } from "./readouts";
 import { MODE } from "./seasonView";
 import { LEVEL } from "./settings";
-import { levelPeriod, modelPeriod, mountainLevel, spread } from "./testing/fixtures";
+import {
+  estimateBasis,
+  levelPeriod,
+  modelPeriod,
+  mountainLevel,
+  park,
+  spread,
+} from "./testing/fixtures";
 import { VERDICT } from "./verdict";
 
 const TODAY = "2026-12-04";
@@ -49,7 +56,7 @@ const rainPeriod = (date: string, inches: number) =>
 
 function conditions(overrides: Partial<Conditions> = {}): Conditions {
   return {
-    park: { shortName: "Marble Mountain", now: 10, verdict: VERDICT.THIN },
+    park: { shortName: "Marble Mountain", now: 10, verdict: VERDICT.THIN, mark: null },
     series: [
       ["2026-12-02", 10],
       ["2026-12-03", 10],
@@ -113,6 +120,7 @@ describe("pickReadouts in winter", () => {
       unit: "in",
       note: "Saturday, on the snow",
       isLoud: true,
+      mark: null,
     });
     expect(pickReadouts(MODE.WINTER, conditions({ series: FRESH }))[1]).toMatchObject({
       big: "6",
@@ -131,7 +139,7 @@ describe("pickReadouts in winter", () => {
   it("leaves rain on bare ground out", () => {
     const bare = conditions({
       parkLevel: RAINY,
-      park: { shortName: "Marble Mountain", now: 0, verdict: VERDICT.BARE },
+      park: { shortName: "Marble Mountain", now: 0, verdict: VERDICT.BARE, mark: null },
     });
     expect(secondName(MODE.WINTER, bare)).toBe("Snow coming");
   });
@@ -206,9 +214,28 @@ describe("the conditions", () => {
       },
     } as unknown as Parameters<typeof readConditions>[0];
     const read = readConditions(page, TODAY);
-    expect(read.park).toEqual({ shortName: "Marble Mountain", now: 2, verdict: VERDICT.BARE });
+    expect(read.park).toEqual({
+      shortName: "Marble Mountain",
+      now: 2,
+      verdict: VERDICT.BARE,
+      mark: null,
+    });
     expect(read.summitElevFt).toBe(8363);
     expect(read.bivouac).toBeNull();
     expect(read.parkDays).toBe(BIG_SNOW);
+  });
+
+  it("gives the sno-park's readout the mark on how its estimate was worked out", () => {
+    const marble = park({ now: 6.4, basis: estimateBasis() });
+    const page = {
+      data: { parks: { marble } },
+      forecast: {
+        mountain: { levels: [mountainLevel(LEVEL.SUMMIT), mountainLevel(LEVEL.MARBLE)] },
+        parks: { marble: { elev_ft: 2700, days: BIG_SNOW } },
+        access: {},
+      },
+    } as unknown as Parameters<typeof readConditions>[0];
+    const readout = pickReadouts(MODE.WINTER, readConditions(page, TODAY))[0];
+    expect(readout.mark?.chip).toBe("±\u00a08\u00a0in");
   });
 });

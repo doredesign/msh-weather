@@ -1,0 +1,15 @@
+{
+  "about": "What Peter saw on the mountain himself, kept as ground truth for plan 10's scorecard. Nothing reads this file yet and the page never shows it. Times are Pacific. Depths in inches, heights in feet.",
+  "observations": [
+    {
+      "date": "2026-12-16",
+      "time": "12:00",
+      "place": "marble",
+      "snow_depth_in": 6,
+      "falling": "snow",
+      "snow_level_ft": 2200,
+      "page_showed": "rain",
+      "note": "Snow on the ground measured at Marble Mountain Sno-Park. It was snowing above about 2,200 ft while the page showed rain at the sno-park. The page then showed the formula alone (11.0 in, per plan 09). A run on this Mac at 5:42 PM, with reported depths, gave 13.1 in by the formula and 8.5 in carried forward from the Forest Service's Dec 14 report."
+    }
+  ]
+}
