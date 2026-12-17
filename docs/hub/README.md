@@ -44,7 +44,8 @@ Topics in use: `architecture`, `hosting`, `pipeline`, `data-sources`, `licensing
 Use these words exactly, in code and in prose.
 
 - **Sno-park:** one of the two Washington State Parks winter parking lots the page reports on, Marble Mountain (2,700 ft) and Lone Butte (3,160 ft). Never a resort, a lot alone, or a trailhead.
-- **Estimate:** the snow depth at a sno-park worked out from nearby SNOTEL stations by a fitted formula, with its **typical error**. There is no gauge at either sno-park, so the page never calls it a measurement.
+- **Estimate:** the snow depth the page shows at a sno-park, worked out one of two ways (ADR-0023): the newest usable **reported depth**, carried forward by how much the formula moved since its date, or, with none, the **formula estimate** from nearby SNOTEL stations by a fitted formula. Either way it carries the formula's **typical error**. There is no gauge at either sno-park, so the page never calls it a measurement. How each one was worked out is its **basis**.
+- **Reported depth:** a snow depth at a sno-park that a person on the ground wrote into a page (the Forest Service's sno-park pages, the Mount St. Helens Institute's conditions report), with its date, read by a fixed pattern and never by Claude. Not a measurement by us; Q-0020 asks how the Forest Service gets its number.
 - **Verdict:** the plain word an estimate earns from fixed thresholds: good, fair, thin, or not enough snow. The thresholds have one home in the code.
 - **Projection:** the rough path of the estimate through the next seven days, from the forecast snow, melt and rain. Its **projection range** runs from the lowest to the highest model.
 - **SNOTEL station:** an NRCS automated snow site whose readings feed the estimate or give context. Called a station, never a sensor or a gauge.

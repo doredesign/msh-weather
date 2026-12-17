@@ -2,7 +2,10 @@
 // pipeline's shapes. Each builder takes only what a test cares about.
 
 import type {
+  BasisReport,
+  BasisStation,
   BivouacAccess,
+  EstimateBasis,
   LevelPeriod,
   ModelPeriod,
   MountainLevel,
@@ -11,7 +14,9 @@ import type {
   Spread,
   StationData,
 } from "../dataShapes";
+import { ESTIMATE_WAY, REPORT_SOURCE, REPORT_STATUS } from "../reportSettings";
 import type { LevelId } from "../settings";
+import { STATION } from "../settings";
 
 export const spread = (mid: number, low = mid, high = mid, count = 5): Spread => ({
   mid,
@@ -160,6 +165,52 @@ export function bivouacAccess(overrides: Partial<BivouacAccess> = {}): BivouacAc
     closes: null,
     url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/trailhead-climbers-bivouac-summer-climbing-route",
     checked_utc: "2026-12-02T22:56:52+00:00",
+    ...overrides,
+  };
+}
+
+// Plan 09's example, Marble Mountain on 2026-12-16: the Forest Service's Dec 14
+// report of about 8 in, carried forward by the formula's 1.6 in drop since.
+export function basisReport(overrides: Partial<BasisReport> = {}): BasisReport {
+  return {
+    source: REPORT_SOURCE.FOREST_SERVICE,
+    date: "2026-12-14",
+    depth_in: 8,
+    phrase: 'about 8" of snow at Marble Mountain',
+    url: "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain",
+    formula_then_in: 12.6,
+    change_in: -1.6,
+    status: REPORT_STATUS.USED,
+    ...overrides,
+  };
+}
+
+// The Institute's Dec 10 report, refused: the formula rose 9 in after it.
+export function instituteReport(overrides: Partial<BasisReport> = {}): BasisReport {
+  return basisReport({
+    source: REPORT_SOURCE.MSHI,
+    date: "2026-12-10",
+    depth_in: 12,
+    phrase: "about a foot of snow at Marble Mtn Sno-Park",
+    url: "https://www.mshinstitute.org/current-conditions",
+    formula_then_in: 2,
+    change_in: 9,
+    status: REPORT_STATUS.CHANGED,
+    ...overrides,
+  });
+}
+
+export const basisStations = (): BasisStation[] => [
+  { key: STATION.JUNE_LAKE, name: "June Lake", depth_in: 14, time_utc: "2026-12-16 12:00Z" },
+  { key: STATION.PEPPER_CREEK, name: "Pepper Creek", depth_in: 9, time_utc: "2026-12-16 12:00Z" },
+];
+
+export function estimateBasis(overrides: Partial<EstimateBasis> = {}): EstimateBasis {
+  return {
+    way: ESTIMATE_WAY.REPORT,
+    formula_in: 11,
+    stations: basisStations(),
+    reports: [basisReport(), instituteReport()],
     ...overrides,
   };
 }

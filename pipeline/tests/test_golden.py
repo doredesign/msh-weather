@@ -9,6 +9,11 @@ scripts wrote, gzipped so that no formatter (the commit hook runs Prettier
 on every .json) can change a byte of them. Any change to either script
 must leave every byte the same, unless a plan says the numbers change and
 the goldens are made again.
+
+Plan 09 added two fields to each sno-park in data.json (`basis` and
+`reported_depths`), written last. With no reported depth usable, dropping them
+gives the golden's exact bytes; with one, the shown number, verdict and
+projection follow it while the formula's history stays.
 """
 
 import base64
@@ -29,6 +34,14 @@ import pytest
 from pipeline import forecast, update
 from pipeline.mountain import Mountain
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.report_settings import (
+    BasisField,
+    BasisStationField,
+    ParkDataField,
+    ReportStatus,
+    Way,
+)
+from pipeline.settings import PARK_LONE_BUTTE, PARK_MARBLE
 
 GOLDEN = Path(__file__).parent / "fixtures" / "golden"
 NOTES = Path(__file__).parent / "fixtures" / "state"
@@ -183,11 +196,14 @@ def test_the_fetchers_read_the_same_numbers(
     assert fetched == revive(read_gz("forecast-fetched.json.gz"))
 
 
-def test_data_json_is_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def run_update(folder: Path, monkeypatch: pytest.MonkeyPatch, reports: Json) -> Json:
+    """update.py on the recorded run, with this reported depths log; returns data.json."""
     monkeypatch.setattr(update, "get", fake_network("update-responses.json.gz", as_text=True))
-    out = tmp_path / "data.json"
-    forecast_json = tmp_path / "forecast.json"
+    out = folder / "data.json"
+    forecast_json = folder / "forecast.json"
+    reports_json = folder / "reported_depths.json"
     _ = forecast_json.write_bytes(golden_bytes("forecast.json"))
+    _ = reports_json.write_text(json.dumps(reports), encoding="utf-8")
     argv = [
         "msh-update",
         "--out",
@@ -196,7 +212,84 @@ def test_data_json_is_unchanged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
         str(NOTES / "notes.json"),
         "--forecast",
         str(forecast_json),
+        "--reports",
+        str(reports_json),
     ]
     monkeypatch.setattr(sys, "argv", argv)
     update.main(frozen(UPDATE_NOW))
-    assert out.read_bytes() == golden_bytes("data.json")
+    return cast("Json", json.loads(out.read_bytes()))
+
+
+def parks_of(data: Json) -> dict[str, Json]:
+    return cast("dict[str, Json]", data["parks"])
+
+
+def without_plan_09_fields(data: Json) -> bytes:
+    """data.json as update.py wrote it before plan 09, from the same dict."""
+    for park in parks_of(data).values():
+        del park[ParkDataField.BASIS]
+        del park[ParkDataField.REPORTED_DEPTHS]
+    return json.dumps(data, separators=(",", ":")).encode()
+
+
+def test_data_json_is_unchanged_without_a_usable_report(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = run_update(tmp_path, monkeypatch, {"reports": []})
+    marble = parks_of(data)[PARK_MARBLE]
+    assert marble[ParkDataField.BASIS] == {
+        BasisField.WAY: Way.FORMULA,
+        BasisField.FORMULA_IN: 1.7,
+        BasisField.REPORTS: [],
+        BasisField.STATIONS: [
+            {
+                BasisStationField.KEY: "jl",
+                BasisStationField.NAME: "June Lake",
+                BasisStationField.DEPTH_IN: 1.0,
+                BasisStationField.TIME_UTC: "2026-12-05 00:00Z",
+            },
+            {
+                BasisStationField.KEY: "pc",
+                BasisStationField.NAME: "Pepper Creek",
+                BasisStationField.DEPTH_IN: 1.0,
+                BasisStationField.TIME_UTC: "2026-12-04 23:00Z",
+            },
+        ],
+    }
+    assert marble[ParkDataField.REPORTED_DEPTHS] == []
+    assert without_plan_09_fields(data) == golden_bytes("data.json")
+
+
+# A Forest Service report two days before the recorded run, at Marble Mountain only.
+MARBLE_REPORT = {
+    "source": "forest_service",
+    "park": PARK_MARBLE,
+    "date": "2026-12-03",
+    "depth_in": 4.0,
+    "phrase": 'about 4" of snow at Marble Mountain',
+    "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain",
+    "seen_utc": "2026-12-03T22:00:00Z",
+}
+
+
+def test_a_usable_report_carried_forward_is_the_number_shown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    data = run_update(tmp_path, monkeypatch, {"reports": [MARBLE_REPORT]})
+    marble = parks_of(data)[PARK_MARBLE]
+    basis = cast("Json", marble[ParkDataField.BASIS])
+    reports = cast("list[Json]", basis[BasisField.REPORTS])
+    # The formula said 1.7 on Dec 3 and 1.7 now, so the report stands as it is.
+    assert basis[BasisField.WAY] == Way.REPORT
+    assert reports[0]["status"] == ReportStatus.USED
+    assert reports[0]["formula_then_in"] == 1.7
+    assert marble["now"] == 4.0
+    assert marble["verdict"] == "thin"
+    # The first day's melt (0.25 in a degree over 32, mean 37.4 F) comes off 4.0.
+    assert cast("list[list[object]]", marble["projection"])[0] == ["2026-12-04", 2.7]
+    assert marble[ParkDataField.REPORTED_DEPTHS] == [
+        {"source": "forest_service", "date": "2026-12-03", "depth_in": 4.0}
+    ]
+    assert cast("list[object]", marble["series"])[-1] == ["2026-12-04", 1.7]
+    lone_butte = parks_of(data)[PARK_LONE_BUTTE]
+    assert cast("Json", lone_butte[ParkDataField.BASIS])[BasisField.WAY] == Way.FORMULA

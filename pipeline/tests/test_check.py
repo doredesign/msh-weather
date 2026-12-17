@@ -6,9 +6,16 @@ from typing import cast
 
 import pytest
 
-from pipeline.check import check_folder, check_log_kept, find_problems, main
+from pipeline.check import (
+    check_estimate_log_kept,
+    check_folder,
+    check_log_kept,
+    find_problems,
+    main,
+)
 from pipeline.json_shape import read_json
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.settings import PACIFIC
 
 REFERENCE = Path(__file__).parents[2] / "reference" / "artifact-2026-12-02"
 REFERENCE_DAY = dt.date(2026, 12, 2)
@@ -161,3 +168,114 @@ def test_main_exits_nonzero_and_zero(tmp_path: Path, caplog: pytest.LogCaptureFi
     _ = (tmp_path / "data.json").write_text(json.dumps(fresh), encoding="utf-8")
     _ = shutil.copy(REFERENCE / "forecast.json", tmp_path / "forecast.json")
     assert main([str(tmp_path), *logs]) == 0
+
+
+def estimate_log(*refreshes: str) -> Json:
+    """An estimate log holding one entry for each refresh time."""
+    return {"entries": [{"refresh_utc": refresh} for refresh in refreshes]}
+
+
+def test_an_estimate_log_that_gained_an_entry_passes() -> None:
+    before = estimate_log("2026-12-05T00:20:41+00:00")
+    after = estimate_log("2026-12-05T00:20:41+00:00", "2026-12-05T12:20:41+00:00")
+    assert check_estimate_log_kept(before, after) == []
+
+
+def test_an_estimate_log_reset_to_empty_fails() -> None:
+    before = estimate_log("2026-12-05T00:20:41+00:00", "2026-12-05T12:20:41+00:00")
+    problems = check_estimate_log_kept(before, estimate_log())
+    assert problems == ["estimate_log.json: 0 entries, fewer than the 2 downloaded at the start"]
+
+
+def test_an_estimate_log_of_the_wrong_shape_names_what_is_missing() -> None:
+    problems = check_estimate_log_kept(estimate_log(), {"forecasts": {}})
+    assert problems == ["estimate_log.json: missing entries"]
+
+
+def test_main_refuses_a_shrunken_estimate_log(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    previous = write_log(tmp_path / "previous.json", forecast_log("2026-12-01"))
+    log = write_log(tmp_path / "forecast_log.json", forecast_log("2026-12-01"))
+    previous_estimates = write_log(
+        tmp_path / "previous_estimate_log.json", estimate_log("2026-12-05T00:20:41+00:00")
+    )
+    estimates = write_log(tmp_path / "estimate_log.json", estimate_log())
+    assert (
+        main(
+            [
+                str(tmp_path),
+                *("--log", str(log), "--previous-log", str(previous)),
+                *("--estimate-log", str(estimates)),
+                *("--previous-estimate-log", str(previous_estimates)),
+            ]
+        )
+        == 1
+    )
+    assert "estimate_log.json: 0 entries, fewer than the 1 downloaded" in caplog.text
+
+
+def test_main_fails_when_the_downloaded_estimate_log_is_missing(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    log = write_log(tmp_path / "forecast_log.json", forecast_log("2026-12-01"))
+    estimates = write_log(tmp_path / "estimate_log.json", estimate_log())
+    missing = tmp_path / "previous_estimate_log.json"
+    logs = ["--log", str(log), "--previous-log", str(log)]
+    estimate_logs = ["--estimate-log", str(estimates), "--previous-estimate-log", str(missing)]
+    assert main([str(tmp_path), *logs, *estimate_logs]) == 1
+    assert f"Reading the estimate logs {missing}" in caplog.text
+
+
+def test_main_passes_with_a_kept_estimate_log(tmp_path: Path) -> None:
+    log = write_log(tmp_path / "forecast_log.json", forecast_log("2026-12-01"))
+    estimates = write_log(tmp_path / "estimate_log.json", estimate_log("2026-12-05T00:20:41+00:00"))
+    fresh = reference("data.json")
+    today = dt.datetime.now(PACIFIC).date().isoformat()
+    for key in ("marble", "lonebutte"):
+        series = cast("list[object]", node(fresh, "parks", key)["series"])
+        series.append([today, 1.0])
+    _ = (tmp_path / "data.json").write_text(json.dumps(fresh), encoding="utf-8")
+    _ = shutil.copy(REFERENCE / "forecast.json", tmp_path / "forecast.json")
+    logs = ["--log", str(log), "--previous-log", str(log)]
+    estimate_logs = ["--estimate-log", str(estimates), "--previous-estimate-log", str(estimates)]
+    assert main([str(tmp_path), *logs, *estimate_logs]) == 0
+
+
+@pytest.mark.parametrize("given", ["--estimate-log", "--previous-estimate-log"])
+def test_main_refuses_one_estimate_log_without_the_other(tmp_path: Path, given: str) -> None:
+    log = write_log(tmp_path / "forecast_log.json", forecast_log("2026-12-01"))
+    estimates = write_log(tmp_path / "estimate_log.json", estimate_log())
+    logs = ["--log", str(log), "--previous-log", str(log)]
+    with pytest.raises(SystemExit) as raised:
+        _ = main([str(tmp_path), *logs, given, str(estimates)])
+    assert raised.value.code == 2
+
+
+def test_main_warns_about_a_reported_depth_far_from_the_formula(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    previous = write_log(tmp_path / "previous.json", forecast_log("2026-12-01"))
+    log = write_log(tmp_path / "forecast_log.json", forecast_log("2026-12-01"))
+    fresh = reference("data.json")
+    node(fresh, "parks", "marble")["basis"] = {
+        "way": "formula",
+        "formula_in": 11.0,
+        "stations": [],
+        "reports": [
+            {
+                "source": "forest_service",
+                "date": "2026-12-14",
+                "depth_in": 2700.0,
+                "phrase": "2,700 feet",
+                "url": "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain",
+                "formula_then_in": 12.6,
+                "change_in": -1.6,
+                "status": "changed",
+            }
+        ],
+    }
+    _ = (tmp_path / "data.json").write_text(json.dumps(fresh), encoding="utf-8")
+    _ = shutil.copy(REFERENCE / "forecast.json", tmp_path / "forecast.json")
+    _ = main([str(tmp_path), "--log", str(log), "--previous-log", str(previous)])
+    assert "Reported depth far from the formula: data.json parks.marble" in caplog.text

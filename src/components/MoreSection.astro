@@ -2,6 +2,12 @@
 // More about this page: background for checking the numbers, all closed at first.
 // Each sno-park's page shows how its own estimate works and its own links.
 import { sourcesFor } from "../lib/pageText";
+import {
+  REPORT_MAX_AGE_WORDS,
+  REPORT_MAX_CHANGE_IN,
+  REPORT_SOURCE,
+  REPORT_SOURCE_NAME,
+} from "../lib/reportSettings";
 import type { ParkKey } from "../lib/settings";
 import { CALIBRATION_CREDIT, PARK, VERDICT_THRESHOLD_IN as LIMIT } from "../lib/settings";
 import MoreItem from "./MoreItem.astro";
@@ -81,6 +87,15 @@ const LINK = "underline decoration-line underline-offset-3 hover:decoration-cyan
               Creek. Typical error is about 6 to 7 in.
             </p>
           )}
+          <p>
+            <b class="font-semibold">Reported depths.</b> When the{" "}
+            {REPORT_SOURCE_NAME[REPORT_SOURCE.FOREST_SERVICE]} or the{" "}
+            {REPORT_SOURCE_NAME[REPORT_SOURCE.MSHI]} reports a depth at the sno-park less than{" "}
+            {REPORT_MAX_AGE_WORDS} old, and the stations point to less than {REPORT_MAX_CHANGE_IN}{" "}
+            in of change since, the page starts from that report and moves it up or down by the
+            change the stations show. Otherwise it uses the formula above. The give or take stays
+            the formula's either way.
+          </p>
           <p>
             <b class="font-semibold">Projection.</b> This part is rough. New snow counts at 60% (it
             settles), the snowpack loses about ¼ in a day for each °F above freezing, and rain takes

@@ -1,5 +1,6 @@
 // The snow depth chart's readout for one day, as the old page had it: the
-// day's depth (estimated, measured or projected), the models' range on a
+// day's depth (estimated, measured or projected), any depth reported at the
+// sno-park that day (plan 09), the models' range on a
 // forecast day, past seasons' median and middle half, and what the estimate's
 // stations measured that day.
 
@@ -7,6 +8,7 @@ import type { Tip, TipRow } from "./chartTip";
 import { rowsTip } from "./chartTip";
 import { lastOf } from "./dataShapes";
 import { DATE_STYLE, formatDate, formatInches } from "./format";
+import { REPORT_SOURCE_NAME } from "./reportSettings";
 import type { SeasonLines } from "./seasonLayout";
 import type { DepthKind, StationDepths } from "./seasonSource";
 import { DEPTH_KIND, SNOTEL_SUFFIX } from "./seasonSource";
@@ -46,6 +48,12 @@ export function seasonTip(
       value: inchesText(depthOn(lines, date)),
     },
   ];
+  for (const report of lines.reported.filter((item) => item.date === date)) {
+    rows.push({
+      label: `${REPORT_SOURCE_NAME[report.source]} report`,
+      value: inchesText(report.depth_in),
+    });
+  }
   const range = onDate(lines.range, date);
   if (isForecast && range !== undefined) {
     rows.push({ label: "Model range", value: rangeText(range[1], range[2]) });

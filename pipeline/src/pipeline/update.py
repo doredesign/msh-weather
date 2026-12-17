@@ -9,6 +9,11 @@ With --forecast forecast.json (from forecast.py, run first), each projection als
 gets a low/high range using the lowest and highest model snow for each day.
 
 Usage: msh-update [--mountain ID] [--out data.json] [--notes notes.json] [--forecast forecast.json]
+                  [--reports reported_depths.json]
+--reports (plan 09) is the state's log of reported sno-park depths: a recent one,
+carried forward by the formula's change since, becomes the estimate when it is
+usable (park_depth.carry_forward), and each sno-park gains `basis` (how its
+number was worked out) and `reported_depths` (this season's, for the chart).
 notes.json (optional) is merged in as data["notes"]; it holds short
 human-read summaries of non-schematized reports (Mount St. Helens Institute,
 WA State Parks grooming logs).
@@ -25,6 +30,11 @@ WA State Parks grooming logs).
 #      park_estimate.estimate_depth, every station's NWS grid cell is the
 #      config's instead of looked up each run (ADR-0021), and the clock is passed in, so
 #      tests/test_golden.py can pin data.json byte for byte. No number changed.
+#   5. Plan 09 (ADR-0023): --reports. The number shown, its verdict and the
+#      projection's start follow park_depth.carry_forward, which keeps the
+#      formula estimate exactly as before when no reported depth is usable;
+#      each sno-park gains `basis` and `reported_depths`, written last so every
+#      other byte is unchanged (tests/test_golden.py).
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
 # later step refactors it under the strict checks.
 import argparse, json, datetime as dt, urllib.request, concurrent.futures as cf
@@ -33,7 +43,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.park_depth import carry_forward, read_reports, season_reports
 from pipeline.park_estimate import estimate_depth
+from pipeline.report_settings import BasisField, BasisStationField, ParkDataField, Way
 from pipeline.settings import DEFAULT_MOUNTAIN, USER_AGENT
 
 PT = ZoneInfo("America/Los_Angeles")
@@ -215,6 +227,7 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
     ap.add_argument("--days", type=int, default=60, help="history length for the NOHRSC fallback")
     ap.add_argument("--forecast", help="forecast.json from forecast.py, for projection ranges")
     ap.add_argument("--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/")
+    ap.add_argument("--reports", help="the state's reported_depths.json (plan 09)")
     a = ap.parse_args()
     mountain = read_mountain(config_path(a.mountain))
     nohrsc_keys = {s_.nohrsc_id: s_.key for s_ in mountain.stations if s_.nohrsc_id is not None}
@@ -229,6 +242,8 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
             fc = json.loads(Path(a.forecast).read_text())
         except Exception as e:
             print("forecast.json not read:", e)
+    # Plan 09: an unreadable reports log fails the run loudly; none given means no reports.
+    reports_log = json.loads(Path(a.reports).read_text()) if a.reports else {"reports": []}
 
     # season history (daily, midnight readings) and the latest hourly reading, from NRCS AWDB
     hist, latest = {}, {}
@@ -296,6 +311,18 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
             e = estimate_depth(park.estimate, vals)
             if e is not None:
                 series.append([d, round(e.depth_in, 1)])
+        # Plan 09: a usable reported depth, carried forward, replaces the formula's number.
+        park_reports = read_reports(reports_log, pk)
+        chosen = carry_forward(dict(series), est, park_reports, today)
+        basis = dict(chosen.basis)
+        basis[BasisField.STATIONS] = [
+            {BasisStationField.KEY: k, BasisStationField.NAME: stations[k]["name"],
+             BasisStationField.DEPTH_IN: stations[k]["latest"]["depth"],
+             BasisStationField.TIME_UTC: stations[k]["latest"]["time_utc"]}
+            for k in (found.stations if found else ()) if stations[k]["latest"]
+        ]
+        if chosen.way != Way.FORMULA:
+            est = chosen.depth_in
         try:
             grid, text = nws(p)
             fdays = daily_forecast(grid, clock)
@@ -314,6 +341,8 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
                          "updated": fupdated, "days": fdays, "periods": periods},
             "projection": project(est, fdays) if est is not None and fdays else [],
             "projection_range": project_range(est, fdays, fc.get("parks", {}).get(pk, {}).get("days")) if est is not None and fdays else [],
+            ParkDataField.BASIS: basis,
+            ParkDataField.REPORTED_DEPTHS: season_reports(park_reports, start),
         }
 
     data = {"generated_utc": now.replace(microsecond=0).isoformat(),

@@ -6,25 +6,30 @@ Everything runs through the uv already on this Mac. The project, its lockfile (`
 
 ## The steps
 
-| Command         | Module                        | Reads                                                           | Writes                                                                                             |
-| --------------- | ----------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `msh-notes`     | `notes.py`                    | the four written sources, `state/`                              | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`                           |
-| `msh-forecast`  | `forecast.py` (moved, pinned) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL    | `forecast.json`, appends to `state/forecast_log.json`                                              |
-| `msh-update`    | `update.py` (moved, pinned)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov            | `data.json`                                                                                        |
-| `msh-check`     | `check.py`                    | `data.json`, `forecast.json`, the forecast log before and after | nothing; exits 1 naming each failed check                                                          |
-| `msh-satellite` | `satellite.py`                | Earth Search, the Sentinel-2 bucket                             | `satellite.webp`, the two top-down photos, `satellite.json`; exits 1 and writes nothing on failure |
+| Command         | Module                        | Reads                                                                              | Writes                                                                                             |
+| --------------- | ----------------------------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `msh-notes`     | `notes.py`                    | the four written sources, `state/`                                                 | `state/notes.json`, `state/forecasters.json`, `state/source_hashes.json`                           |
+| `msh-forecast`  | `forecast.py` (moved, pinned) | NOMADS (GFS, HRRR), ECMWF open data, api.weather.gov, SNOTEL                       | `forecast.json`, appends to `state/forecast_log.json`                                              |
+| `msh-reports`   | `reports.py`                  | the Forest Service's two sno-park pages, the Institute's report                    | adds new reported depths to `state/reported_depths.json`; a page it can't read is logged, skipped  |
+| `msh-update`    | `update.py` (moved, pinned)   | SNOTEL (NRCS AWDB, NOHRSC fallback), api.weather.gov, `state/reported_depths.json` | `data.json`                                                                                        |
+| `msh-log`       | `estimate_log.py`             | `data.json`                                                                        | appends this refresh to `state/estimate_log.json` (a rerun replaces its entry)                     |
+| `msh-check`     | `check.py`                    | `data.json`, `forecast.json`, the forecast and estimate logs before and after      | nothing; exits 1 naming each failed check                                                          |
+| `msh-satellite` | `satellite.py`                | Earth Search, the Sentinel-2 bucket                                                | `satellite.webp`, the two top-down photos, `satellite.json`; exits 1 and writes nothing on failure |
 
-`state/` (the forecast log, both notes files and the source hashes) is the refresh's working memory. It lives in the R2 bucket under `state/`, never in git (ADR-0016): the workflow's `state` job downloads it, refuses to go on if a file is missing, and `publish` uploads it back once the run's data is live. `msh-check` refuses a forecast log with fewer issued forecasts than the one downloaded, because `forecast.py` starts an empty log when it cannot read one.
+`state/` (the forecast log, both notes files, the source hashes, the estimate log and the reported depths) is the refresh's working memory. It lives in the R2 bucket under `state/`, never in git (ADR-0016): the workflow's `state` job downloads it, refuses to go on if a file is missing, and `publish` uploads it back once the run's data is live. `msh-check` refuses a forecast log with fewer issued forecasts than the one downloaded, because `forecast.py` starts an empty log when it cannot read one, and an estimate log with fewer entries than the one downloaded.
 
 Run the steps locally from the repo root, in a scratch folder. The first line downloads the state from the real bucket; it only reads, but it is a `wrangler r2` command against the account, so Peter runs it (CLAUDE.md). A session can start from `pipeline/tests/fixtures/state/` and an empty log instead.
 
 ```sh
-mkdir -p /tmp/msh-run && for name in forecast_log.json notes.json forecasters.json source_hashes.json; do npx wrangler r2 object get "msh-weather-data/state/$name" --file "/tmp/msh-run/$name" --remote; done
+mkdir -p /tmp/msh-run && for name in forecast_log.json notes.json forecasters.json source_hashes.json estimate_log.json reported_depths.json; do npx wrangler r2 object get "msh-weather-data/state/$name" --file "/tmp/msh-run/$name" --remote; done
 cp /tmp/msh-run/forecast_log.json /tmp/msh-run/previous_log.json
+cp /tmp/msh-run/estimate_log.json /tmp/msh-run/previous_estimate_log.json
 uv run --project pipeline msh-notes --state /tmp/msh-run --dry-run
 uv run --project pipeline msh-forecast --out /tmp/msh-run/forecast.json --log /tmp/msh-run/forecast_log.json --notes /tmp/msh-run/forecasters.json --cache /tmp/msh-run/raw.pkl
-uv run --project pipeline msh-update --out /tmp/msh-run/data.json --notes /tmp/msh-run/notes.json --forecast /tmp/msh-run/forecast.json
-uv run --project pipeline msh-check /tmp/msh-run --log /tmp/msh-run/forecast_log.json --previous-log /tmp/msh-run/previous_log.json
+uv run --project pipeline msh-reports --log /tmp/msh-run/reported_depths.json
+uv run --project pipeline msh-update --out /tmp/msh-run/data.json --notes /tmp/msh-run/notes.json --forecast /tmp/msh-run/forecast.json --reports /tmp/msh-run/reported_depths.json
+uv run --project pipeline msh-log /tmp/msh-run/data.json --log /tmp/msh-run/estimate_log.json
+uv run --project pipeline msh-check /tmp/msh-run --log /tmp/msh-run/forecast_log.json --previous-log /tmp/msh-run/previous_log.json --estimate-log /tmp/msh-run/estimate_log.json --previous-estimate-log /tmp/msh-run/previous_estimate_log.json
 uv run --project pipeline msh-satellite --out /tmp/msh-run --elevation r2/ground/mt-st-helens
 ```
 
@@ -43,6 +48,14 @@ For each source in `settings.NOTE_SOURCES` (the Cliff Mass blog feed, the Mount 
 5. Replace the stored note only if the reply passed and its date is not older than the stored one. A failure keeps the old note, does not record the hash (so the next run tries again), and makes the exit status 1; the workflow carries on.
 
 `notes.json` and `forecasters.json` in the state keep the old page's shapes, so `update.py`, `forecast.py` and the page read them unchanged. The page shows "Summary written by AI; check the source." under every note (`src/lib/settings.ts`).
+
+## Reported depths and the estimate log (plan 09, ADR-0023)
+
+`msh-reports` fetches the Forest Service's Marble Mountain and Lone Butte sno-park pages and the Institute's conditions report, and reads a dated snow depth from each by a fixed pattern (`reported_depth.py`; settings in `report_settings.py`): numbers in inches or feet and a short word table ("a foot"), never Claude. Ranges, bounds ("over a foot"), new snow and amounts in vague words ("a few inches") are refused. The Forest Service's date is its `MM/DD/YYYY:` line, the Institute's its "Last update"; the Institute's text is cut to the notes step's window, so NWAC's text is never searched. The short phrase the depth was read from is checked against a fixed shape (`report_check.py`) before it is stored. One entry per source, sno-park and date; a page edited without a new date replaces its entry.
+
+`update.py` hands each sno-park's reports to `park_depth.carry_forward`: the newest usable report (no older than 7 days, the formula moved less than 6 in since its date), moved by the formula's change since, is the number shown; otherwise the formula as before. Each sno-park in `data.json` gains `basis` (which way, the formula's number now, the stations it used, and each source's newest report with its status) and `reported_depths` (this season's, for the chart). The page words `basis` (`src/lib/estimateBasis.ts`).
+
+`msh-log` appends one entry per refresh to `state/estimate_log.json`, kept for good: for each sno-park the number shown, typical error, method, verdict, the stations its formula used, its `basis`, and the projection day by day with the NWS gridpoint day behind it (the projection runs on those); for each station its latest depth and its projection. Plan 10 reads it.
 
 ## What the satellite step does
 
@@ -86,6 +99,8 @@ A change that is meant to move a number goes through a plan and makes the golden
 - `src/pipeline/forecast.py`, `update.py`: moved from the artifact, pinned by the golden tests (above).
 - `src/pipeline/mountain.py`, `mountain_read.py`: one mountain's config (`mountains/<id>.json`), its types and the check of its shape.
 - `src/pipeline/park_estimate.py`: a sno-park's estimate from its config's fitted formulas.
+- `src/pipeline/reports.py`, `reported_depth.py`, `report_check.py`, `report_settings.py`, `park_depth.py`: reported depths and the carry forward rule (plan 09).
+- `src/pipeline/estimate_log.py`: the estimate log.
 - `tests/`, `tests/fixtures/`: the tests and their sample pages, feed and starting state.
 - `scripts/check.sh`, `scripts/check_structure.py`: the checks.
 

@@ -97,6 +97,16 @@ export function formatMoment(moment: string | number, style: Intl.DateTimeFormat
   return new Date(moment).toLocaleString(LOCALE, { ...style, timeZone: TIME_ZONE });
 }
 
+// A SNOTEL reading's time as the pipeline writes it ("2026-12-16 12:00Z"), in
+// the ISO form every browser parses ("2026-12-16T12:00Z").
+export function snotelMoment(timeUtc: string): string {
+  const iso = timeUtc.replace(" ", "T");
+  if (Number.isNaN(Date.parse(iso))) {
+    throw new Error(`Reading a SNOTEL reading's time: "${timeUtc}" is not "YYYY-MM-DD HH:MMZ"`);
+  }
+  return iso;
+}
+
 export function hoursSince(moment: string, now: Date): number {
   return (now.getTime() - Date.parse(moment)) / MS_PER_HOUR;
 }

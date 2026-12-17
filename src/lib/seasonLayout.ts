@@ -5,7 +5,7 @@
 
 import type { ClimoBandPoint } from "./climo";
 import { climoBandPoint } from "./climo";
-import type { ClimoSeries, DatedRange, DatedValue } from "./dataShapes";
+import type { ClimoSeries, DatedRange, DatedValue, ReportedDepth } from "./dataShapes";
 import { firstOf, lastOf } from "./dataShapes";
 import { addDays, daysBetween } from "./format";
 import type { DepthRange } from "./settings";
@@ -19,6 +19,8 @@ export interface SeasonChartInput {
   climo: ClimoSeries | undefined;
   // The sno-park verdict's thin-cover line; a station's chart leaves it out.
   hasThinLine: boolean;
+  // Depths reported at the sno-park, drawn as dots; none on a station's chart.
+  reported: readonly ReportedDepth[];
 }
 
 const NARROW_BELOW = 500;
@@ -47,6 +49,8 @@ export interface SeasonLines {
   projected: [string, number][];
   range: [string, number, number][];
   climo: ClimoBandPoint[];
+  // The reported depths within the line's days.
+  reported: ReportedDepth[];
 }
 
 // The projection and its range start at today's estimate and take only later days.
@@ -74,7 +78,14 @@ export function seasonLines(input: SeasonChartInput): SeasonLines {
       if (point !== null) climo.push(point);
     }
   }
-  return { measured: input.series.map(([date, value]) => [date, value]), projected, range, climo };
+  const reported = input.reported.filter((report) => report.date >= start && report.date <= today);
+  return {
+    measured: input.series.map(([date, value]) => [date, value]),
+    projected,
+    range,
+    climo,
+    reported,
+  };
 }
 
 export function seasonStep(highest: number): number {
@@ -89,6 +100,7 @@ function highestDepth(lines: SeasonLines): number {
     ...lines.projected.map(([, value]) => value),
     ...lines.range.map(([, , high]) => high),
     ...lines.climo.map((point) => point.hi),
+    ...lines.reported.map((report) => report.depth_in),
   );
 }
 

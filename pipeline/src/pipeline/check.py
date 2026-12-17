@@ -1,8 +1,11 @@
 """Sanity checks on a refresh's output before it is published (plan 01, step 5).
 
-    msh-check OUT_DIR --log LOG --previous-log PREVIOUS [--mountain ID]
+    msh-check OUT_DIR --log LOG --previous-log PREVIOUS
+              [--estimate-log ELOG --previous-estimate-log EPREVIOUS] [--mountain ID]
         reads OUT_DIR/data.json and OUT_DIR/forecast.json, and compares the
-        forecast log this run wrote (LOG) with the one it downloaded (PREVIOUS)
+        forecast log this run wrote (LOG) with the one it downloaded
+        (PREVIOUS), and, when both are given, the estimate log this run wrote
+        (ELOG) with the one it downloaded (EPREVIOUS)
 
 Fails (exit 1) naming every check that did not pass:
   - every mountain level has at least two models in its chart series
@@ -13,6 +16,11 @@ Fails (exit 1) naming every check that did not pass:
   - the forecast log holds no fewer issued forecasts than the one downloaded
     from R2 at the start of the run (plan 06). forecast.py starts an empty log
     when it cannot read one, and uploading that would erase the history.
+  - the estimate log holds no fewer entries than the one downloaded (plan 09),
+    so a log that was lost or cut short is never uploaded over the history.
+
+Warns, without failing, about each reported depth far from the formula on its
+day (report_gap.py), so a misread page shows up in the run's log.
 """
 
 import argparse
@@ -24,14 +32,17 @@ from typing import TYPE_CHECKING
 from pipeline.json_shape import ShapeError, as_list, as_object, as_str, field, read_json
 from pipeline.mountain import Mountain
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.report_gap import report_gap_warnings
 from pipeline.settings import (
     DATA_FILE,
     DEFAULT_MOUNTAIN,
+    ESTIMATE_LOG_FILE,
     FORECAST_FILE,
     FORECAST_LOG_FILE,
     MIN_MODELS_PER_LEVEL,
     PACIFIC,
     DataField,
+    LogField,
 )
 
 if TYPE_CHECKING:
@@ -107,6 +118,18 @@ def check_log_kept(previous_log: object, log: object) -> list[str]:
     return [f"{where}: {shrunk} at the start"]
 
 
+def check_estimate_log_kept(previous_log: object, estimate_log: object) -> list[str]:
+    where = ESTIMATE_LOG_FILE
+    try:
+        before = as_list(field(as_object(previous_log, where), LogField.ENTRIES, where), where)
+        after = as_list(field(as_object(estimate_log, where), LogField.ENTRIES, where), where)
+    except ShapeError as error:
+        return [str(error)]
+    if len(after) >= len(before):
+        return []
+    return [f"{where}: {len(after)} entries, fewer than the {len(before)} downloaded at the start"]
+
+
 def find_problems(data: object, forecast: object, today: dt.date, mountain: Mountain) -> list[str]:
     checks: list[Callable[[], list[str]]] = [
         lambda: check_mountain_levels(forecast),
@@ -132,6 +155,17 @@ def check_folder(folder: Path, today: dt.date, mountain: Mountain) -> list[str]:
     return find_problems(data, forecast, today, mountain)
 
 
+def warn_report_gaps(folder: Path) -> None:
+    """Log each reported depth far from the formula; a file check_folder could not read is
+    already a failed check, so it is not reported twice."""
+    try:
+        warnings = report_gap_warnings(read_json(folder / DATA_FILE))
+    except (OSError, ShapeError):
+        return
+    for warning in warnings:
+        log.warning("Reported depth far from the formula: %s", warning)
+
+
 def check_log_files(previous_path: Path, path: Path) -> list[str]:
     try:
         previous_log = read_json(previous_path)
@@ -141,8 +175,16 @@ def check_log_files(previous_path: Path, path: Path) -> list[str]:
     return check_log_kept(previous_log, log)
 
 
-def main(argv: list[str] | None = None) -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+def check_estimate_log_files(previous_path: Path, path: Path) -> list[str]:
+    try:
+        previous_log = read_json(previous_path)
+        estimate_log = read_json(path)
+    except (OSError, ShapeError) as error:
+        return [f"Reading the estimate logs {previous_path} and {path}: {error}"]
+    return check_estimate_log_kept(previous_log, estimate_log)
+
+
+def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(prog="msh-check", description=__doc__)
     _ = parser.add_argument("folder", type=Path, help="holds data.json and forecast.json")
     _ = parser.add_argument(
@@ -151,16 +193,33 @@ def main(argv: list[str] | None = None) -> int:
     _ = parser.add_argument(
         "--previous-log", type=Path, required=True, help="the forecast log as downloaded"
     )
+    _ = parser.add_argument("--estimate-log", type=Path, help="the estimate log this run wrote")
+    _ = parser.add_argument(
+        "--previous-estimate-log", type=Path, help="the estimate log as downloaded"
+    )
     _ = parser.add_argument(
         "--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/"
     )
     args = parser.parse_args(argv)
+    if (args.estimate_log is None) != (args.previous_estimate_log is None):  # pyright: ignore[reportAny]
+        parser.error("--estimate-log and --previous-estimate-log go together: give both or neither")
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    args = parse_args(argv)
     mountain = read_mountain(config_path(str(args.mountain)))  # pyright: ignore[reportAny]
     folder = Path(str(args.folder))  # pyright: ignore[reportAny]
     log_path = Path(str(args.log))  # pyright: ignore[reportAny]
     previous_path = Path(str(args.previous_log))  # pyright: ignore[reportAny]
     problems = check_folder(folder, dt.datetime.now(PACIFIC).date(), mountain)
+    warn_report_gaps(folder)
     problems.extend(check_log_files(previous_path, log_path))
+    if args.estimate_log is not None:  # pyright: ignore[reportAny]
+        estimate_path = Path(str(args.estimate_log))  # pyright: ignore[reportAny]
+        previous_estimate_path = Path(str(args.previous_estimate_log))  # pyright: ignore[reportAny]
+        problems.extend(check_estimate_log_files(previous_estimate_path, estimate_path))
     for problem in problems:
         log.error("Check failed: %s", problem)
     if problems:

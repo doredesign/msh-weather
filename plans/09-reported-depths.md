@@ -1,9 +1,9 @@
 # 09. Reported depths, and how each estimate was worked out
 
-**Status:** Not started
+**Status:** In progress
 **Blocked by:** Nothing. Stage D waits on Peter's pick of the info mark (stage C).
 **Lands in:** `pipeline/` (the estimate log, a new step that reads reported depths, the carry forward rule, `update.py`), `.github/workflows/refresh.yml`, `src/lib/`, `src/client/`, `src/components/`, `mockups/estimate-info/`, `e2e/`, `docs/Data-sources.md`, `docs/hub/`
-**Last touched:** 2026-12-16, written (session 2026-12-16-01).
+**Last touched:** 2026-12-16, built up to Peter's pick of the info mark (session 2026-12-16-02).
 
 ## Problem and approach
 
@@ -77,18 +77,18 @@ With no usable report it names the stations, their latest depths and their times
 
 **A. The estimate log (must, first)**
 
-- [ ] `estimate_log.py` and the `msh-log` step: one entry per refresh, keyed by the refresh time, from `data.json` as described in decision 6. A rerun of the same refresh replaces its entry rather than adding a second. Tests on the saved golden `data.json`.
-- [ ] `msh-check` refuses an estimate log with fewer entries than the one downloaded.
-- [ ] `refresh.yml`: `msh-log` after `msh-update` in the data job, and `estimate_log.json` in `STATE_FILES`.
-- [ ] Seed command for the empty log in `docs/One-time-setup.md`, for Peter to run before the first refresh with this workflow.
+- [x] `estimate_log.py` and the `msh-log` step: one entry per refresh, keyed by the refresh time, from `data.json` as described in decision 6. A rerun of the same refresh replaces its entry rather than adding a second. Tests on the saved golden `data.json`. Proved by pipeline/tests/test_estimate_log.py.
+- [x] `msh-check` refuses an estimate log with fewer entries than the one downloaded. Proved by pipeline/tests/test_check.py.
+- [x] `refresh.yml`: `msh-log` after `msh-update` in the data job, and `estimate_log.json` in `STATE_FILES`. Proved by src/lib/workflowFiles.test.ts (parses); runs once Peter applies the `pyproject.toml` patch.
+- [x] Seed command for the empty log in `docs/One-time-setup.md`, for Peter to run before the first refresh with this workflow. Section 7 of `docs/One-time-setup.md`, with the reported depths log.
 
 **B. Reading reported depths (must)**
 
-- [ ] Rows in `docs/Data-sources.md` updated before any fetch: the Forest Service row adds reading the dated depth line on both sno-park pages; the Institute row adds reading the depth by a fixed pattern.
-- [ ] Settings: both Forest Service sno-park URLs, `REPORT_MAX_AGE_DAYS`, `REPORT_MAX_CHANGE_IN`, the word table, the phrase length limit.
-- [ ] `reported_depth.py`: pure functions from page text to `(source, park, date, depth_in, phrase)` or a reason it could not read one. Tests on saved copies of today's two pages, plus wordings: `8"`, `8 inches`, `about a foot`, `1 to 2 feet` (refused: a range), no depth, no date, a date in the future.
-- [ ] The phrase kept is checked against a fixed shape (length, plain characters, no markup) before it is stored, as `note_check.py` does for notes.
-- [ ] `msh-reports` step: fetch the three pages with the site's User-Agent, add new reports to `state/reported_depths.json` (one entry per source and date), and keep the log in date order.
+- [x] Rows in `docs/Data-sources.md` updated before any fetch: the Forest Service row adds reading the dated depth line on both sno-park pages; the Institute row adds reading the depth by a fixed pattern. Done before `reports.py` was written.
+- [x] Settings: both Forest Service sno-park URLs, `REPORT_MAX_AGE_DAYS`, `REPORT_MAX_CHANGE_IN`, the word table, the phrase length limit. In `pipeline/src/pipeline/report_settings.py`.
+- [x] `reported_depth.py`: pure functions from page text to `(source, park, date, depth_in, phrase)` or a reason it could not read one. Tests on saved copies of today's two pages, plus wordings: `8"`, `8 inches`, `about a foot`, `1 to 2 feet` (refused: a range), no depth, no date, a date in the future. Proved by pipeline/tests/test_reported_depth.py.
+- [x] The phrase kept is checked against a fixed shape (length, plain characters, no markup) before it is stored, as `note_check.py` does for notes. Proved by pipeline/tests/test_report_check.py.
+- [x] `msh-reports` step: fetch the three pages with the site's User-Agent, add new reports to `state/reported_depths.json` (one entry per source and date), and keep the log in date order. Proved by pipeline/tests/test_reports.py.
 
 **C. The info mark, shown first (must)**
 
@@ -96,19 +96,19 @@ With no usable report it names the stations, their latest depths and their times
 
 **D. The rule and the page (must)**
 
-- [ ] `park_depth.py`: `carry_forward(formula_series, formula_now, reports, today) -> (depth, basis)`, pure, with a table of tests: no reports; a fresh report with a small change; too old; too big a rise; too big a drop; formula missing on the report's day; two reports, newest wins; two on one day.
-- [ ] `update.py` reads `--reports`, uses `carry_forward` for `now`, verdict and projection start, and writes `basis` and `reports` for each sno-park; its header lists the edit. `msh-log` adds the reports and the decision to its entry. The goldens gain the new fields and every other byte stays the same, proved by a test that drops them and compares (`tests/test_golden.py`).
-- [ ] `refresh.yml`: `msh-reports` in the data job, and the new state file in the state and publish jobs.
-- [ ] `src/lib/`: the `basis` shape in `dataShapes.ts`, and the blurb's wording as a pure function with tests for each way the number was worked out.
+- [x] `park_depth.py`: `carry_forward(formula_series, formula_now, reports, today) -> (depth, basis)`, pure, with a table of tests: no reports; a fresh report with a small change; too old; too big a rise; too big a drop; formula missing on the report's day; two reports, newest wins; two on one day. Proved by pipeline/tests/test_park_depth.py.
+- [x] `update.py` reads `--reports`, uses `carry_forward` for `now`, verdict and projection start, and writes `basis` and `reports` for each sno-park; its header lists the edit. `msh-log` adds the reports and the decision to its entry. The goldens gain the new fields and every other byte stays the same, proved by a test that drops them and compares (`tests/test_golden.py`). Proved by pipeline/tests/test_golden.py (the new fields dropped, every byte of the golden; a usable report takes over the number, verdict and projection) and test_estimate_log.py (`basis` copied).
+- [x] `refresh.yml`: `msh-reports` in the data job, and the new state file in the state and publish jobs. Proved by src/lib/workflowFiles.test.ts; the state and publish jobs take it through `STATE_FILES`.
+- [x] `src/lib/`: the `basis` shape in `dataShapes.ts`, and the blurb's wording as a pure function with tests for each way the number was worked out. Proved by src/lib/estimateBasis.test.ts.
 - [ ] The picked info mark at each place the estimate shows, on both sno-park pages, keyboard and screen reader usable.
-- [ ] Reported depths as dots on the season chart, with a key entry, and in its readout box.
-- [ ] "How the estimate works" gains a short paragraph on reported depths.
+- [x] Reported depths as dots on the season chart, with a key entry, and in its readout box. Built as rings (ADR-0024). Proved by src/lib/charts.test.ts and seasonTip.test.ts; the look waits on Peter's OK of the screenshots before its browser test.
+- [x] "How the estimate works" gains a short paragraph on reported depths. In `src/components/MoreSection.astro`.
 - [ ] Browser tests: a fixture with a usable report shows its number and blurb; one with an old report shows the formula and says why; the mark opens and closes by tap, click and keyboard.
-- [ ] Vocabulary in `docs/hub/README.md`: **Estimate** covers both ways; a new **reported depth** entry. A proposed ADR for the rule and decisions 1 to 7.
+- [x] Vocabulary in `docs/hub/README.md`: **Estimate** covers both ways; a new **reported depth** entry. A proposed ADR for the rule and decisions 1 to 7. ADR-0023 (accepted: Peter approved the plan) and ADR-0024 (proposed: the details).
 
 **E. Should, not must**
 
-- [ ] `msh-check` warns when a report was read and refused for size (a gap between report and formula of more than twice the typical error), so a misread pattern shows up in the run log.
+- [x] `msh-check` warns when a report was read and refused for size (a gap between report and formula of more than twice the typical error), so a misread pattern shows up in the run log. Proved by pipeline/tests/test_report_gap.py and test_check.py.
 
 ## Left out on purpose
 
@@ -125,3 +125,4 @@ With no usable report it names the stations, their latest depths and their times
 
 - 2026-12-16: Written after checking what the Forest Service, the Institute, State Parks, the groomers and the plow contract publish (session 2026-12-16-01).
 - 2026-12-16: Added the estimate log as stage A, ahead of everything else, so plan 10 can measure the misses (Peter). Stages re-lettered.
+- 2026-12-16: Built everything that does not wait on Peter (session 2026-12-16-02): stages A, B and E, the rule, `update.py`, the workflow, the page's wording of `basis`, reported depths as rings on the season chart, and three info mark mockups (`mockups/estimate-info/`). Waiting on Peter: the `pyproject.toml` patch for the two new commands, seeding the two state files before the workflow is pushed, the info mark pick, and an OK of the rings. Then: the info mark in the three places on both pages, and the browser tests.

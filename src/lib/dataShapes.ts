@@ -2,6 +2,7 @@
 // page's shapes, reference/artifact-2026-12-02/*.json), and the check that a
 // fetched file has them before the page uses it.
 
+import type { EstimateWay, ReportSource, ReportStatus } from "./reportSettings";
 import type { LevelId, ModelKey, ParkKey, StationKey } from "./settings";
 
 export type DatedValue = [date: string, inches: number];
@@ -46,10 +47,49 @@ export interface WrittenNote {
   who?: string;
 }
 
+// A depth at the sno-park that a source wrote on its page (plan 09).
+export interface ReportedDepth {
+  source: ReportSource;
+  date: string;
+  depth_in: number;
+}
+
+// A report the pipeline looked at for today's estimate, and what it decided.
+// `phrase` is the source's own words, untrusted: shown only as text.
+export interface BasisReport extends ReportedDepth {
+  phrase: string;
+  url: string;
+  // The formula estimate on the report's date, and its change since; null
+  // when the formula had no value that day (status no_formula).
+  formula_then_in: number | null;
+  change_in: number | null;
+  status: ReportStatus;
+}
+
+// A station behind the formula, with its latest reading.
+export interface BasisStation {
+  key: StationKey;
+  name: string;
+  depth_in: number | null;
+  time_utc: string;
+}
+
+// How today's number was worked out: from a report carried forward by the
+// formula's change since, or by the formula alone.
+export interface EstimateBasis {
+  way: EstimateWay;
+  formula_in: number | null;
+  stations: BasisStation[];
+  // Newest first, at most one per source.
+  reports: BasisReport[];
+}
+
 export interface ParkData {
   name: string;
   elev: number;
+  // The shown number: a carried forward report or the formula estimate.
   now: number | null;
+  // The formula's typical error, method and history.
   err: number;
   method: string;
   verdict: string;
@@ -57,6 +97,10 @@ export interface ParkData {
   forecast: NwsForecast;
   projection: DatedValue[];
   projection_range: DatedRange[];
+  // Plan 09; absent from data written before it.
+  basis?: EstimateBasis;
+  // This season's, in date order.
+  reported_depths?: ReportedDepth[];
 }
 
 export interface StationData {

@@ -54,7 +54,7 @@ function tipContent(tip: Tip): HTMLElement[] {
     ...tip.rows.map((row) =>
       make("p", "flex justify-between gap-3.5 text-mute", [
         make("span", "", [row.label]),
-        make("span", "text-ink tabular-nums", [row.value]),
+        make("span", "shrink-0 whitespace-nowrap text-ink tabular-nums", [row.value]),
       ]),
     ),
   ];

@@ -36,6 +36,8 @@ NOTES_FILE = "notes.json"
 FORECASTERS_FILE = "forecasters.json"
 SOURCE_HASHES_FILE = "source_hashes.json"
 FORECAST_LOG_FILE = "forecast_log.json"
+# One entry per refresh: each estimate, its inputs and its projection (plan 09).
+ESTIMATE_LOG_FILE = "estimate_log.json"
 
 # --- Claude API (summaries only; never a number) ----------------------------
 
@@ -256,6 +258,51 @@ class DataField(StrEnum):
     STATIONS = "stations"
     # forecast_log.json: one entry per issue date, written by forecast.py.
     FORECASTS = "forecasts"
+    # data.json fields the estimate log copies (plan 09, stage A).
+    GENERATED_UTC = "generated_utc"
+    LATEST = "latest"
+    DEPTH = "depth"
+    TIME_UTC = "time_utc"
+    NOW = "now"
+    ERR = "err"
+    METHOD = "method"
+    VERDICT = "verdict"
+    FORECAST = "forecast"
+    DATE = "date"
+    SNOW_IN = "snow_in"
+    PRECIP_IN = "precip_in"
+    TMEAN_F = "tmean_f"
+    PROJECTION = "projection"
+    PROJECTION_RANGE = "projection_range"
+    # How a sno-park's estimate was worked out; in data.json once plan 09's
+    # stage D lands.
+    BASIS = "basis"
 
 
 MIN_MODELS_PER_LEVEL = 2
+
+# --- The estimate log (plan 09, stage A) ------------------------------------
+
+
+class LogField(StrEnum):
+    """state/estimate_log.json's field names, as msh-log writes them."""
+
+    ENTRIES = "entries"
+    REFRESH_UTC = "refresh_utc"
+    PARKS = "parks"
+    STATIONS = "stations"
+    NOW = "now"
+    ERR = "err"
+    METHOD = "method"
+    VERDICT = "verdict"
+    DEPTH = "depth"
+    TIME_UTC = "time_utc"
+    PROJECTION = "projection"
+    PROJECTION_RANGE = "projection_range"
+    DATE = "date"
+    LOW = "low"
+    HIGH = "high"
+    SNOW_IN = "snow_in"
+    PRECIP_IN = "precip_in"
+    TMEAN_F = "tmean_f"
+    BASIS = "basis"

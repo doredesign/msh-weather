@@ -134,6 +134,7 @@ export function renderSnowDepthText(state: PageState, actions: DepthActions): vo
   renderSeasonControls(state, actions);
   byId("season-key-line").textContent = DEPTH_LINE_LABEL[source.kind];
   byId("season-key-thin").hidden = !source.chart.hasThinLine;
+  byId("season-key-reported").hidden = source.chart.reported.length === 0;
   byId("past-peek").textContent = pastPeek(summary.enough, summary.count, date, park);
   byId("past-sub").textContent = pastIntro(date, summary);
   const calibration = state.page.climo.parks[state.park].calibration;

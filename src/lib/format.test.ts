@@ -12,6 +12,7 @@ import {
   listJoin,
   MOMENT_STYLE,
   shortParkName,
+  snotelMoment,
 } from "./format";
 
 describe("formatInches", () => {
@@ -72,5 +73,17 @@ describe("listJoin and shortParkName", () => {
     expect(listJoin(["a"])).toBe("a");
     expect(shortParkName("Lone Butte Sno-Park", " Sno-Park")).toBe("Lone Butte");
     expect(shortParkName("Lone Butte", " Sno-Park")).toBe("Lone Butte");
+  });
+});
+
+describe("snotelMoment", () => {
+  it("reads the pipeline's SNOTEL time so every browser can show it in Pacific time", () => {
+    expect(formatMoment(snotelMoment("2026-12-16 12:00Z"), MOMENT_STYLE.WEEKDAY_TIME)).toBe(
+      "Wed 4:00 AM",
+    );
+  });
+
+  it("fails loudly on a time it cannot read", () => {
+    expect(() => snotelMoment("noon")).toThrow('"noon"');
   });
 });

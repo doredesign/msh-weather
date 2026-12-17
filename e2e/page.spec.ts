@@ -72,6 +72,9 @@ async function horizontalOverflow(page: Page): Promise<number> {
   return await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 }
 
+// The day the saved data was made (reference/artifact-2026-12-02/).
+const SAVED_DATA_DAY = "2026-12-02";
+
 test.beforeEach(async ({ page }) => {
   await serveReferenceData(page);
   await page.goto("/");
@@ -155,6 +158,10 @@ test("the old #lone-butte link opens Lone Butte's page", async ({ page }) => {
 // Holds the season views: climbing season drops the sno-park forecast and
 // depth and adds the one-line sno-park section, in the order of ADR-0005.
 test("switching to climbing season reorders the sections", async ({ page }) => {
+  // The Bivouac line shows only within BIVOUAC_NEWS_DAYS of its report, so
+  // the page is held to the saved data's date, not the day the test runs.
+  await page.goto(`/?today=${SAVED_DATA_DAY}`);
+  await expect(page.getByRole("banner")).toContainText("Not enough");
   expect(await sectionHeadings(page)).toEqual([
     "Weather on the mountain",
     "7-day forecast at Marble Mountain",
@@ -188,6 +195,8 @@ test("picking an elevation updates the chart heading", async ({ page }) => {
 
 // Holds the layout at every width: nothing pushes the page sideways, in either season.
 test("the page has no horizontal overflow", async ({ page }) => {
+  await page.goto(`/?today=${SAVED_DATA_DAY}`);
+  await expect(page.getByRole("banner")).toContainText("Not enough");
   expect(await horizontalOverflow(page)).toBeLessThanOrEqual(0);
   await page.getByRole("button", { name: "Climbing season" }).click();
   await expect(page.getByRole("banner")).toContainText("Climbers BivouacClosed");

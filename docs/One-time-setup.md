@@ -107,3 +107,35 @@ gh run watch --repo doredesign/msh-weather $(gh run list --repo doredesign/msh-w
 ```
 
 At the next cron slot, `gh run list --repo doredesign/msh-weather --workflow refresh --limit 3` shows a new `workflow_dispatch` run at :52. If none appears, the Worker's logs say why: Cloudflare dashboard → Workers & Pages → msh-weather → Logs, filtered to the scheduled event.
+
+## 7. The estimate log and the reported depths (plan 09)
+
+Plan 09 adds two files to the refresh's state: `estimate_log.json` (every refresh's estimate, its inputs and its projection, kept for good) and `reported_depths.json` (every snow depth the Forest Service and the Mount St. Helens Institute have reported at the sno-parks). The state job refuses a missing file, so both go into the bucket, empty, **before** the workflow that names them reaches `main`. Pushing it first would stop every refresh at the state job.
+
+**Apply the gate patch** that adds the `msh-reports` and `msh-log` commands to `pipeline/pyproject.toml`, and check it:
+
+```zsh
+cd /Users/peter/personal/msh-weather && git apply /Users/peter/personal/msh-weather-gate-patches/09-reports-and-log-steps.patch && sh pipeline/scripts/check.sh
+```
+
+**Seed both files**, empty:
+
+```zsh
+cd /Users/peter/personal/msh-weather && printf '{"entries":[]}' | npx wrangler r2 object put "msh-weather-data/state/estimate_log.json" --pipe --content-type application/json --cache-control "private, no-store" --remote
+cd /Users/peter/personal/msh-weather && printf '{"reports":[]}' | npx wrangler r2 object put "msh-weather-data/state/reported_depths.json" --pipe --content-type application/json --cache-control "private, no-store" --remote
+```
+
+Check both landed (each prints its size, 14 bytes):
+
+```zsh
+cd /Users/peter/personal/msh-weather && for name in estimate_log.json reported_depths.json; do npx wrangler r2 object get "msh-weather-data/state/$name" --pipe --remote | wc -c; done
+```
+
+**Then commit and push** the plan 09 change, start one run by hand, and watch it:
+
+```zsh
+gh workflow run refresh --repo doredesign/msh-weather
+gh run watch --repo doredesign/msh-weather $(gh run list --repo doredesign/msh-weather --workflow refresh --limit 1 --json databaseId --jq '.[0].databaseId')
+```
+
+The data job's "Reported depths at the sno-parks" step should log the Forest Service's Marble Mountain reading, and "Add this run to the estimate log" one entry. The page shows nothing new until the Worker is deployed with the page side (`npm run deploy`).

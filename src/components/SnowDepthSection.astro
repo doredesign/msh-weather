@@ -1,5 +1,6 @@
 ---
-// Snow depth this season at the page's sno-park, with its key, the picker for
+// Snow depth this season at the page's sno-park, with its key (the reported
+// depths' entry shows only when the chart draws some), the picker for
 // one SNOTEL station's measured depth, and the range switch (last 6 weeks or
 // the whole season), as on the old page. The page script fills the controls.
 // The "aside" slot sits beside the heading (the main page's link to Lone Butte).
@@ -61,6 +62,12 @@ import SectionTitle from "./SectionTitle.astro";
       </li>
       <li class="flex items-center gap-2">
         <span class="inline-block w-6 border-t border-dashed border-mute"></span>Past-season median
+      </li>
+      <li class="flex items-center gap-2" id="season-key-reported" hidden>
+        <span class="inline-flex w-6 justify-center">
+          <span class="size-2.75 rounded-full border-2 border-ink bg-sheet"></span>
+        </span>
+        Depth reported at the sno-park
       </li>
       <li class="flex items-center gap-2" id="season-key-thin">
         <span class="inline-block w-6 border-t-2 border-dotted border-rose"></span>

@@ -54,6 +54,7 @@ export function seasonSource(
         projectionRange: estimate.projection_range,
         climo: page.climo.parks[park],
         hasThinLine: true,
+        reported: estimate.reported_depths ?? [],
       },
       stations: PARK_STATIONS[park].map((key) => ({
         name: page.data.stations[key].name,
@@ -75,6 +76,7 @@ export function seasonSource(
       projectionRange: measured.projection_range,
       climo: page.climo.stations[station],
       hasThinLine: false,
+      reported: [],
     },
     stations: [],
   };

@@ -1,7 +1,8 @@
 // Snow depth this season: the estimate (or one station's measured depth) since
 // October 1, the rough projection through the 7-day forecast and its range
 // across models, and the middle half and median of past seasons on the same
-// dates. The data rules are the old page's (the projection starts from today's
+// dates, with each depth reported at the sno-park as a ring (plan 09). The
+// data rules are the old page's (the projection starts from today's
 // depth), and so are its two views: the last 6 weeks, scrolling back through
 // the season, or the whole season at once. The drawing is the chosen look's.
 
@@ -19,6 +20,7 @@ import { bandPath, DATA_ROLE, linePath, svg, svgText } from "./svgNode";
 
 const FONT = 11;
 const EDGE_LABEL_ROOM = 22;
+export const REPORTED_ROLE = "reported-depth";
 
 function gridNodes(frame: SeasonFrame): SvgNode[] {
   const nodes: SvgNode[] = [];
@@ -191,6 +193,22 @@ function depthNodes(frame: SeasonFrame, lines: SeasonLines): SvgNode[] {
   ];
 }
 
+// Each depth reported at the sno-park, as a ring on or near the line, so a gap
+// between the line and today's number has a visible reason (plan 09).
+function reportedNodes(frame: SeasonFrame, lines: SeasonLines): SvgNode[] {
+  return lines.reported.map((report) =>
+    svg("circle", {
+      cx: xOf(frame, report.date),
+      cy: yOf(frame, report.depth_in),
+      r: 4.5,
+      fill: CHART_COLOR.SHEET,
+      stroke: CHART_COLOR.INK,
+      "stroke-width": 2,
+      [DATA_ROLE]: REPORTED_ROLE,
+    }),
+  );
+}
+
 // The readout's line and dot (hidden until the pointer is on the chart), and
 // the area that listens for the pointer.
 function readoutNodes(frame: SeasonFrame): SvgNode[] {
@@ -260,6 +278,7 @@ export function seasonChart(
       ...(input.hasThinLine ? thinLineNodes(frame) : []),
       ...todayNodes(frame, today),
       ...depthNodes(frame, lines),
+      ...reportedNodes(frame, lines),
       ...readoutNodes(frame),
     ],
   );

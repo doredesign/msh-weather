@@ -7,7 +7,8 @@ import { forecastDays, meteogramLayout, nearestStep, xAt } from "./meteogramLayo
 import { temperatureRange, windTop } from "./meteogramPanels";
 import { PERIOD_INDEX, PERIOD_ROLE } from "./meteogramSnow";
 import { pastChart, pastRows, pastTip } from "./pastChart";
-import { seasonChart } from "./seasonChart";
+import { REPORT_SOURCE } from "./reportSettings";
+import { REPORTED_ROLE, seasonChart } from "./seasonChart";
 import {
   AXIS_WIDTH,
   dateAt,
@@ -63,6 +64,7 @@ describe("seasonChart", () => {
       },
     },
     hasThinLine: true,
+    reported: [],
   };
 
   // The old page's rule: the projection starts from today's estimate, not the
@@ -105,6 +107,42 @@ describe("seasonChart", () => {
   });
 });
 
+// Plan 09: a depth reported at the sno-park is a ring on the chart, so a gap
+// between the line and today's number has a visible reason.
+describe("reported depths on the season chart", () => {
+  const input = {
+    name: "Marble Mountain Sno-Park",
+    series: park().series,
+    projection: park().projection,
+    projectionRange: park().projection_range,
+    climo: undefined,
+    hasThinLine: true,
+    reported: [
+      { source: REPORT_SOURCE.FOREST_SERVICE, date: "2026-11-01", depth_in: 3 },
+      { source: REPORT_SOURCE.FOREST_SERVICE, date: "2026-12-01", depth_in: 20 },
+      { source: REPORT_SOURCE.MSHI, date: "2026-12-05", depth_in: 6 },
+    ],
+  };
+
+  it("keeps only the reports within the line's days", () => {
+    expect(seasonLines(input).reported.map((report) => report.date)).toEqual(["2026-12-01"]);
+  });
+
+  it("draws each as a ring at its date and depth, and raises the scale to fit it", () => {
+    const chart = seasonChart(input, 800, DEPTH_RANGE.SEASON);
+    const rings = flatten(chart.plot).filter((node) => node.attrs[DATA_ROLE] === REPORTED_ROLE);
+    expect(rings).toHaveLength(1);
+    expect(rings[0]?.attrs["cx"]).toBe(xOf(chart.frame, "2026-12-01"));
+    expect(chart.frame.top).toBe(24);
+  });
+
+  it("draws none when there are none", () => {
+    const chart = seasonChart({ ...input, reported: [] }, 800, DEPTH_RANGE.SEASON);
+    const roles = flatten(chart.plot).map((node) => node.attrs[DATA_ROLE]);
+    expect(roles).not.toContain(REPORTED_ROLE);
+  });
+});
+
 // The old page's two views: the last 6 weeks scroll back through the season,
 // the whole season fits the width.
 describe("season chart views", () => {
@@ -120,6 +158,7 @@ describe("season chart views", () => {
     projectionRange: [] as [string, number, number][],
     climo: undefined,
     hasThinLine: true,
+    reported: [],
   };
   const lines = seasonLines(longSeason);
 

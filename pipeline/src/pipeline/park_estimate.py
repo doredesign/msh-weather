@@ -4,7 +4,9 @@ The formulas and their fits live in the mountain's config (mountain.Estimate);
 this is the one rule that applies them, moved from update.py's est_marble and
 est_lonebutte without changing a number. Each part takes the first of its
 formulas whose stations all have a depth; the estimate is the mean of the
-parts that could be worked out, never below zero.
+parts that could be worked out, never below zero. It also names the
+stations the formulas used, for the note on how the number was worked out
+(plan 09).
 """
 
 from collections.abc import Mapping
@@ -18,6 +20,7 @@ class ParkEstimate:
     depth_in: float
     method: str
     typical_error_in: int
+    stations: tuple[str, ...]  # the stations the formulas used, in formula order
 
 
 def _apply(formula: Formula, depths: Mapping[str, float | None]) -> float | None:
@@ -33,6 +36,7 @@ def estimate_depth(estimate: Estimate, depths: Mapping[str, float | None]) -> Pa
     """The estimate from one set of station depths, or None if no part can be worked out."""
     values: list[float] = []
     used: list[int | None] = []
+    stations: list[str] = []
     for formulas in estimate.parts:
         found = next(
             (
@@ -45,6 +49,9 @@ def estimate_depth(estimate: Estimate, depths: Mapping[str, float | None]) -> Pa
         used.append(None if found is None else found[0])
         if found is not None:
             values.append(found[1])
+            stations.extend(
+                term.station for term in formulas[found[0]].terms if term.station not in stations
+            )
     if not values:
         return None
     outcome = next(o for o in estimate.outcomes if o.formulas == tuple(used))
@@ -52,4 +59,5 @@ def estimate_depth(estimate: Estimate, depths: Mapping[str, float | None]) -> Pa
         depth_in=max(0.0, sum(values) / len(values)),
         method=outcome.method,
         typical_error_in=outcome.typical_error_in,
+        stations=tuple(stations),
     )
