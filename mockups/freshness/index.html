@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mt. St. Helens weather: saying when (plan 11, stage F)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body class="bg-white p-6 font-sans text-slate-900 sm:p-10">
+    <h1 class="mb-2 text-2xl font-semibold">Saying when: freshness layouts (plan 11, stage F)</h1>
+    <p class="mb-3 max-w-prose text-slate-600">
+      How the page says which parts are older when a refresh holds one back. Each layout is drawn on the live Marble
+      Mountain page as it rendered on Dec 17 (refreshed 5:09 AM), saved at phone, iPad and desktop widths; the page shows
+      the saved copy that fits your window. The bar at the top of each switches between three states: everything fresh
+      (the header line as today, no stamps), the forecast held back from the last refresh, and the forecast and the notes
+      (forecasters and reports) held back. The older times are made up: forecast from Dec 16, 3:08 PM, notes from Dec 16,
+      5:07 AM. With the forecast held back, each layout also shows the projection in the snow depth chart, which uses the
+      fresh estimate and the older forecast, saying the older time.
+    </p>
+    <p class="mb-6 max-w-prose text-slate-600">
+      Only the stamps change between states; the numbers stay this morning's. Screenshots of every layout, state and
+      width are in <code>screenshots/</code>.
+    </p>
+    <table class="w-full max-w-5xl border-collapse text-left">
+      <thead>
+        <tr class="border-b border-slate-300">
+          <th class="py-2 pr-4">#</th>
+          <th class="py-2 pr-4">Layout</th>
+          <th class="py-2">What it is</th>
+        </tr>
+      </thead>
+      <tbody class="[&_a]:text-sky-700 [&_a]:underline [&_td]:py-2 [&_td]:pr-4 [&_td]:align-top [&_tr]:border-b [&_tr]:border-slate-200">
+        <tr>
+          <td>1</td>
+          <td><a href="1-under-the-heading.html#forecast">A line under the heading</a></td>
+          <td>
+            Header line adds "Forecast from Dec 16, 3:08 PM"; each section the forecast feeds gets one muted line under
+            its heading, in the satellite caption's style, saying when and why
+          </td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a href="2-beside-the-heading.html#forecast">Beside the heading, and in the menu</a></td>
+          <td>
+            Header line says "except the forecast"; the time sits at the right of each section's heading (under it on a
+            phone), the desktop menu repeats it, and the projection says it in the chart key
+          </td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a href="3-one-line-that-opens.html?open#forecast">One line that opens</a></td>
+          <td>
+            Header line keeps today's words and gains a small "Forecast older" chip that opens a list of when each part
+            was last updated; each section ends with a muted line, like the "Reports checked" line
+          </td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><a href="4-with-the-satellite-line.html#forecast">With the satellite line</a></td>
+          <td>
+            The words under the mountain, which already date the picture, say first which part is older and why; the
+            header line says "not updated since Dec 16"; sections carry a quiet time tag beside the heading
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </body>
+</html>

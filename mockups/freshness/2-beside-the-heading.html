@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Freshness 2: beside the heading, and in the menu</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link href="_shared/site.css" rel="stylesheet" />
+    <script src="_shared/snapshots.js"></script>
+    <script>
+      // Layout 2. The header line says "except the forecast". Each section the
+      // part feeds carries the time at the right of its heading, where the
+      // season section already keeps its Lone Butte link (it drops under the
+      // heading on a phone), and the desktop menu repeats the time under the
+      // section's name. The projection says it in its own chart key.
+      window.FRESHNESS_LAYOUT = {
+        number: 2,
+        name: "Beside the heading, and in the menu",
+        apply(state, kit) {
+          const { TIME, make } = kit;
+          const held = kit.held(state);
+          const besideHeading = (sectionId, text) => {
+            const heading = kit.heading(sectionId);
+            const time = make("p", "text-sm text-mute tabular-nums", [text]);
+            if (heading.parentElement.tagName === "SECTION") {
+              const row = make("div", "flex flex-wrap items-end justify-between gap-x-4 gap-y-1");
+              heading.before(row);
+              row.append(heading, time);
+            } else {
+              heading.parentElement.append(time);
+            }
+          };
+          const inMenu = (key, text) => {
+            const link = document.querySelector(`#toc a[data-k="${key}"]`);
+            link.append(make("span", "block text-xs text-mute tabular-nums", [text]));
+          };
+
+          const fresh = kit.byId("fresh");
+          if (held.notes) fresh.textContent = `Refreshed ${TIME.FRESH}, except the forecast and reports`;
+          else if (held.forecast) fresh.textContent = `Refreshed ${TIME.FRESH}, except the forecast`;
+
+          if (held.forecast) {
+            besideHeading("sec-mountain", `Forecast from ${TIME.FORECAST}`);
+            besideHeading("sec-fc", `Forecast from ${TIME.FORECAST}`);
+            inMenu("mountain", `From ${TIME.FORECAST}`);
+            inMenu("fc", `From ${TIME.FORECAST}`);
+            // Decision 7: the projection uses the fresh estimate and the older forecast.
+            const key = kit.projectionKey();
+            key.lastChild.textContent = `Projection, rough, on the forecast from ${TIME.FORECAST}`;
+          }
+          if (held.notes) {
+            besideHeading("sec-fx", `Summaries from ${TIME.NOTES}`);
+            besideHeading("sec-reports", `Reports from ${TIME.NOTES}`);
+            inMenu("fx", `From ${TIME.NOTES}`);
+            inMenu("reports", `From ${TIME.NOTES}`);
+            kit.byId("reports-checked").textContent = `Reports checked ${TIME.REPORTS_CHECKED}.`;
+          }
+        },
+      };
+    </script>
+    <script src="_shared/mock.js"></script>
+  </head>
+  <body></body>
+</html>

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Freshness 3: one line that opens</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link href="_shared/site.css" rel="stylesheet" />
+    <script src="_shared/snapshots.js"></script>
+    <script>
+      // Layout 3. The header line keeps its words and gains a small chip, in
+      // the give or take chip's style, only while something is older. The chip
+      // opens a short list of when each part of the page was last updated.
+      // Each section the part feeds ends with one muted line, like the
+      // "Reports checked" line the reports already end with.
+      window.FRESHNESS_LAYOUT = {
+        number: 3,
+        name: "One line that opens",
+        apply(state, kit) {
+          const { TIME, make } = kit;
+          const held = kit.held(state);
+          const atEnd = (sectionId, text) => {
+            kit.byId(sectionId).append(make("p", "mt-5 text-sm text-mute", [text]));
+          };
+          if (held.forecast) {
+            atEnd("sec-mountain", `Forecast from ${TIME.FORECAST}. This morning's update didn't come through.`);
+            atEnd("sec-fc", `Forecast from ${TIME.FORECAST}. This morning's update didn't come through.`);
+            // Decision 7: the projection uses the fresh estimate and the older forecast.
+            atEnd("sec-season", `Depths from this morning; the projection uses the forecast from ${TIME.FORECAST}.`);
+          }
+          if (held.notes) {
+            atEnd("sec-fx", `Summaries from ${TIME.NOTES}. The last two updates didn't come through.`);
+            kit.byId("reports-checked").textContent =
+              `Reports checked ${TIME.REPORTS_CHECKED}. The last two updates didn't come through.`;
+          }
+          if (!held.forecast) return;
+
+          const fresh = kit.byId("fresh");
+          const chip = make(
+            "button",
+            "relative cursor-pointer rounded-full px-2 py-px text-[0.8rem] font-medium whitespace-nowrap text-white ring-1 ring-white/45 hover:bg-white/10 aria-expanded:bg-white aria-expanded:text-night aria-expanded:ring-white",
+            [held.notes ? "Forecast and reports older" : "Forecast older"],
+          );
+          chip.type = "button";
+          chip.setAttribute("aria-expanded", String(kit.isOpen));
+          const row = (name, time, note) => {
+            const isHeld = note !== undefined;
+            const cells = [
+              make("span", isHeld ? "font-semibold" : "text-mute", [name]),
+              make("span", `tabular-nums ${isHeld ? "font-semibold" : "text-mute"}`, [time]),
+            ];
+            const line = make("div", "flex flex-wrap items-baseline justify-between gap-x-4 py-1.5", cells);
+            if (isHeld) line.append(make("span", "w-full text-mute", [note]));
+            return line;
+          };
+          const panel = make(
+            "div",
+            "absolute top-full z-20 mt-2 rounded-lg border border-line bg-sheet px-4 py-3 text-[13px] leading-snug text-ink shadow-[0_6px_18px_rgba(13,27,42,.16)]",
+            [
+              make("p", "font-semibold", ["When each part was last updated"]),
+              make("div", "mt-1 divide-y divide-line", [
+                row("Snow depth", TIME.FRESH),
+                row("Forecast", TIME.FORECAST, "This morning's update didn't come through."),
+                held.notes
+                  ? row("Forecasters and reports", TIME.NOTES, "The last two updates didn't come through.")
+                  : row("Forecasters and reports", TIME.FRESH),
+                row("Climbers Bivouac", TIME.FRESH),
+                row("Satellite view", `Passes ${TIME.SATELLITE}`),
+              ]),
+            ],
+          );
+          // The built page would give this width a Tailwind class; the saved
+          // stylesheet only holds the classes the live page uses.
+          panel.style.width = "min(21rem, calc(100vw - 2.5rem))";
+          panel.hidden = !kit.isOpen;
+          chip.addEventListener("click", () => {
+            panel.hidden = !panel.hidden;
+            chip.setAttribute("aria-expanded", String(!panel.hidden));
+          });
+          // The line and its chip sit together; the list opens under them.
+          const holder = make("div", "relative flex flex-wrap items-center gap-x-2 gap-y-1", []);
+          fresh.before(holder);
+          holder.append(fresh, chip, panel);
+        },
+      };
+    </script>
+    <script src="_shared/mock.js"></script>
+  </head>
+  <body></body>
+</html>

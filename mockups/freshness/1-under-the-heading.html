@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Freshness 1: a line under the heading</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link href="_shared/site.css" rel="stylesheet" />
+    <script src="_shared/snapshots.js"></script>
+    <script>
+      // Layout 1. The header line adds the held part and its time. Each section
+      // the part feeds gets one muted line right under its heading, in the
+      // satellite caption's size and color, saying when it is from and why.
+      window.FRESHNESS_LAYOUT = {
+        number: 1,
+        name: "A line under the heading",
+        apply(state, kit) {
+          const { TIME, make } = kit;
+          const held = kit.held(state);
+          const stamp = (text) => make("p", "mt-1 text-sm leading-snug text-mute", [text]);
+          const underHeading = (sectionId, text) => {
+            const heading = kit.heading(sectionId);
+            // The season section's heading sits in a row with a link beside it.
+            const anchor = heading.parentElement.tagName === "SECTION" ? heading : heading.parentElement;
+            anchor.after(stamp(text));
+          };
+
+          const fresh = kit.byId("fresh");
+          if (held.notes) {
+            fresh.textContent = `Refreshed ${TIME.FRESH}. Forecast and reports from Dec 16.`;
+          } else if (held.forecast) {
+            fresh.textContent = `Refreshed ${TIME.FRESH}. Forecast from ${TIME.FORECAST}.`;
+          }
+
+          if (held.forecast) {
+            for (const id of kit.SECTIONS.FORECAST) {
+              underHeading(id, `Forecast from ${TIME.FORECAST}. This morning's update didn't come through.`);
+            }
+            // Decision 7: the projection uses the fresh estimate and the older forecast.
+            underHeading(
+              kit.SECTIONS.BOTH,
+              `Depths from this morning. The projection uses the forecast from ${TIME.FORECAST}.`,
+            );
+          }
+          if (held.notes) {
+            underHeading("sec-fx", `Summaries from ${TIME.NOTES}. The last two updates didn't come through.`);
+            underHeading("sec-reports", `Reports from ${TIME.NOTES}. The last two updates didn't come through.`);
+            kit.byId("reports-checked").textContent = `Reports checked ${TIME.REPORTS_CHECKED}.`;
+          }
+        },
+      };
+    </script>
+    <script src="_shared/mock.js"></script>
+  </head>
+  <body></body>
+</html>

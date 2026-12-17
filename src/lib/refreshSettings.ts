@@ -1,8 +1,10 @@
-// The settings of the Worker's Cron Trigger (plan 06, ADR-0016): which
-// workflow it asks GitHub to start, on which branch, and how it names itself.
-// Apart from settings.ts, which is at its length limit. The times live in
-// wrangler.jsonc ("triggers"), in UTC.
+// The settings of the Worker's Cron Triggers: which workflow it asks GitHub
+// to start, on which branch, and how it names itself (plan 06, ADR-0016); and
+// the watch that emails Peter when a refresh holds a part back (plan 11).
+// Apart from settings.ts, which is at its length limit. The times are below,
+// and wrangler.jsonc ("triggers") repeats them as cron strings, in UTC.
 
+import { PART, type PartId } from "./dataParts";
 import { SITE_URL } from "./settings";
 
 export const GITHUB_API_URL = "https://api.github.com";
@@ -18,3 +20,76 @@ export const DISPATCH_USER_AGENT = `msh-weather (+${SITE_URL})`;
 // The Worker secret holding the fine-grained token (Actions: write, this
 // repository only); Peter sets it with `wrangler secret put`.
 export const TOKEN_SECRET_NAME = "GITHUB_DISPATCH_TOKEN";
+
+// ---------------------------------------------------------------------------
+// When the refresh starts, and the watch an hour later that emails Peter when
+// a part was held back (plan 11, decision 8). wrangler.jsonc ("triggers")
+// repeats the two cron strings below exactly, since the Worker tells them
+// apart by the string it is handed (controller.cron). UTC.
+// ---------------------------------------------------------------------------
+export const REFRESH_MINUTE_UTC = 52;
+export const REFRESH_HOURS_UTC: readonly number[] = [12, 22];
+export const WATCH_AFTER_HOURS = 1;
+const EVERY_DAY = "* * *";
+export const REFRESH_CRON = `${String(REFRESH_MINUTE_UTC)} ${REFRESH_HOURS_UTC.join(",")} ${EVERY_DAY}`;
+export const WATCH_CRON = `${String(REFRESH_MINUTE_UTC)} ${REFRESH_HOURS_UTC.map((hour) => hour + WATCH_AFTER_HOURS).join(",")} ${EVERY_DAY}`;
+
+// GitHub's "List workflow runs for a workflow" and "List jobs for a workflow
+// run". Read with the dispatch token: Actions read covers both, and the token
+// has Actions read and write. Runs come newest first; at two a day, ten
+// reach well past the refresh the watch asks about.
+const RUNS_ROOT = `${GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/actions`;
+export const WORKFLOW_RUNS_URL = `${RUNS_ROOT}/workflows/${REFRESH_WORKFLOW_FILE}/runs`;
+export const WORKFLOW_RUNS_PAGE_SIZE = 10;
+export function runJobsUrl(runId: number): string {
+  return `${RUNS_ROOT}/runs/${String(runId)}/jobs`;
+}
+
+// The jobs of .github/workflows/refresh.yml, by their ids, which GitHub's API
+// gives as each job's name while a job sets no name of its own.
+export const REFRESH_JOB = {
+  STATE: "state",
+  NOTES: "notes",
+  DATA: "data",
+  SATELLITE: "satellite",
+  SHARE: "share",
+  PUBLISH: "publish",
+} as const;
+export type RefreshJob = (typeof REFRESH_JOB)[keyof typeof REFRESH_JOB];
+
+// The jobs each part passes through on its way to the bucket: a step that
+// fails in any of them can hold the part back. The data job takes the notes
+// job's work, and every part waits on the state job and lands in publish.
+const ALWAYS = [REFRESH_JOB.STATE, REFRESH_JOB.PUBLISH] as const;
+export const PART_JOBS: Readonly<Record<PartId, readonly RefreshJob[]>> = {
+  [PART.ESTIMATE]: [...ALWAYS, REFRESH_JOB.DATA],
+  [PART.FORECAST]: [...ALWAYS, REFRESH_JOB.DATA],
+  [PART.NOTES]: [...ALWAYS, REFRESH_JOB.NOTES, REFRESH_JOB.DATA],
+  [PART.BIVOUAC]: [...ALWAYS, REFRESH_JOB.DATA],
+  [PART.SATELLITE]: [...ALWAYS, REFRESH_JOB.SATELLITE],
+};
+
+// How much older than the refresh's start a part may be before the watch
+// emails about it. Nothing for the parts every refresh should produce. The
+// satellite view keeps its last image whenever the passes are too cloudy,
+// which in a wet spell is most refreshes for a week or more, so it alerts
+// only once its view is this old (the page says so after a day and a half).
+const MS_PER_DAY = 86_400_000;
+const SATELLITE_WATCH_GRACE_DAYS = 7;
+export const WATCH_GRACE_MS: Readonly<Record<PartId, number>> = {
+  [PART.ESTIMATE]: 0,
+  [PART.FORECAST]: 0,
+  [PART.NOTES]: 0,
+  [PART.BIVOUAC]: 0,
+  [PART.SATELLITE]: SATELLITE_WATCH_GRACE_DAYS * MS_PER_DAY,
+};
+
+// The email. It goes out through the Worker's send_email binding, from an
+// address on the sending domain Peter onboards (docs/One-time-setup.md), to
+// the address in the Worker secret below, which never enters the repo.
+export const WATCH_EMAIL = {
+  FROM_NAME: "Mt. St. Helens snow page",
+  FROM_ADDRESS: "refresh@msh-weather.nodecreek.com",
+  SUBJECT_LEAD: "Snow page",
+} as const;
+export const WATCH_EMAIL_TO_SECRET_NAME = "WATCH_EMAIL_TO";

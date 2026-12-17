@@ -46,7 +46,11 @@ function conditionsDate(conditions: string | null): string | null {
   return calendarKey(new Date(Date.UTC(Number(year), Number(month) - 1, Number(day))));
 }
 
-export function bivouacStatus(access: BivouacAccess, today: string): BivouacStatus {
+// Null when the Forest Service's page showed no status (`badge` null, and so
+// `open` null): the page then says it couldn't read the status, as it does
+// when the page could not be fetched, rather than calling the Bivouac closed.
+export function bivouacStatus(access: BivouacAccess, today: string): BivouacStatus | null {
+  if (access.badge === null) return null;
   const since = conditionsDate(access.conditions);
   const age = since === null ? null : daysBetween(since, today);
   return {

@@ -30,15 +30,21 @@ export interface RefreshEnv {
 }
 export type Fetcher = (request: Request) => Promise<Response>;
 
+// What every call to GitHub's API carries: its JSON type, the pinned API
+// version, the token and the site's User-Agent. The watch's reads use it too.
+export function githubHeaders(token: string): Record<string, string> {
+  return {
+    [HEADER.ACCEPT]: GITHUB_JSON,
+    [HEADER.API_VERSION]: GITHUB_API_VERSION,
+    [HEADER.AUTHORIZATION]: `Bearer ${token}`,
+    [HEADER.USER_AGENT]: DISPATCH_USER_AGENT,
+  };
+}
+
 export function refreshDispatchRequest(token: string): Request {
   return new Request(DISPATCH_URL, {
     method: METHOD_POST,
-    headers: {
-      [HEADER.ACCEPT]: GITHUB_JSON,
-      [HEADER.API_VERSION]: GITHUB_API_VERSION,
-      [HEADER.AUTHORIZATION]: `Bearer ${token}`,
-      [HEADER.USER_AGENT]: DISPATCH_USER_AGENT,
-    },
+    headers: githubHeaders(token),
     body: JSON.stringify({ ref: REFRESH_REF }),
   });
 }

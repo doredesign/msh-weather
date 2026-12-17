@@ -149,6 +149,34 @@ def test_forecast_json_and_the_log_are_unchanged(
     assert (tmp_path / "forecast_log.json").read_bytes() == golden_bytes("forecast_log.json")
 
 
+ACCESS_FIELD = "access"
+ERRORS_FIELD = "errors"
+ACCESS_ERROR_SUFFIX = "_access"
+UNAVAILABLE = "HTTP Error 503: Service Unavailable"
+
+
+# The bug this holds: when the Forest Service's Bivouac page could not be
+# fetched, forecast.json was written with no access field at all, and the page,
+# which requires one, failed to load for everyone (plan 11, stage D).
+def test_forecast_json_keeps_its_access_field_when_the_bivouac_page_cannot_be_fetched(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, st_helens: Mountain
+) -> None:
+    recorded = fake_network("forecast-responses.json.gz", as_text=False)
+    access = st_helens.access
+    assert access is not None
+
+    def get(url: str, rng: tuple[int, int] | None = None, **options: float) -> bytes | str:
+        if url == access.url:
+            raise OSError(UNAVAILABLE)
+        return recorded(url, rng, **options)
+
+    monkeypatch.setattr(forecast, "get", get)
+    run_forecast_finish(tmp_path, st_helens)
+    written = cast("Json", json.loads((tmp_path / "forecast.json").read_text(encoding="utf-8")))
+    assert written[ACCESS_FIELD] == {}
+    assert written[ERRORS_FIELD] == {f"{access.key}{ACCESS_ERROR_SUFFIX}": UNAVAILABLE}
+
+
 def test_the_forecast_is_the_same_whatever_the_hash_seed(tmp_path: Path) -> None:
     """Python orders a set of strings differently in each process. When models split
     evenly between two wind directions, the period's direction must not depend on it."""

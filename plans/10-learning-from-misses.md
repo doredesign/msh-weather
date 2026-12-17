@@ -1,9 +1,9 @@
 # 10. Learning from our misses
 
-**Status:** Not started
+**Status:** In progress
 **Blocked by:** Plan 09 stage A (the estimate log) running. The scorecard can be built on a week of log; a retune waits for the amounts of data under "When a retune is allowed".
 **Lands in:** `pipeline/` (the scorecard), `.github/workflows/refresh.yml`, `docs/hub/`
-**Last touched:** 2026-12-16, written (session 2026-12-16-01).
+**Last touched:** 2026-12-17, the station reading's time measured and Peter's measurements scored at their hour (session 2026-12-17-03).
 
 ## Problem and approach
 
@@ -72,15 +72,16 @@ It may adopt new math only if, fitted on the older two thirds of the log and tes
 
 **A. The scorecard (must)**
 
-- [ ] Settings: `REPORT_ROUNDING` by wording, `ECHO_SHARE`, `STATION_SPIKE_IN`, the depth bands, and the retune minimums.
-- [ ] `score_pairs.py`: pure functions that make the pairs for each question from the logs and fresh station readings, applying every rule under "The data is messy", with a test for each rule (a rounded report counted as a hit, a timing unsure pair, one report seen across ten refreshes making one pair, an echoing source flagged, a spike dropped, a gap counted).
-- [ ] `scorecard.py`: bias, typical and worst miss by each grouping; tests on a small made-up log with known answers.
-- [ ] `msh-score` step in `refresh.yml` after `msh-log`, writing `state/scorecard.json`, and the file in `STATE_FILES`. It never fails the refresh: on an error it keeps the old scorecard and the log says why.
+- [x] Settings: `REPORT_ROUNDING` by wording, `ECHO_SHARE`, `STATION_SPIKE_IN`, the depth bands, and the retune minimums. Proved by `pipeline/src/pipeline/score_settings.py` (in a module of its own: `settings.py` is at its length limit) and `tests/test_score_pairs.py`.
+- [x] `score_pairs.py`: pure functions that make the pairs for each question from the logs and fresh station readings, applying every rule under "The data is messy", with a test for each rule (a rounded report counted as a hit, a timing unsure pair, one report seen across ten refreshes making one pair, an echoing source flagged, a spike dropped, a gap counted). Proved by `tests/test_score_pairs.py`, `test_score_inputs.py`, `test_score_projection.py` (split across `score_inputs.py`, `score_reports.py`, `score_pairs.py`, `score_projection.py` for the 300 line limit).
+- [x] `scorecard.py`: bias, typical and worst miss by each grouping; tests on a small made-up log with known answers. Proved by `tests/test_scorecard.py`, and `tests/test_score.py` on the golden refresh.
+- [x] `msh-score` step in `refresh.yml` after `msh-log`, writing `state/scorecard.json`, and the file in `STATE_FILES`. It never fails the refresh: on an error it keeps the old scorecard and the log says why.
+      Built: the step (`continue-on-error`) and `DERIVED_STATE_FILES`, which downloads the scorecard when there and never requires it, so no seeding. The `msh-score` command lands with Peter's patch `/Users/peter/personal/msh-weather-gate-patches/10-11-score-and-parts-commands.patch`, which the commit applies.
 
 **B. The record (must)**
 
-- [ ] A proposed ADR for decisions 1 to 4.
-- [ ] `pipeline/README.md` gains a section on the scorecard, and how to read it after downloading the state.
+- [x] A proposed ADR for decisions 1 to 4. ADR-0026, accepted (Peter said to do the plan); the build's own choices are ADR-0028, proposed.
+- [x] `pipeline/README.md` gains a section on the scorecard, and how to read it after downloading the state. Proved by `pipeline/README.md`, "The scorecard".
 
 **C. Optional, each on Peter's word**
 
@@ -97,3 +98,5 @@ It may adopt new math only if, fitted on the older two thirds of the log and tes
 - 2026-12-16: Written after Peter asked how to learn from our misses, and noted the data is messy and the real world has to be taken into account (session 2026-12-16-01).
 - 2026-12-16: Peter: assume the Forest Service's depth is measured until we know otherwise (Q-0020). An echo flag warns; it no longer drops pairs.
 - 2026-12-16: Peter's first observation on site, kept in `mountains/mt-st-helens/observations.json` for the scorecard: 6 in measured at Marble Mountain Sno-Park at noon, and snow falling above about 2,200 ft while the page showed rain there. The page showed 11.0 in from the formula that day; a run at 5:42 PM gave 13.1 in by the formula and 8.5 in carried forward from the Forest Service's Dec 14 report. A measurement by us is the best check the scorecard will have, and the rain or snow call is a miss the plan does not yet score.
+- 2026-12-17: Stages A and B built on Peter's word (session 2026-12-17-02): `msh-score` and its tests, the workflow step, ADR-0026 and ADR-0028, the README section. `npm run verify` passed. Waits on the command patch. Opened Q-0021 (is a daily station reading taken at midnight; assumed yes) and Q-0022 (whether Peter's own measurements can be timing unsure).
+- 2026-12-17: Q-0021 answered by measurement: a daily station reading dated d is the depth at midnight ending d, so the scorecard's offset is 0 (it had assumed the other midnight). Q-0022 settled: Peter's measurements carry their hour, meet the formula at it, and are never timing unsure (session 2026-12-17-03).

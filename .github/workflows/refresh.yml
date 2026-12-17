@@ -4,8 +4,8 @@
 # used, and a run by hand works the same way.
 #
 # The pipeline's state (the forecast log, both notes files, the source
-# hashes, the estimate log and the reported depths; plan 09) lives in the R2
-# bucket under state/, never in git (ADR-0016).
+# hashes, the estimate log and the reported depths; plan 09; the scorecard;
+# plan 10) lives in the R2 bucket under state/, never in git (ADR-0016).
 #
 #   state    environment `r2`, no repository access. Downloads state/ from R2
 #            and fails the run if any file is missing, so nothing starts over
@@ -21,7 +21,12 @@
 #            live forecast.json), reads the snow depths the Forest Service and
 #            the Mount St. Helens Institute report at the sno-parks (plan 09; a
 #            failure keeps the downloaded ones), the sno-park estimate, adds
-#            this run to the estimate log, and the sanity checks, which refuse
+#            this run to the estimate log, scores the estimate's misses into
+#            state/scorecard.json (plan 10; a failure keeps the old one),
+#            splits this run's data into the published parts (plan 11:
+#            each part it could not produce, such as a forecast taken from the
+#            live site, is left out, and its live copy stays), and
+#            the sanity checks, which refuse
 #            a forecast log or an estimate log shorter than the one downloaded.
 #            Hands this run's state on as the `new-state` artifact.
 #   satellite  no key, read-only token, after state, beside notes and data. Renders the
@@ -33,11 +38,14 @@
 #            site and screenshots its share page (plan 07) with this run's
 #            data in headless Chromium, as share.jpg: the picture a link to
 #            the site shows. A run with no new satellite view uses the live
-#            one. The 3D view's ground and past seasons come from the live
-#            site, where the Worker serves them from the bucket (plan 08, B2).
+#            one, and the live copy of any part this run held back. The 3D
+#            view's ground and past seasons come from the live site, where
+#            the Worker serves them from the bucket (plan 08, B2).
 #            A failure keeps the live image; the run goes on.
 #   publish  environment `r2`; with `state`, the only jobs that see the R2 key
-#            pair, each on one step. Uploads data.json and forecast.json, the
+#            pair, each on one step. Uploads data.json and forecast.json, each
+#            part under parts/ that this run produced (logging each one held
+#            back), the
 #            satellite images and their JSON when this run made them, the
 #            share image when this run made one, and then the state, to the
 #            msh-weather-data bucket. The Worker serves
@@ -70,9 +78,16 @@ env:
   SITE_DATA_URL: https://msh-weather.nodecreek.com/data
   USER_AGENT: msh-weather (+https://msh-weather.nodecreek.com)
   R2_BUCKET: msh-weather-data
+  # The published parts (plan 11, ADR-0027), each at parts/<part>.json.
+  # The satellite view is a part too, published by its own job as before.
+  PARTS: estimate forecast notes bivouac
   STATE_FILES: >-
     forecast_log.json notes.json forecasters.json source_hashes.json
     estimate_log.json reported_depths.json
+  # State the refresh rebuilds whole each run, so a missing copy is no reason
+  # to stop: the scorecard of the estimate's misses (plan 10, ADR-0026).
+  # Downloaded when there, so a run whose scorecard fails keeps the old one.
+  DERIVED_STATE_FILES: scorecard.json
   # The mountain this refresh is for: its config is mountains/$MOUNTAIN_ID.json
   # and its ground data sits under its id in the bucket. One mountain until
   # plan 08's stage D runs a matrix of them.
@@ -101,6 +116,14 @@ jobs:
               --endpoint-url "$R2_ENDPOINT" --region auto --only-show-errors
             test -s "state/$name"
             echo "downloaded state/$name ($(wc -c < "state/$name") bytes)"
+          done
+          for name in $DERIVED_STATE_FILES; do
+            if aws s3 cp "s3://$R2_BUCKET/state/$name" "state/$name" \
+              --endpoint-url "$R2_ENDPOINT" --region auto --only-show-errors; then
+              echo "downloaded state/$name ($(wc -c < "state/$name") bytes)"
+            else
+              echo "::notice::no state/$name in the bucket yet; this run makes the first"
+            fi
           done
       - name: Download the kept elevation from R2
         env:
@@ -240,6 +263,21 @@ jobs:
         run: >
           uv run --project pipeline --no-sync msh-log out/data.json
           --log state/estimate_log.json
+      - name: Score the estimate's misses
+        # Plan 10 (ADR-0026): how far off the formula, the carry forward and
+        # the projection were. Changes no number the page shows. A failure
+        # writes nothing, so the downloaded scorecard stays; the run goes on.
+        continue-on-error: true
+        run: >
+          uv run --project pipeline --no-sync msh-score --data out/data.json
+          --estimate-log state/estimate_log.json --reports state/reported_depths.json
+          --forecast-log state/forecast_log.json --out state/scorecard.json
+      - name: Split into the published parts
+        # Plan 11, stage A. Writes out/parts/<part>.json for each part this
+        # run produced and logs each one held back. The page reads only the
+        # parts, so a failure here (a field in no part, an impossible time)
+        # stops the run, and every live part stays.
+        run: uv run --project pipeline --no-sync msh-parts out --state state
       - name: Sanity checks
         run: >
           uv run --project pipeline --no-sync msh-check out
@@ -252,6 +290,7 @@ jobs:
           path: |
             out/data.json
             out/forecast.json
+            out/parts/
           if-no-files-found: error
           retention-days: 5
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -341,6 +380,17 @@ jobs:
             curl -fsS -A "$USER_AGENT" "$SITE_DATA_URL/$name" -o "out/$name"
             echo "took the live $name"
           done
+      - name: Or the live part, for each part this run held back
+        # The share page reads the estimate part (plan 11); a held part's live
+        # copy is what the page shows too.
+        continue-on-error: true
+        run: |
+          mkdir -p out/parts
+          for part in $PARTS; do
+            [ -f "out/parts/$part.json" ] && continue
+            curl -fsS -A "$USER_AGENT" "$SITE_DATA_URL/parts/$part.json" -o "out/parts/$part.json"
+            echo "took the live parts/$part.json"
+          done
       - name: Take the 3D view's ground and past seasons from the live site
         # Kept in the bucket, not in git (plan 08, B2); the Worker serves them.
         # Without them the share page cannot draw, and the step below fails
@@ -420,6 +470,15 @@ jobs:
           }
           upload data.json application/json
           upload forecast.json application/json
+          # Plan 11: each part this run produced, under parts/. A part
+          # msh-parts held back is not in out/parts/, so its live copy stays.
+          for part in $PARTS; do
+            if [ -f "out/parts/$part.json" ]; then
+              upload "parts/$part.json" application/json
+            else
+              echo "::warning::held the $part part this run; the live one stays (see the data job's 'Split into the published parts' step)"
+            fi
+          done
           # The images before their JSON, so the page never reads dates for
           # an image that has not landed yet. All four or none: the still and
           # the top-down photos are from the same passes.
@@ -443,6 +502,15 @@ jobs:
           fi
           # The state last, once the data it produced is live. No public cache
           # header: the Worker never serves state/ (src/lib/dataRoute.ts).
+          for name in $DERIVED_STATE_FILES; do
+            [ -f "state/$name" ] || continue
+            aws s3 cp "state/$name" "s3://$R2_BUCKET/state/$name" \
+              --endpoint-url "$R2_ENDPOINT" --region auto \
+              --content-type application/json \
+              --cache-control "private, no-store" \
+              --only-show-errors
+            echo "uploaded state/$name"
+          done
           for name in $STATE_FILES; do
             aws s3 cp "state/$name" "s3://$R2_BUCKET/state/$name" \
               --endpoint-url "$R2_ENDPOINT" --region auto \

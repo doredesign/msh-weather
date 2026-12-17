@@ -81,3 +81,6 @@ mockups/satellite-test/summary.json
 # Year of snow test videos, rebuilt by scripts/msh-year.py
 mockups/year-of-snow/*.mp4
 mockups/year-of-snow/*.dates.txt
+
+# Freshness mockup screenshots, rebuilt by mockups/freshness/_shared/shoot.mjs
+mockups/freshness/screenshots/

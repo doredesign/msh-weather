@@ -39,6 +39,10 @@ Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 #      GitHub's runners, so a refresh asks for the same days as before), and
 #      the clock is passed in, so tests/test_golden.py can pin
 #      forecast.json and the log byte for byte. No formula changed.
+#   8. Plan 11, stage D: the Bivouac page is read by bivouac.py (the same
+#      patterns, now checked in full, and every field a value or a named
+#      null), and forecast.json always has its access field, empty when the
+#      page could not be fetched, since the page requires the field.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
 # later step refactors it under the strict checks.
 import argparse, json, math, os, re, tempfile, time, statistics as st, datetime as dt
@@ -49,6 +53,7 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pygrib
 
+from pipeline.bivouac import access_json, read_bivouac
 from pipeline.mountain import Box, Mountain, Summit
 from pipeline.mountain_read import config_path, read_mountain
 from pipeline.request_spacing import RequestSpacing
@@ -628,35 +633,10 @@ def fetch_afd(office):
 
 
 def fetch_access(url, clock):
-    """Is the base open (Climbers Bivouac)? Read the Forest Service site status and current-conditions note.
-
-    Open = the status badge doesn't say closed AND any gate-closing date in the
-    conditions note hasn't passed (the page isn't always updated promptly).
-    """
-    import html as _html
+    """Is the base open (Climbers Bivouac)? Fetch the Forest Service page; bivouac.py reads it."""
     page = get(url, timeout=30).decode("utf-8", "ignore")
-    def text(fragment):
-        return _html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", fragment))).strip()
-    m = re.search(r'status__heading[^>]*>(.*?)</', page, re.S)
-    badge = text(m.group(1)) if m else None
-    cond = None
-    c = re.search(r'quick-snapshot.*?Current Conditions</span>\s*<div>(.*?)</div>', page, re.S)
-    if c:
-        cond = text(c.group(1))[:600] or None
-    today = clock().astimezone(PT).date()
-    closes = None
-    if cond:
-        g = re.search(r"(?:gate|road)[^.]*?clos\w*\s+(?:on\s+)?(\d{1,2})/(\d{1,2})/(\d{4})", cond, re.I)
-        if g:
-            closes = dt.date(int(g.group(3)), int(g.group(1)), int(g.group(2)))
-    if badge is None:
-        is_open = None
-    else:
-        gate_shut = bool(closes and 0 <= (today - closes).days < 180)   # ignore a stale note from last winter
-        is_open = "closed" not in badge.lower() and not gate_shut
-    return {"open": is_open, "badge": badge, "conditions": cond,
-            "closes": closes.isoformat() if closes else None, "url": url,
-            "checked_utc": clock().astimezone(UTC).replace(microsecond=0).isoformat()}
+    now = clock()
+    return access_json(read_bivouac(page, now.astimezone(PT).date()), url, now)
 
 
 def fetch_snotel(stations, today, days=3):
@@ -814,9 +794,13 @@ def finish(a: object, mountain: Mountain, runs: object, raw: object, nws_meta: o
           "parks": {pk.key: {"elev_ft": pk.elev_ft,
                              "days": build(pk.point, pk.elev_ft, periods_daily(now_pt), True)}
                     for pk in mountain.parks}}
+    # access is always written, since the page requires it. access.<key> is
+    # absent when the mountain has no access page, or when its page could not
+    # be fetched this run (the error is in errors.<key>_access).
+    fc["access"] = {}
     if mountain.access is not None:
         try:
-            fc["access"] = {mountain.access.key: fetch_access(mountain.access.url, clock)}
+            fc["access"][mountain.access.key] = fetch_access(mountain.access.url, clock)
         except Exception as e:
             errors[f"{mountain.access.key}_access"] = str(e)
     try:

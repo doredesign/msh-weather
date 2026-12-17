@@ -5,28 +5,15 @@
 // made-up mountain (e2e/fixtures/terrain/; the real files live in the R2
 // bucket), never live data.
 
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
-
 import { expect, type Page, test } from "@playwright/test";
 
-import { PERIOD_TYPE } from "../src/lib/mountain";
+import { OPEN_FIELD, PERIOD_TYPE } from "../src/lib/contractValues";
+import type { BivouacAccess } from "../src/lib/dataShapes";
 import { LEVEL } from "../src/lib/settings";
-import { NOT_FOUND, REFERENCE, SATELLITE_FILES, serveReferenceData } from "./referenceData";
+import { NOT_FOUND, SATELLITE_FILES, serveReferenceData } from "./referenceData";
 
 // Tailwind's sm breakpoint (40rem): below it, the header is laid out for phones.
 const PHONE_WIDEST_PX = 640;
-
-// The parts of forecast.json the windy-day test changes.
-interface WindyForecast {
-  mountain: {
-    levels: {
-      id: string;
-      series: { wind: { mid: (number | null)[] } };
-      periods: { type: string }[];
-    }[];
-  };
-}
 
 async function sectionHeadings(page: Page): Promise<string[]> {
   const headings = await page
@@ -69,15 +56,15 @@ test("shows Marble Mountain's depth and the most pressing condition in the heade
 // takes the second readout; and on a quiet day it falls back to the snow coming.
 test.describe("on a windy day", () => {
   test.beforeEach(async ({ page }) => {
-    await page.route("**/data/forecast.json", async (route) => {
-      const forecast = JSON.parse(
-        await readFile(join(REFERENCE, "forecast.json"), "utf8"),
-      ) as WindyForecast;
-      for (const level of forecast.mountain.levels) {
-        if (level.id === LEVEL.SUMMIT) level.series.wind.mid = level.series.wind.mid.map(() => 60);
-        for (const period of level.periods) period.type = PERIOD_TYPE.SNOW;
-      }
-      await route.fulfill({ json: forecast });
+    await serveReferenceData(page, {
+      forecast: (forecast) => {
+        for (const level of forecast.mountain.levels) {
+          if (level.id === LEVEL.SUMMIT)
+            level.series.wind.mid = level.series.wind.mid.map(() => 60);
+          for (const period of level.periods) period.type = PERIOD_TYPE.SNOW;
+        }
+        return forecast;
+      },
     });
     await page.goto("/?today=2026-12-02");
   });
@@ -87,9 +74,10 @@ test.describe("on a windy day", () => {
   });
 });
 
-// The parts of forecast.json the Bivouac test changes.
-interface BivouacForecast {
-  access: { bivouac: { badge: string; conditions: string | null } };
+async function serveBivouac(page: Page, change: Partial<BivouacAccess>): Promise<void> {
+  await serveReferenceData(page, {
+    bivouac: (part) => ({ ...part, access: { bivouac: { ...part.access.bivouac, ...change } } }),
+  });
 }
 
 // Holds the page up when the Forest Service's Bivouac page has a status but no
@@ -97,14 +85,7 @@ interface BivouacForecast {
 // the page failed to load with "Cannot read properties of null".
 test.describe("when the Forest Service gives no Bivouac conditions line", () => {
   test.beforeEach(async ({ page }) => {
-    await page.route("**/data/forecast.json", async (route) => {
-      const forecast = JSON.parse(
-        await readFile(join(REFERENCE, "forecast.json"), "utf8"),
-      ) as BivouacForecast;
-      forecast.access.bivouac.badge = "Site Temporarily Closed";
-      forecast.access.bivouac.conditions = null;
-      await route.fulfill({ json: forecast });
-    });
+    await serveBivouac(page, { badge: "Site Temporarily Closed", conditions: null });
     await page.goto("/?today=2026-12-02#climbing");
   });
 
@@ -113,6 +94,34 @@ test.describe("when the Forest Service gives no Bivouac conditions line", () => 
     await expect(page.getByRole("banner")).toContainText("Marble Mountain");
     await expect(page.getByText("Climbers Bivouac is closed")).toBeVisible();
   });
+});
+
+// Holds the page to what it knows when the Forest Service's Bivouac page shows
+// no status (badge and open null): it said "Climbers Bivouac is closed", with a
+// red callout and a "Closed" header when the conditions line was dated, though
+// the status was never read (plan 11, stage E).
+test.describe("when the Forest Service shows no Bivouac status", () => {
+  const LINE_STATES: { name: string; change: Partial<BivouacAccess> }[] = [
+    { name: "with its dated conditions line", change: { badge: null, [OPEN_FIELD]: null } },
+    {
+      name: "and no conditions line",
+      change: { badge: null, [OPEN_FIELD]: null, conditions: null },
+    },
+  ];
+  for (const { name, change } of LINE_STATES) {
+    test(`the page says it couldn't read the status, ${name}`, async ({ page }) => {
+      await serveBivouac(page, change);
+      await page.goto("/?today=2026-12-02#climbing");
+      await expect(page.getByText("Couldn't load this run's data")).toHaveCount(0);
+      await expect(
+        page.getByText(
+          "Couldn't read the Forest Service status, so the base follows the usual season",
+        ),
+      ).toBeVisible();
+      await expect(page.getByText("Climbers Bivouac is closed")).toHaveCount(0);
+      await expect(page.getByRole("banner")).not.toContainText("Climbers Bivouac");
+    });
+  }
 });
 
 test("on a quiet day the header shows the snow coming", async ({ page }) => {

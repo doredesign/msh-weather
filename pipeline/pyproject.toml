@@ -27,9 +27,11 @@ msh-check = "pipeline.check:main"
 msh-satellite = "pipeline.satellite:main"
 msh-reports = "pipeline.reports:main"
 msh-log = "pipeline.estimate_log:main"
+msh-score = "pipeline.score:main"
+msh-parts = "pipeline.parts:main"
 
 [dependency-groups]
-forecast = ["numpy==2.5.5", "pygrib==2.1.8"]
+forecast = ["jsonschema==4.26.0", "numpy==2.5.5", "pygrib==2.1.8"]
 satellite = ["numpy==2.5.5", "rasterio==1.5.2"]
 dev = ["basedpyright==1.40.2", "coverage==7.18.0", "pytest==9.2.0", "ruff==0.17.6"]
 
@@ -105,6 +107,7 @@ ban-relative-imports = "all"
 "bs4".msg = "HTML is read only in src/pipeline/scrape.py."
 "anthropic".msg = "The Claude API is called only from src/pipeline/llm.py, which takes the client as an argument."
 "rasterio".msg = "Raster files are read and written only in src/pipeline/satellite_files.py."
+"jsonschema".msg = "Published parts are checked against the contract only in src/pipeline/contract_check.py."
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "INP001"]
@@ -114,6 +117,8 @@ ban-relative-imports = "all"
 "tests/test_llm.py" = ["TID251"]
 "src/pipeline/satellite_files.py" = ["TID251"]
 "tests/test_satellite_files.py" = ["TID251"]
+"src/pipeline/contract_check.py" = ["TID251"]
+"tests/test_contract_check.py" = ["TID251"]
 "typings/**" = ["TID251"]
 
 [tool.ruff.format]
