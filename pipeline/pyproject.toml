@@ -25,6 +25,8 @@ msh-update = "pipeline.update:main"
 msh-notes = "pipeline.notes:main"
 msh-check = "pipeline.check:main"
 msh-satellite = "pipeline.satellite:main"
+msh-reports = "pipeline.reports:main"
+msh-log = "pipeline.estimate_log:main"
 
 [dependency-groups]
 forecast = ["numpy==2.5.5", "pygrib==2.1.8"]

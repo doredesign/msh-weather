@@ -3,8 +3,9 @@
 # workflow dispatch endpoint (plan 06, ADR-0016); GitHub's own schedule is not
 # used, and a run by hand works the same way.
 #
-# The pipeline's state (the forecast log, both notes files and the source
-# hashes) lives in the R2 bucket under state/, never in git (ADR-0016).
+# The pipeline's state (the forecast log, both notes files, the source
+# hashes, the estimate log and the reported depths; plan 09) lives in the R2
+# bucket under state/, never in git (ADR-0016).
 #
 #   state    environment `r2`, no repository access. Downloads state/ from R2
 #            and fails the run if any file is missing, so nothing starts over
@@ -17,9 +18,12 @@
 #            state/notes.json and state/forecasters.json. A failure keeps the old
 #            notes and the run goes on.
 #   data     no key, read-only token. Runs the forecast (one retry, then the
-#            live forecast.json), the sno-park estimate and the sanity checks,
-#            which refuse a forecast log shorter than the one downloaded. Hands
-#            this run's state on as the `new-state` artifact.
+#            live forecast.json), reads the snow depths the Forest Service and
+#            the Mount St. Helens Institute report at the sno-parks (plan 09; a
+#            failure keeps the downloaded ones), the sno-park estimate, adds
+#            this run to the estimate log, and the sanity checks, which refuse
+#            a forecast log or an estimate log shorter than the one downloaded.
+#            Hands this run's state on as the `new-state` artifact.
 #   satellite  no key, read-only token, after state, beside notes and data. Renders the
 #            mountain from recent Sentinel-2 passes (plan 02), and the same
 #            passes seen from straight above for the 3D view, in two widths
@@ -66,7 +70,9 @@ env:
   SITE_DATA_URL: https://msh-weather.nodecreek.com/data
   USER_AGENT: msh-weather (+https://msh-weather.nodecreek.com)
   R2_BUCKET: msh-weather-data
-  STATE_FILES: forecast_log.json notes.json forecasters.json source_hashes.json
+  STATE_FILES: >-
+    forecast_log.json notes.json forecasters.json source_hashes.json
+    estimate_log.json reported_depths.json
   # The mountain this refresh is for: its config is mountains/$MOUNTAIN_ID.json
   # and its ground data sits under its id in the bucket. One mountain until
   # plan 08's stage D runs a matrix of them.
@@ -184,8 +190,11 @@ jobs:
         with:
           name: state
           path: state
-      - name: Keep the downloaded forecast log for the sanity checks
-        run: mkdir -p previous && cp state/forecast_log.json previous/forecast_log.json
+      - name: Keep the downloaded logs for the sanity checks
+        run: |
+          mkdir -p previous
+          cp state/forecast_log.json previous/forecast_log.json
+          cp state/estimate_log.json previous/estimate_log.json
       - name: Take this run's notes
         # Missing when the notes job failed before its upload; the downloaded
         # notes are used instead.
@@ -217,14 +226,26 @@ jobs:
           fi
           echo "::warning::forecast.py failed twice; keeping the live forecast.json"
           curl -fsS -A "$USER_AGENT" "$SITE_FORECAST_URL" -o out/forecast.json
+      - name: Reported depths at the sno-parks
+        # A page down or reworded is logged and skipped; a failure keeps the
+        # downloaded log, and the estimate uses what it holds.
+        continue-on-error: true
+        run: uv run --project pipeline --no-sync msh-reports --log state/reported_depths.json
       - name: Sno-park estimate
         run: >
           uv run --project pipeline --no-sync msh-update
           --out out/data.json --notes state/notes.json --forecast out/forecast.json
+          --reports state/reported_depths.json
+      - name: Add this run to the estimate log
+        run: >
+          uv run --project pipeline --no-sync msh-log out/data.json
+          --log state/estimate_log.json
       - name: Sanity checks
         run: >
           uv run --project pipeline --no-sync msh-check out
           --log state/forecast_log.json --previous-log previous/forecast_log.json
+          --estimate-log state/estimate_log.json
+          --previous-estimate-log previous/estimate_log.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: data
