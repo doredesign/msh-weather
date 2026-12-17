@@ -613,3 +613,46 @@ test.describe("without WebGL", () => {
     await expect(page.locator("#mountain-3d canvas")).toHaveCount(0);
   });
 });
+
+// Holds the focus ring on the dark header: the page-wide teal ring won over
+// the header's white one, and teal on the night sky is too faint to see.
+test("keyboard focus in the header shows a white ring", async ({ page }) => {
+  // A key press first, so focus counts as keyboard focus. (Safari's Tab skips
+  // buttons, so the test moves focus itself.)
+  await page.keyboard.press("Shift");
+  const winter = page.getByRole("banner").getByRole("button", { name: "Winter" });
+  await winter.focus();
+  await expect(winter).toBeFocused();
+  const outline = await winter.evaluate((element) => getComputedStyle(element).outlineColor);
+  expect(outline).toBe("rgb(255, 255, 255)");
+});
+
+// Below Tailwind's lg breakpoint (64rem) the sections sit in bottom tabs, with More.
+const BOTTOM_TABS_WIDEST_PX = 1024;
+// The brightest a channel of a dimmed page may be: well under the light page.
+const DIM_CHANNEL_MAX = 90;
+
+// Holds the dark mode sheet: the page behind the More sheet was washed lighter
+// instead of dimmed, because the dimming took the text color, light in dark mode.
+test("in dark mode the More sheet dims the page behind it", async ({ page }) => {
+  const width = page.viewportSize()?.width ?? 0;
+  test.skip(width >= BOTTOM_TABS_WIDEST_PX, "wider screens list the sections beside the page");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page
+    .getByRole("navigation", { name: "Sections" })
+    .getByRole("button", { name: "More" })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "More sections" });
+  await expect(sheet).toBeVisible();
+  // The backdrop's color as plain sRGB, whatever syntax the browser reports it in.
+  const channels = await sheet.evaluate((element) => {
+    const color = getComputedStyle(element, "::backdrop").backgroundColor;
+    const context = document.createElement("canvas").getContext("2d");
+    if (context === null) return null;
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    return Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
+  });
+  expect(channels).not.toBeNull();
+  expect(Math.max(...(channels ?? [255]))).toBeLessThanOrEqual(DIM_CHANNEL_MAX);
+});

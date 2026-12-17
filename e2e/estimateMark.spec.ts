@@ -209,3 +209,44 @@ test("Lone Butte's page has the chip too", async ({ page, hasTouch }) => {
   await press(chip, hasTouch);
   await expect(await panelOf(chip)).toContainText("No recent depth report from the sno-park.");
 });
+
+// The page's teal focus ring (--color-cyan-dim in light mode).
+const PAGE_RING = "rgb(14, 116, 144)";
+
+// Below Tailwind's sm breakpoint (40rem) the note is a bottom sheet.
+const PHONE_WIDEST_PX = 640;
+
+const isPhone = (page: Page): boolean => (page.viewportSize()?.width ?? 0) < PHONE_WIDEST_PX;
+
+const outlineOf = async (element: Locator): Promise<string> =>
+  await element.evaluate((node) => getComputedStyle(node).outlineColor);
+
+// Holds the ring inside the note: the header turns focus rings white for the
+// sky, and the note is a white box inside the header.
+test("the note's link keeps the page's focus ring inside the header", async ({ page }) => {
+  test.skip(isPhone(page), "on phones the note is a sheet, checked below");
+  await openPage(page, usableReport);
+  const chip = headerChip(page);
+  // By keyboard throughout, so the link's focus counts as keyboard focus.
+  await chip.focus();
+  await page.keyboard.press("Enter");
+  const link = (await panelOf(chip)).getByRole("link", { name: "Forest Service" });
+  await link.focus();
+  await expect(link).toBeFocused();
+  expect(await outlineOf(link)).toBe(PAGE_RING);
+});
+
+test("on a phone the note's sheet takes focus and keeps the page's ring", async ({ page }) => {
+  test.skip(!isPhone(page), "wider screens open the note as a popover, checked above");
+  await openPage(page, usableReport);
+  const chip = headerChip(page);
+  await chip.focus();
+  await page.keyboard.press("Enter");
+  const panel = await panelOf(chip);
+  const close = panel.getByRole("button", { name: "Close" });
+  await expect(close).toBeFocused();
+  await page.keyboard.press("Tab");
+  const link = panel.getByRole("link", { name: "Forest Service" });
+  await expect(link).toBeFocused();
+  expect(await outlineOf(link)).toBe(PAGE_RING);
+});

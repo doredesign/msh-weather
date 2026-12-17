@@ -29,10 +29,10 @@ import {
 import { SKYLINE } from "../lib/skyline";
 
 const PILL =
-  "rounded-full px-3.5 py-1.5 whitespace-nowrap text-white/85 hover:text-white aria-pressed:bg-white aria-pressed:text-night aria-pressed:hover:text-night focus-visible:outline-white";
+  "rounded-full px-3.5 py-1.5 whitespace-nowrap text-white/85 hover:text-white aria-pressed:bg-white aria-pressed:text-night aria-pressed:hover:text-night";
 ---
 
-<header class="relative bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] text-white">
+<header class="relative [--color-focus:var(--color-white)] bg-[linear-gradient(180deg,var(--color-night)_0%,var(--color-indigo)_40%,var(--color-dusk)_76%,var(--color-glow)_91%,var(--color-peach)_100%)] text-white">
   <div class="pointer-events-none relative z-10 mx-auto max-w-[78rem] px-5 sm:px-8 [&_a]:pointer-events-auto [&_button]:pointer-events-auto [&_p]:pointer-events-auto">
     <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pt-5">
       <h1 class="font-display text-lg font-extrabold tracking-tight">

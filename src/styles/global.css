@@ -24,6 +24,12 @@
   --color-rose-dim: light-dark(#8a001f, #ff93a7);
   --color-rose-wash: light-dark(#ffe8ed, #3b1a25);
 
+  /* The keyboard focus ring. The alpenglow header sets it white for what sits
+     on the sky, and a light panel inside the header sets it back. */
+  --color-focus: var(--color-cyan-dim);
+  /* What dims the page behind a sheet: dark in both schemes. */
+  --color-scrim: light-dark(rgb(13 27 42 / 0.4), rgb(0 0 0 / 0.6));
+
   /* The alpenglow header, from night indigo to peach */
   --color-night: #1c1842;
   --color-indigo: #2d2670;

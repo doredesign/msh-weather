@@ -24,7 +24,7 @@ const ARIA_EXPANDED = "aria-expanded";
 const CHIP_CLASS: Record<MarkPlace, string> = {
   // On the alpenglow: white, filled white while open.
   [MARK_PLACE.HEADER]:
-    "relative cursor-pointer rounded-full px-2 py-px text-[0.8rem] font-medium whitespace-nowrap text-white ring-1 ring-white/45 after:absolute after:-inset-x-1 after:-inset-y-3 hover:bg-white/10 focus-visible:outline-white aria-expanded:bg-white aria-expanded:text-night aria-expanded:ring-white sm:px-2.5 sm:text-sm",
+    "relative cursor-pointer rounded-full px-2 py-px text-[0.8rem] font-medium whitespace-nowrap text-white ring-1 ring-white/45 after:absolute after:-inset-x-1 after:-inset-y-3 hover:bg-white/10 aria-expanded:bg-white aria-expanded:text-night aria-expanded:ring-white sm:px-2.5 sm:text-sm",
   [MARK_PLACE.SEASON]:
     "relative inline-flex cursor-pointer items-center rounded-full px-2 text-[0.92em] leading-normal font-medium whitespace-nowrap text-cyan-dim ring-1 ring-line after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:bg-ice aria-expanded:bg-cyan-dim aria-expanded:text-sheet aria-expanded:ring-cyan-dim",
   [MARK_PLACE.PARKS]:
@@ -33,8 +33,9 @@ const CHIP_CLASS: Record<MarkPlace, string> = {
 
 // The readout's box under the chip; on a phone, the More sheet's look.
 const SHEET_CLASS =
-  "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:border-0 max-sm:px-5 max-sm:pt-3 max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-sm:text-[15px] max-sm:shadow-none max-sm:backdrop:bg-ink/40";
-const PANEL_CLASS = `${READOUT_BOX} pointer-events-auto fixed inset-auto m-0 ${SHEET_CLASS}`;
+  "max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-t-2xl max-sm:rounded-b-none max-sm:border-0 max-sm:px-5 max-sm:pt-3 max-sm:pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-sm:text-[15px] max-sm:shadow-none max-sm:backdrop:bg-scrim";
+// A light box, so its focus ring goes back to the page's, even inside the header.
+const PANEL_CLASS = `${READOUT_BOX} pointer-events-auto fixed inset-auto m-0 [--color-focus:var(--color-cyan-dim)] ${SHEET_CLASS}`;
 
 const phone = window.matchMedia(PHONE_QUERY);
 
