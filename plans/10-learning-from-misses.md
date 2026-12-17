@@ -28,7 +28,7 @@ These rules are the plan's core. Without them a retune would learn the noise.
 - **Reports are rounded.** "About 8 inches" means roughly 6 to 10; "a foot" means roughly 9 to 15. Each report carries a rounding range by how it was written (`REPORT_ROUNDING` in settings). The scorecard counts a miss inside it as a hit, and no retune chases differences smaller than it.
 - **Report dates are rough.** The Institute's report of Dec 10 says "about a foot" while the formula said 2.3 in that day and 12.8 the next. Its date may be when the page was edited, not when anyone looked. A pair is marked **timing unsure** when the formula changed more than the report's rounding range across the report's date and the day before. Those pairs show in the scorecard but are left out of fitting.
 - **One report, many refreshes.** The same line is seen on every refresh until it changes. It makes one pair, by source and date, not one per refresh.
-- **A report may echo a station.** The Forest Service page points readers to the June Lake station, so its number may partly come from that station (unverified, Q-0020). If so, comparing it with a formula built on June Lake is circular. The scorecard flags a source whose reports sit within rounding of June Lake's reading more than `ECHO_SHARE` of the time, and Q-0020 asks the Forest Service directly.
+- **A report may echo a station.** The Forest Service page points readers to the June Lake station, so its number may partly come from that station (unverified, Q-0020). If so, comparing it with a formula built on June Lake is circular. Until Q-0020 is answered, Peter's call is to assume it is measured (2026-12-16), so its pairs count. The scorecard still flags a source whose reports sit within rounding of June Lake's reading more than `ECHO_SHARE` of the time, as a warning to bring to Peter before any retune leans on that source, not a reason to drop the pairs.
 - **Stations glitch, and their records get corrected.** Depth sensors spike, drop to zero for an hour, or read high under a drift, and NRCS revises readings after quality checks. The "actual" for question 3 is the daily midnight reading fetched fresh at scoring time (so it is the corrected one), and a reading that jumps more than `STATION_SPIKE_IN` and back within a day is dropped as a glitch.
 - **Gaps.** A failed refresh, a station that didn't report, a formula that used fallback stations. Each pair records which formula was used, and the scorecard groups by it; missing pairs are counted, not filled.
 - **Seasons differ.** Early snow on bare ground, midwinter, spring melt. The scorecard splits misses by month and by depth band, so a retune can see a rule that works in January and fails in April.
@@ -37,7 +37,7 @@ These rules are the plan's core. Without them a retune would learn the noise.
 
 `msh-score` runs in each refresh after `msh-log` and writes `state/scorecard.json` (kept in the state, not on the page). For each question, and for each sno-park, station, formula, month, depth band and lead day where it applies:
 
-- how many pairs, and how many were left out (timing unsure, glitch, echo) and why;
+- how many pairs, and how many were left out (timing unsure, glitch) and why, and any source flagged as echoing a station;
 - the bias (do we run high or low, on average);
 - the typical miss and the worst miss, with its date, so a session can look at that day;
 - for question 3, the same for each weather model's snow, from the forecast log.
@@ -49,7 +49,7 @@ It changes no number the page shows. A session reads it once Peter downloads the
 A retune is its own plan. It changes a number the page shows, so it remakes the goldens from a fresh recorded run. It may start only when:
 
 - **Projection constants:** at least 30 days of winter refreshes, with at least 100 usable pairs at each lead day from 1 to 3.
-- **The formula:** at least 15 usable report pairs (not timing unsure, not echo), across at least two depth bands. The formula was fitted on 33.
+- **The formula:** at least 15 usable report pairs (not timing unsure), across at least two depth bands. The formula was fitted on 33.
 - **Carry forward:** at least 8 usable report-to-report pairs.
 
 It may adopt new math only if, fitted on the older two thirds of the log and tested on the newest third (or one report left out at a time, for the formula), its typical miss beats the old math's by more than the reports' rounding, and its bias is no worse. The plan states the old and new numbers side by side.
@@ -95,3 +95,4 @@ It may adopt new math only if, fitted on the older two thirds of the log and tes
 ## Log
 
 - 2026-12-16: Written after Peter asked how to learn from our misses, and noted the data is messy and the real world has to be taken into account (session 2026-12-16-01).
+- 2026-12-16: Peter: assume the Forest Service's depth is measured until we know otherwise (Q-0020). An echo flag warns; it no longer drops pairs.
