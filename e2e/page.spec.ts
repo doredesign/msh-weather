@@ -87,6 +87,34 @@ test.describe("on a windy day", () => {
   });
 });
 
+// The parts of forecast.json the Bivouac test changes.
+interface BivouacForecast {
+  access: { bivouac: { badge: string; conditions: string | null } };
+}
+
+// Holds the page up when the Forest Service's Bivouac page has a status but no
+// dated conditions line, as it did on 2026-12-17 ("Site Temporarily Closed"):
+// the page failed to load with "Cannot read properties of null".
+test.describe("when the Forest Service gives no Bivouac conditions line", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route("**/data/forecast.json", async (route) => {
+      const forecast = JSON.parse(
+        await readFile(join(REFERENCE, "forecast.json"), "utf8"),
+      ) as BivouacForecast;
+      forecast.access.bivouac.badge = "Site Temporarily Closed";
+      forecast.access.bivouac.conditions = null;
+      await route.fulfill({ json: forecast });
+    });
+    await page.goto("/?today=2026-12-02#climbing");
+  });
+
+  test("the page loads and still says the Bivouac is closed", async ({ page }) => {
+    await expect(page.getByText("Couldn't load this run's data")).toHaveCount(0);
+    await expect(page.getByRole("banner")).toContainText("Marble Mountain");
+    await expect(page.getByText("Climbers Bivouac is closed")).toBeVisible();
+  });
+});
+
 test("on a quiet day the header shows the snow coming", async ({ page }) => {
   await page.goto("/?today=2026-12-09");
   await expect(page.getByRole("banner")).toContainText("Snow coming0inNext 3 days");

@@ -29,7 +29,8 @@ export function pageToday(search: string, now: Date): string {
 export interface BivouacStatus {
   isOpen: boolean;
   url: string;
-  // The conditions line without its leading date.
+  // The conditions line without its leading date, or the page's status
+  // ("Site Temporarily Closed") when it has no conditions line.
   line: string;
   // "December 1", or null when the line carries no date.
   since: string | null;
@@ -37,7 +38,8 @@ export interface BivouacStatus {
   checked: string;
 }
 
-function conditionsDate(conditions: string): string | null {
+function conditionsDate(conditions: string | null): string | null {
+  if (conditions === null) return null;
   const match = CONDITIONS_DATE.exec(conditions);
   if (match === null) return null;
   const [, month = "", day = "", year = ""] = match;
@@ -50,7 +52,7 @@ export function bivouacStatus(access: BivouacAccess, today: string): BivouacStat
   return {
     isOpen: access.open === true,
     url: access.url,
-    line: access.conditions.replace(CONDITIONS_DATE, ""),
+    line: access.conditions?.replace(CONDITIONS_DATE, "") ?? access.badge,
     since: since === null ? null : formatDate(since, DATE_STYLE.LONG),
     isNews: age !== null && age >= 0 && age <= BIVOUAC_NEWS_DAYS,
     checked: formatMoment(access.checked_utc, MOMENT_STYLE.CHECKED),

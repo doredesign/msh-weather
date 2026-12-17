@@ -35,6 +35,17 @@ describe("bivouacStatus", () => {
     expect(status.checked).toBe("Dec 2");
   });
 
+  // The bug this holds: on 2026-12-17 the Forest Service's page had a status
+  // ("Site Temporarily Closed") and no conditions line, and the page failed to load.
+  it("shows the Forest Service's status when there is no conditions line", () => {
+    const access = bivouacAccess({ badge: "Site Temporarily Closed", conditions: null });
+    const status = bivouacStatus(access, "2026-12-17");
+    expect(status.line).toBe("Site Temporarily Closed");
+    expect(status.since).toBeNull();
+    expect(status.isNews).toBe(false);
+    expect(status.isOpen).toBe(false);
+  });
+
   it("is never news when the line carries no date", () => {
     const status = bivouacStatus(
       bivouacAccess({ conditions: "Open for the season.", open: true }),

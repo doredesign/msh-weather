@@ -182,7 +182,9 @@ export interface ParkModelDay {
 export const OPEN_FIELD = "open";
 export type BivouacAccess = Record<typeof OPEN_FIELD, boolean | null> & {
   badge: string;
-  conditions: string;
+  // The dated conditions line, or null when the page has none (as on
+  // 2026-12-17, when it said only "Site Temporarily Closed").
+  conditions: string | null;
   closes: string | null;
   url: string;
   checked_utc: string;
