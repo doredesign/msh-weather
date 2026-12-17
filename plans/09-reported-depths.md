@@ -1,9 +1,9 @@
 # 09. Reported depths, and how each estimate was worked out
 
-**Status:** In progress
+**Status:** Done
 **Blocked by:** Nothing.
 **Lands in:** `pipeline/` (the estimate log, a new step that reads reported depths, the carry forward rule, `update.py`), `.github/workflows/refresh.yml`, `src/lib/`, `src/client/`, `src/components/`, `mockups/estimate-info/`, `e2e/`, `docs/Data-sources.md`, `docs/hub/`
-**Last touched:** 2026-12-16, built up to Peter's pick of the info mark (session 2026-12-16-02).
+**Last touched:** 2026-12-16, done (session 2026-12-16-02).
 
 ## Problem and approach
 
@@ -100,10 +100,10 @@ With no usable report it names the stations, their latest depths and their times
 - [x] `update.py` reads `--reports`, uses `carry_forward` for `now`, verdict and projection start, and writes `basis` and `reports` for each sno-park; its header lists the edit. `msh-log` adds the reports and the decision to its entry. The goldens gain the new fields and every other byte stays the same, proved by a test that drops them and compares (`tests/test_golden.py`). Proved by pipeline/tests/test_golden.py (the new fields dropped, every byte of the golden; a usable report takes over the number, verdict and projection) and test_estimate_log.py (`basis` copied).
 - [x] `refresh.yml`: `msh-reports` in the data job, and the new state file in the state and publish jobs. Proved by src/lib/workflowFiles.test.ts; the state and publish jobs take it through `STATE_FILES`.
 - [x] `src/lib/`: the `basis` shape in `dataShapes.ts`, and the blurb's wording as a pure function with tests for each way the number was worked out. Proved by src/lib/estimateBasis.test.ts.
-- [ ] The picked info mark at each place the estimate shows, on both sno-park pages, keyboard and screen reader usable.
+- [x] The picked info mark at each place the estimate shows, on both sno-park pages, keyboard and screen reader usable. The give or take chip (ADR-0025). Proved by e2e/estimateMark.spec.ts at all three widths, and src/lib/estimateBasis.test.ts, panelPlacement.test.ts.
 - [x] Reported depths as dots on the season chart, with a key entry, and in its readout box. Built as rings (ADR-0024). Proved by src/lib/charts.test.ts and seasonTip.test.ts; the look waits on Peter's OK of the screenshots before its browser test.
 - [x] "How the estimate works" gains a short paragraph on reported depths. In `src/components/MoreSection.astro`.
-- [ ] Browser tests: a fixture with a usable report shows its number and blurb; one with an old report shows the formula and says why; the mark opens and closes by tap, click and keyboard.
+- [x] Browser tests: a fixture with a usable report shows its number and blurb; one with an old report shows the formula and says why; the mark opens and closes by tap, click and keyboard. Proved by e2e/estimateMark.spec.ts (21 tests across phone, iPad and desktop).
 - [x] Vocabulary in `docs/hub/README.md`: **Estimate** covers both ways; a new **reported depth** entry. A proposed ADR for the rule and decisions 1 to 7. ADR-0023 (accepted: Peter approved the plan) and ADR-0024 (proposed: the details).
 
 **E. Should, not must**
@@ -119,7 +119,7 @@ With no usable report it names the stations, their latest depths and their times
 
 ## One-time setup (Peter runs)
 
-- [ ] Seed the two empty logs (`estimate_log.json` with stage A, `reported_depths.json` with stage D) in the bucket before the first refresh with each new workflow, since the state job refuses a missing file. The exact commands go in `docs/One-time-setup.md`.
+- [x] Seed the two empty logs (`estimate_log.json` with stage A, `reported_depths.json` with stage D) in the bucket before the first refresh with each new workflow, since the state job refuses a missing file. The exact commands go in `docs/One-time-setup.md`. Peter seeded both and pushed the workflow, 2026-12-16.
 
 ## Log
 
@@ -128,3 +128,4 @@ With no usable report it names the stations, their latest depths and their times
 - 2026-12-16: Built everything that does not wait on Peter (session 2026-12-16-02): stages A, B and E, the rule, `update.py`, the workflow, the page's wording of `basis`, reported depths as rings on the season chart, and three info mark mockups (`mockups/estimate-info/`). Waiting on Peter: the `pyproject.toml` patch for the two new commands, seeding the two state files before the workflow is pushed, the info mark pick, and an OK of the rings. Then: the info mark in the three places on both pages, and the browser tests.
 - 2026-12-16: Peter picked variant 3, the give or take chip, and asked for one way of writing inches across the page (ADR-0025, the Vocabulary). The panel no longer quotes a source's words; it gives the number read and links the source, and a change reads "up 9 in" or "down 1.6 in". Building the chip into the page.
 - 2026-12-16: The chip is in the page: beside the verdict in the header, as the "give or take" in the snow depth intro, and on the sno-parks line, on both pages; a popover on iPad and desktop, the More menu's sheet on phones; nothing shows until the data carries `basis`. Numbers and "in" no longer split across lines in the panel. Not ticked until Peter OKs the screenshots and its browser tests are written. Found, not fixed: the header's focus ring is a low-contrast teal on the dark sky (the season pills too), and in dark mode the sheets dim the page lighter instead of darker (the More sheet too).
+- 2026-12-16: Peter OKed the chip and the rings. Browser tests for both written (`e2e/estimateMark.spec.ts`); every box ticked, plan done. Left for later, found in passing: the header's focus ring contrast and the dark mode sheet backdrop (session 2026-12-16-02).

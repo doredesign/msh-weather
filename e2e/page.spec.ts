@@ -6,29 +6,14 @@
 // bucket), never live data.
 
 import { readFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { join } from "node:path";
 
 import { expect, type Page, test } from "@playwright/test";
 
 import { PERIOD_TYPE } from "../src/lib/mountain";
-import { LEVEL, SATELLITE_MAP_FILE, TERRAIN_DIRECTORY } from "../src/lib/settings";
+import { LEVEL } from "../src/lib/settings";
+import { NOT_FOUND, REFERENCE, SATELLITE_FILES, serveReferenceData } from "./referenceData";
 
-const REFERENCE = join(
-  dirname(fileURLToPath(import.meta.url)),
-  "..",
-  "reference",
-  "artifact-2026-12-02",
-);
-const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
-const DATA_FILES = ["data.json", "forecast.json", "climo.json"] as const;
-const SATELLITE_FILES = [
-  { file: "satellite.json", contentType: "application/json" },
-  { file: "satellite.webp", contentType: "image/webp" },
-  { file: SATELLITE_MAP_FILE.LARGE, contentType: "image/webp" },
-  { file: SATELLITE_MAP_FILE.SMALL, contentType: "image/webp" },
-] as const;
-const NOT_FOUND = 404;
 // Tailwind's sm breakpoint (40rem): below it, the header is laid out for phones.
 const PHONE_WIDEST_PX = 640;
 
@@ -41,23 +26,6 @@ interface WindyForecast {
       periods: { type: string }[];
     }[];
   };
-}
-
-async function serveReferenceData(page: Page): Promise<void> {
-  for (const file of DATA_FILES) {
-    await page.route(`**/data/${file}`, async (route) => {
-      await route.fulfill({ path: join(REFERENCE, file), contentType: "application/json" });
-    });
-  }
-  for (const { file, contentType } of SATELLITE_FILES) {
-    await page.route(`**/data/${file}*`, async (route) => {
-      await route.fulfill({ path: join(FIXTURES, file), contentType });
-    });
-  }
-  await page.route(`**/${TERRAIN_DIRECTORY}*`, async (route) => {
-    const name = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
-    await route.fulfill({ path: join(FIXTURES, "terrain", name) });
-  });
 }
 
 async function sectionHeadings(page: Page): Promise<string[]> {
