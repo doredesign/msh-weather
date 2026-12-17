@@ -1,9 +1,9 @@
 # 11. One data contract, published in parts
 
-**Status:** In progress
-**Blocked by:** Nothing. Stage G's last task waits on Peter's one-time email setup below and a deploy.
+**Status:** Blocked
+**Blocked by:** Plan 08. Every must is done; stage H (a should) waits for plan 08's refactor of `update.py` and `forecast.py`.
 **Lands in:** `pipeline/` (a new `msh-parts` step, `check.py`, a new `contract_check.py`, `forecast.py`'s Bivouac reader), `.github/workflows/refresh.yml`, `src/lib/` (the contract, `dataShapes.ts`, `dataRoute.ts`, the refresh watch), `schemas/` (new: the exported JSON Schema), `src/client/`, `src/components/`, `src/worker.ts` and `wrangler.jsonc` (the watch's cron and the email binding), `mockups/freshness/`, `e2e/`, `docs/One-time-setup.md`, `docs/hub/`
-**Last touched:** 2026-12-17, the workflow's parts step, stage B and C, and stage E and F on layout 4 (session 2026-12-17-03).
+**Last touched:** 2026-12-17, stage G closed by Peter's test email from the deployed Worker (session 2026-12-17-03).
 
 ## Problem and approach
 
@@ -95,8 +95,9 @@ What this makes reliable: the refresh and the page can no longer disagree about 
       Peter approved `plans/drafts/11-refresh-watch.md` as drafted on 2026-12-17; built in session 2026-12-17-03. Proved by `src/lib/refreshWatchRun.test.ts` (fresh parts send nothing and never ask GitHub; a held part names its step and the run; never started; a refused token; the satellite view's grace; a missing secret; a part with no time; each cron to its job) and `src/lib/refreshSettings.test.ts` (wrangler.jsonc's crons and sender match the settings, and it names no destination).
 - [x] `npm run deploy:check` passes, and `wrangler dev`'s scheduled test route (`/cdn-cgi/local/scheduled`; the older `/cdn-cgi/handler/scheduled` is gone from the installed wrangler) shows the watch deciding correctly against a local bucket with a stale part, without sending.
       Done 2026-12-17: with the forecast part a refresh old, the watch asked GitHub, was refused the made-up token, and logged the "could not be checked" email naming the forecast, delivering nothing; with every part fresh it sent nothing and asked GitHub nothing.
-- [ ] Peter's one-time setup in `docs/One-time-setup.md` (below), and a test email he receives.
+- [x] Peter's one-time setup in `docs/One-time-setup.md` (below), and a test email he receives.
       The test is sent by the deployed Worker, not a local run (Peter, 2026-12-17): `scripts/test-watch-email.sh` opens the Worker's test address with a one-time key, which runs the watch and always emails what it found, then shuts it. Built in session 2026-12-17-03; proved by `src/lib/refreshWatchTest.test.ts` (a 404 without the key, with a wrong one, by GET, or with the secret unset; the email with every part, GitHub's answer and the watch's own verdict; a refused send or a missing address answers 500 with why) and `src/lib/refreshSettings.test.ts` (wrangler.jsonc sends the path to the Worker), and run under `wrangler dev`.
+      Done 2026-12-17: Peter deployed, did the setup, ran the script, and received the test email from the live Worker: every part fresh from run 50131538505, GitHub answering with the dispatch token, and the watch's own verdict "sends nothing". Afterward `/data/parts/<part>.json` answers 200 for all four parts, and the test address without the key is a 404.
 
 **H. Should, not must**
 
@@ -104,8 +105,8 @@ What this makes reliable: the refresh and the page can no longer disagree about 
 
 ## One-time setup (Peter runs)
 
-- [ ] Onboard a sender domain to Cloudflare Email Service and verify his own address as a destination, by the steps the build writes into `docs/One-time-setup.md` after reading Cloudflare's current pages (Email Sending is in beta; its setup is checked then, not guessed now).
-- [ ] `wrangler secret put` for the destination address, so it never sits in the public repo.
+- [x] Onboard a sender domain to Cloudflare Email Service and verify his own address as a destination, by the steps the build writes into `docs/One-time-setup.md` after reading Cloudflare's current pages (Email Sending is in beta; its setup is checked then, not guessed now).
+- [x] `wrangler secret put` for the destination address, so it never sits in the public repo. Both proved by the test email above (2026-12-17).
 
 ## Left out on purpose
 
@@ -125,3 +126,4 @@ What this makes reliable: the refresh and the page can no longer disagree about 
 - 2026-12-17: Built stage E's reading of the parts and stage F's layout 4 (session 2026-12-17-03): the page and the share page read `data/parts/`, each section from its own parts, with the stamps, the header line, the words under the mountain and the forecast hidden past two days. The page now needs the parts in the bucket before it is deployed.
 - 2026-12-17: Peter approved the refresh watch draft; built and run locally without sending (session 2026-12-17-03).
 - 2026-12-17: Peter asked for a test email from the deployed Worker instead of a local run. Built: the test address behind a one-time key, and `scripts/test-watch-email.sh` (session 2026-12-17-03). Found: the parts can't be fetched before the deploy that serves them, so section 8 now says to deploy once the publish job logs the uploads.
+- 2026-12-17: Peter deployed, did the email setup and received the test email from the live Worker; stage G and the one-time setup are done. Only stage H is left, waiting on plan 08 (session 2026-12-17-03).
