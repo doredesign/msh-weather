@@ -166,11 +166,14 @@ function stoppedBy(part: PartId, jobs: readonly WorkflowJob[]): string {
   return "No step failed; the run's log says why.";
 }
 
-const moment = (time: string | number): string => formatMoment(time, MOMENT_STYLE.REFRESHED);
-const capitalized = (words: string): string => words.charAt(0).toUpperCase() + words.slice(1);
+export const watchMoment = (time: string | number): string =>
+  formatMoment(time, MOMENT_STYLE.REFRESHED);
+export const capitalized = (words: string): string =>
+  words.charAt(0).toUpperCase() + words.slice(1);
 
 function partLine({ part, refreshedUtc }: StalePart, github: GithubFinding): string {
-  const when = refreshedUtc === null ? "never published" : `last refreshed ${moment(refreshedUtc)}`;
+  const when =
+    refreshedUtc === null ? "never published" : `last refreshed ${watchMoment(refreshedUtc)}`;
   const why = github.kind === GITHUB_FINDING.RUN ? ` ${stoppedBy(part, github.jobs)}` : "";
   return `- ${capitalized(PART_NAME[part])}: ${when}.${why}`;
 }
@@ -220,7 +223,7 @@ function closing(github: GithubFinding): string {
 // The email for a watch that found parts worth emailing about (needsEmail).
 export function watchEmail(report: WatchReport): WatchEmail {
   const outcome = watchOutcome(report);
-  const started = moment(report.refreshStart.getTime());
+  const started = watchMoment(report.refreshStart.getTime());
   const lines = report.stale.map((stale) => partLine(stale, report.github));
   return {
     subject: `${WATCH_EMAIL.SUBJECT_LEAD}: the ${started} refresh ${subjectEnd(outcome, report.stale)}`,

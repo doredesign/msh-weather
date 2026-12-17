@@ -16,6 +16,7 @@ import {
   WATCH_CRON,
   WATCH_EMAIL,
   WATCH_GRACE_MS,
+  WATCH_TEST,
 } from "./refreshSettings";
 
 const ROOT = join(import.meta.dirname, "../..");
@@ -52,6 +53,14 @@ describe("the watch's email", () => {
 
   it("keeps the destination out of wrangler.jsonc, which is public", () => {
     expect(WRANGLER_CONFIG).not.toMatch(/"(allowed_)?destination_address(es)?"/);
+  });
+});
+
+describe("the watch's test address", () => {
+  it("is sent to the Worker first, by a pattern in wrangler.jsonc that covers it", () => {
+    const list = /"run_worker_first":\s*(\[[^\]]*\])/.exec(WRANGLER_CONFIG)?.[1];
+    expect(list === undefined ? undefined : JSON.parse(list)).toContain(WATCH_TEST.ROUTE_PATTERN);
+    expect(WATCH_TEST.PATH.startsWith(WATCH_TEST.ROUTE_PATTERN.replace(/\*$/, ""))).toBe(true);
   });
 });
 

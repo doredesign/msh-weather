@@ -93,3 +93,17 @@ export const WATCH_EMAIL = {
   SUBJECT_LEAD: "Snow page",
 } as const;
 export const WATCH_EMAIL_TO_SECRET_NAME = "WATCH_EMAIL_TO";
+
+// The watch's test (docs/One-time-setup.md, section 8): a POST to PATH that
+// carries the key held in the Worker secret below runs the watch now and
+// always emails what it finds, so Peter can check the email setup on the
+// deployed Worker. With the secret unset, as it is between tests
+// (scripts/test-watch-email.sh deletes it), the path is the site's ordinary
+// 404. wrangler.jsonc sends ROUTE_PATTERN to the Worker first
+// (run_worker_first), as it does /data/*.
+export const WATCH_TEST = {
+  PATH: "/refresh-watch/test",
+  ROUTE_PATTERN: "/refresh-watch/*",
+  SUBJECT_LEAD: "Test",
+} as const;
+export const WATCH_TEST_KEY_SECRET_NAME = "WATCH_TEST_TOKEN";

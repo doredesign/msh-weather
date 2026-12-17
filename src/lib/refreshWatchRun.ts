@@ -24,7 +24,9 @@ import {
   partRefreshedUtc,
   type PartTimes,
   refreshStartBefore,
+  type StalePart,
   staleParts,
+  type WatchEmail,
   watchEmail,
 } from "./refreshWatch";
 
@@ -57,7 +59,7 @@ export interface CronEvent {
 
 const STATUS_OK = 200;
 
-function secret(value: string | undefined, name: string): string {
+export function secret(value: string | undefined, name: string): string {
   if (value === undefined || value === "") {
     throw new Error(`Running the refresh watch: the secret ${name} is not set`);
   }
@@ -100,7 +102,11 @@ async function readGithub(send: Fetcher, request: Request, what: string): Promis
 // Asks GitHub about the refresh. A failure becomes the email's news, not a
 // silent cron error: an expired token stops the refresh and this question
 // alike (R-0002).
-async function askGithub(token: string, send: Fetcher, refreshStart: Date): Promise<GithubFinding> {
+export async function askGithub(
+  token: string,
+  send: Fetcher,
+  refreshStart: Date,
+): Promise<GithubFinding> {
   try {
     const runs = toWorkflowRuns(
       await readGithub(send, workflowRunsRequest(token), "the list of refresh runs"),
@@ -117,30 +123,51 @@ async function askGithub(token: string, send: Fetcher, refreshStart: Date): Prom
   }
 }
 
+// What the bucket says about the refresh due at or before watchTime: each
+// part's time, and the parts that refresh did not publish.
+export interface BucketFinding {
+  readonly refreshStart: Date;
+  readonly times: PartTimes;
+  readonly stale: readonly StalePart[];
+}
+
+export async function readBucketFinding(
+  bucket: DataBucket,
+  watchTime: Date,
+): Promise<BucketFinding> {
+  const refreshStart = refreshStartBefore(watchTime);
+  const times = await readPartTimes(bucket);
+  return { refreshStart, times, stale: staleParts(times, refreshStart) };
+}
+
+// Sends an email to the address in WATCH_EMAIL_TO, from the site's sender.
+// A send that throws (Cloudflare's E_* codes) passes the throw on.
+export async function sendWatchEmail(env: WatchEnv, email: WatchEmail): Promise<string> {
+  const { messageId } = await env.WATCH_EMAIL.send({
+    to: secret(env.WATCH_EMAIL_TO, WATCH_EMAIL_TO_SECRET_NAME),
+    from: { name: WATCH_EMAIL.FROM_NAME, email: WATCH_EMAIL.FROM_ADDRESS },
+    subject: email.subject,
+    text: email.text,
+  });
+  return messageId;
+}
+
 // The watch. Returns the subject it sent, or null when every part was fresh
-// enough. A send that throws (Cloudflare's E_* codes) fails the cron run, and
-// Workers Logs record it.
+// enough. A send that throws fails the cron run, and Workers Logs record it.
 export async function watchRefresh(
   env: WatchEnv,
   send: Fetcher,
   watchTime: Date,
 ): Promise<string | null> {
-  const refreshStart = refreshStartBefore(watchTime);
-  const stale = staleParts(await readPartTimes(env.DATA), refreshStart);
+  const { refreshStart, stale } = await readBucketFinding(env.DATA, watchTime);
   if (!needsEmail(stale, refreshStart)) return null;
-  const to = secret(env.WATCH_EMAIL_TO, WATCH_EMAIL_TO_SECRET_NAME);
   const github = await askGithub(
     secret(env.GITHUB_DISPATCH_TOKEN, TOKEN_SECRET_NAME),
     send,
     refreshStart,
   );
   const email = watchEmail({ refreshStart, stale, github });
-  await env.WATCH_EMAIL.send({
-    to,
-    from: { name: WATCH_EMAIL.FROM_NAME, email: WATCH_EMAIL.FROM_ADDRESS },
-    subject: email.subject,
-    text: email.text,
-  });
+  await sendWatchEmail(env, email);
   return email.subject;
 }
 

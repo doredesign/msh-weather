@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { PART, PART_FILE, PART_IDS, type PartId } from "./dataParts";
-import type { DataBucket, DataObject } from "./dataRoute";
+import { PART, PART_FILE } from "./dataParts";
+import type { DataBucket } from "./dataRoute";
 import {
   REFRESH_CRON,
   TOKEN_SECRET_NAME,
@@ -9,103 +9,20 @@ import {
   WATCH_EMAIL,
   WATCH_EMAIL_TO_SECRET_NAME,
 } from "./refreshSettings";
-import { type EmailBinding, runCronTrigger, type WatchEnv, watchRefresh } from "./refreshWatchRun";
-import { SATELLITE_FIELD } from "./settings";
-
-// The watch an hour after the morning refresh of 2026-12-17 (due 12:52 UTC).
-const WATCH_TIME = new Date("2026-12-17T13:52:00Z");
-const THIS_RUN = "2026-12-17T13:09:00Z";
-const LAST_RUN = "2026-12-16T22:58:00Z";
-const RUN_URL = "https://github.com/doredesign/msh-weather/actions/runs/42";
-const DESTINATION = "someone@example.com";
-const TOKEN = "not-a-real-token";
-const GITHUB_HOST = "api.github.com";
-const RUNS_PATH = "/runs?";
-const JOBS_PATH = "/jobs";
-
-type Sent = Parameters<EmailBinding["send"]>[0];
-
-function stored(text: string): DataObject {
-  return {
-    body: new Response(text).body ?? new ReadableStream(),
-    httpEtag: '"x"',
-    writeHttpMetadata: () => undefined,
-  };
-}
-
-function partFile(part: PartId, time: string): string {
-  const field = part === PART.SATELLITE ? SATELLITE_FIELD.MADE_UTC : "refreshed_utc";
-  return JSON.stringify({ [field]: time });
-}
-
-// A bucket holding every part at this run's time, with the given changes;
-// null leaves a part out.
-function bucket(changes: Partial<Record<PartId, string | null>> = {}): DataBucket {
-  const files = new Map<string, string>();
-  for (const part of PART_IDS) {
-    const time = part in changes ? changes[part] : THIS_RUN;
-    if (time !== null && time !== undefined) files.set(PART_FILE[part], partFile(part, time));
-  }
-  return {
-    get: (key) => {
-      const text = files.get(key);
-      return Promise.resolve(text === undefined ? null : stored(text));
-    },
-  };
-}
-
-const RUNS = {
-  total_count: 1,
-  workflow_runs: [
-    {
-      id: 42,
-      status: "completed",
-      conclusion: "failure",
-      created_at: "2026-12-17T12:52:04Z",
-      html_url: RUN_URL,
-    },
-  ],
-};
-const JOBS = {
-  total_count: 1,
-  jobs: [
-    {
-      id: 7,
-      name: "data",
-      status: "completed",
-      conclusion: "failure",
-      steps: [{ name: "Sanity checks", status: "completed", conclusion: "failure", number: 9 }],
-    },
-  ],
-};
-
-// GitHub, answering the two reads the watch makes, and recording each URL.
-function github(answers: { runs?: unknown; jobs?: unknown; status?: number } = {}) {
-  const asked: string[] = [];
-  const send = (request: Request): Promise<Response> => {
-    asked.push(request.url);
-    const status = answers.status ?? 200;
-    const body = request.url.includes(JOBS_PATH) ? (answers.jobs ?? JOBS) : (answers.runs ?? RUNS);
-    return Promise.resolve(new Response(JSON.stringify(body), { status }));
-  };
-  return { asked, send };
-}
-
-function env(data: DataBucket, { to = DESTINATION, token = TOKEN } = {}) {
-  const sent: Sent[] = [];
-  const watchEnv: WatchEnv = {
-    DATA: data,
-    WATCH_EMAIL: {
-      send: (message) => {
-        sent.push(message);
-        return Promise.resolve({ messageId: "test" });
-      },
-    },
-    WATCH_EMAIL_TO: to,
-    GITHUB_DISPATCH_TOKEN: token,
-  };
-  return { sent, watchEnv };
-}
+import { runCronTrigger, watchRefresh } from "./refreshWatchRun";
+import {
+  bucket,
+  DESTINATION,
+  env,
+  github,
+  GITHUB_HOST,
+  JOBS_PATH,
+  LAST_RUN,
+  RUN_URL,
+  RUNS_PATH,
+  stored,
+  WATCH_TIME,
+} from "./testing/refreshWatchFakes";
 
 describe("the refresh watch", () => {
   it("sends nothing, and never asks GitHub, when every part is from this refresh", async () => {

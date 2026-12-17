@@ -62,10 +62,12 @@
   // bucket so a stale copy in the build can never shadow it: each refresh's
   // data, and the ground data each mountain's setup scripts make once (past
   // seasons and the 3D view's files), kept in R2, not git (plan 08, B2).
+  // And /refresh-watch/*, the watch's test (WATCH_TEST in
+  // src/lib/refreshSettings.ts): a 404 to anyone without its one-time key.
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    "run_worker_first": ["/data/*", "/terrain/*"],
+    "run_worker_first": ["/data/*", "/terrain/*", "/refresh-watch/*"],
   },
 }

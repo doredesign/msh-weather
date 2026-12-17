@@ -142,7 +142,7 @@ The data job's "Reported depths at the sno-parks" step should log the Forest Ser
 
 ## 8. The refresh watch's email (plan 11)
 
-An hour after each refresh starts, the Worker checks that every part of the data was refreshed, and emails you when one was held back or the refresh never ran. The email goes out through Cloudflare Email Sending (beta), which on the Workers Free plan sends only to destination addresses verified in the account, and at no cost to them. Do these before deploying the Worker change that adds the watch (built from `plans/drafts/11-refresh-watch.md`); a deploy without them works, but the first email it tries fails in the Worker's logs. The same deploy ships the page that reads the parts, so deploy only after a refresh has uploaded them: the run's publish job logs `uploaded parts/estimate.json` and the other three. Don't wait for `/data/parts/estimate.json` to answer first; it can't, because the Worker running before this deploy serves no file under `parts/` and answers 404 even with the parts in the bucket.
+An hour after each refresh starts, the Worker checks that every part of the data was refreshed, and emails you when one was held back or the refresh never ran. The email goes out through Cloudflare Email Sending (beta), which on the Workers Free plan sends only to destination addresses verified in the account, and at no cost to them. The steps below set up the sending address and yours, deploy the Worker with the watch (built from `plans/drafts/11-refresh-watch.md`), and then have the deployed Worker send you a test. The deploy can come before the email steps: it works without them, but any email it tries until they are done fails in the Worker's logs.
 
 **Onboard the sending domain.** The watch sends from `refresh@msh-weather.nodecreek.com`, so onboard the subdomain `msh-weather.nodecreek.com`, not nodecreek.com: Cloudflare adds a DMARC record with `p=reject` when the domain has none, and on the subdomain that record covers only the watch's mail, never mail sent as nodecreek.com. In the Cloudflare dashboard: Compute → Email Service → Email Sending → **Onboard Domain**, choose `msh-weather.nodecreek.com`, review the records, **Done**. It adds an MX and an SPF record on `cf-bounce.msh-weather.nodecreek.com`, a DKIM record on `cf-bounce._domainkey.msh-weather.nodecreek.com`, and the DMARC record on `_dmarc.msh-weather.nodecreek.com`; none touches the site's own address record. Cloudflare says it usually takes 5 to 15 minutes; until then a send fails with `E_EMAIL_SENDING_NOT_READY`, and Email Sending → Settings shows each record's status. Cloudflare's pages (checked 2026-12-17) allow up to 30 sending domains per zone, "including the apex domain", but never say outright that a subdomain can be onboarded. If the dashboard will not offer the subdomain, stop and tell Claude rather than onboarding nodecreek.com: the sender address in `src/lib/refreshSettings.ts` (`WATCH_EMAIL`) and `wrangler.jsonc` would change with it, and nodecreek.com's existing DMARC record needs checking first.
 
@@ -154,29 +154,18 @@ An hour after each refresh starts, the Worker checks that every part of the data
 cd /Users/peter/personal/msh-weather && read -r 'TO?Your verified address: ' && printf '%s' "$TO" | npx wrangler secret put WATCH_EMAIL_TO; unset TO
 ```
 
-**Send a test email** from your own machine before the deploy. This runs the Worker locally against the local bucket, whose parts come from the saved reference refresh, so the watch finds every part older than the last refresh; with a made-up GitHub token, GitHub refuses the question, so the email that arrives is the one headed "could not be checked". For this one run, add `"remote": true` to the `send_email` entry in `wrangler.jsonc` (without it, `wrangler dev` only logs the email; with it, Cloudflare says the binding sends "real emails to real recipients"), and take it out again afterwards. `wrangler` must be logged in to the account in `wrangler.jsonc`. Then:
-
-```zsh
-cd /Users/peter/personal/msh-weather && read -r 'TO?Your verified address: ' && printf 'WATCH_EMAIL_TO=%s\nGITHUB_DISPATCH_TOKEN=not-a-real-token\n' "$TO" > .dev.vars; unset TO
-cd /Users/peter/personal/msh-weather && node scripts/fill-local-bucket.mjs && npm run build && npx wrangler dev
-```
-
-In a second terminal, start the watch:
-
-```zsh
-curl "http://localhost:8787/cdn-cgi/local/scheduled?cron=52+13,23+*+*+*"
-```
-
-The email should arrive within a minute (check spam the first time). Then stop `wrangler dev` with Ctrl-C, take `"remote": true` back out of `wrangler.jsonc`, and remove the local file that holds your address:
-
-```zsh
-cd /Users/peter/personal/msh-weather && rm .dev.vars
-```
-
-**Then deploy** the Worker with the watch:
+**Deploy** the Worker with the watch. The same deploy ships the page that reads the parts, so deploy only after a refresh has uploaded them: the run's publish job logs `uploaded parts/estimate.json` and the other three. Don't wait for `/data/parts/estimate.json` to answer first; it can't, because the Worker running before this deploy serves no file under `parts/` and answers 404 even with the parts in the bucket.
 
 ```zsh
 cd /Users/peter/personal/msh-weather && npm run deploy
 ```
 
 Workers Free allows 5 Cron Triggers in the whole account, and the watch is this Worker's second. If the deploy refuses for that reason, see `plans/drafts/11-refresh-watch.md`, section 5, for the way that needs no new trigger.
+
+**Send a test email** from the deployed Worker. The script makes a one-time key, stores it as the Worker secret `WATCH_TEST_TOKEN`, asks the Worker's test address (`/refresh-watch/test`) for a test, and deletes the secret again however it ends, so the address is an ordinary 404 except while the script runs. The Worker runs the watch right then and emails you what it finds, even when nothing is wrong: each part's time, what GitHub said about the latest refresh run, and what the watch itself sends for that refresh, if anything. `wrangler` must be logged in to the account in `wrangler.jsonc`.
+
+```zsh
+/Users/peter/personal/msh-weather/scripts/test-watch-email.sh
+```
+
+It prints the email's subject when Cloudflare accepted it; look in spam the first time. If it fails instead, it prints why: `E_EMAIL_SENDING_NOT_READY` means the sending domain's records are not live yet, and a missing `WATCH_EMAIL_TO` names that secret. Run it again any time you want to check the email still works.
