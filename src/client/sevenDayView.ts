@@ -7,7 +7,7 @@ import { parkShortName, sevenDayIntro } from "../lib/pageText";
 import type { DayCard, RangeBar } from "../lib/sevenDay";
 import { dayCards, modelTable, sevenDayOutlook } from "../lib/sevenDay";
 import { byId, make, renderSvg, replaceChildren } from "./dom";
-import type { PageState } from "./state";
+import type { EstimateState, SevenDayState } from "./state";
 
 function rangeBarElement(bar: RangeBar): HTMLElement {
   const band = make("span", "absolute top-px h-2 rounded-full bg-cyan/35");
@@ -67,10 +67,10 @@ function cardElement(card: DayCard): HTMLElement {
   );
 }
 
-function modelTableElement(state: PageState): HTMLElement[] {
-  const days = state.page.forecast.parks[state.park];
+function modelTableElement(state: SevenDayState): HTMLElement[] {
+  const days = state.forecast.parks[state.park];
   const table = modelTable(days.days);
-  const labels = state.page.forecast.labels;
+  const labels = state.forecast.labels;
   const cell = (text: string, extra = ""): HTMLElement =>
     make("td", `px-2 py-2 text-right ${extra}`, [text]);
   const rows = [
@@ -106,16 +106,21 @@ function modelTableElement(state: PageState): HTMLElement[] {
   ];
 }
 
-export function renderSevenDay(state: PageState): void {
-  const park = state.page.data.parks[state.park];
-  byId("fc-park").textContent = parkShortName(park);
+// The heading's sno-park, from the estimate, so it is named even when the
+// forecast could not be read and the section shows why instead.
+export function renderSevenDayHeading(state: EstimateState): void {
+  byId("fc-park").textContent = parkShortName(state.estimate.parks[state.park]);
+}
+
+export function renderSevenDay(state: SevenDayState): void {
+  const park = state.estimate.parks[state.park];
   byId("fc-outlook").textContent = sevenDayOutlook(park);
   byId("fc-sub").textContent = sevenDayIntro(park);
   replaceChildren(
     byId("fc"),
-    dayCards(park, state.page.forecast.parks[state.park].days).map(cardElement),
+    dayCards(park, state.forecast.parks[state.park].days).map(cardElement),
   );
-  const periods = park.forecast.periods ?? [];
+  const periods = park.forecast.periods;
   replaceChildren(
     byId("periods"),
     periods.length === 0

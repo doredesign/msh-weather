@@ -2,9 +2,10 @@
 // each, and the words around the chart. Same figures as the old page's
 // outlook panel, said once each (mockups/look-3/BRIEF.md, "Each fact once").
 
+import { PERIOD_HALF, PERIOD_TYPE } from "./contractValues";
 import type {
   BivouacAccess,
-  ForecastData,
+  ForecastPart,
   LevelPeriod,
   ModelPeriod,
   MountainLevel,
@@ -23,8 +24,6 @@ import {
 import type { BaseLevelId, LevelId, Pick } from "./settings";
 import { BIVOUAC_USUALLY_CLOSED, LEVEL, NEXT_DAY_PERIODS, NEXT_DAY_STEPS, PICK } from "./settings";
 
-export const PERIOD_TYPE = { SNOW: "snow", MIX: "mix", RAIN: "rain", NONE: "none" } as const;
-export const PERIOD_HALF = { DAY: "Day", NIGHT: "Night" } as const;
 export const MODEL_FALLS = { SNOW: "snow", MIX: "mix", RAIN: "rain", DRY: "dry" } as const;
 export type ModelFalls = (typeof MODEL_FALLS)[keyof typeof MODEL_FALLS];
 
@@ -44,9 +43,9 @@ export const MODEL_FALLS_LABEL: Record<ModelFalls, string> = {
 // New snow under this much (inches) counts as none.
 export const TRACE_IN = 0.05;
 
-export function levelById(forecast: ForecastData, id: LevelId): MountainLevel {
+export function levelById(forecast: ForecastPart, id: LevelId): MountainLevel {
   const level = forecast.mountain.levels.find((candidate) => candidate.id === id);
-  if (level === undefined) throw new Error(`Reading forecast.json: no mountain level "${id}"`);
+  if (level === undefined) throw new Error(`Reading the forecast: no mountain level "${id}"`);
   return level;
 }
 
@@ -62,9 +61,8 @@ function usuallyClosed(today: string): boolean {
 
 // The base is Climbers Bivouac whenever the Forest Service lists it open and
 // Marble Mountain Sno-Park otherwise; if the status couldn't be read, the usual season decides.
-export function seasonBase(access: BivouacAccess | undefined, today: string): BaseLevelId {
-  if (access !== undefined && access.open !== null)
-    return access.open ? LEVEL.BIVOUAC : LEVEL.MARBLE;
+export function seasonBase(access: BivouacAccess | null, today: string): BaseLevelId {
+  if (access !== null && access.open !== null) return access.open ? LEVEL.BIVOUAC : LEVEL.MARBLE;
   return usuallyClosed(today) ? LEVEL.MARBLE : LEVEL.BIVOUAC;
 }
 
@@ -157,13 +155,13 @@ export function chartHeading(level: MountainLevel): { title: string; detail: str
 // type: 75% or more of the water as snow is snow, 25% or less is rain.
 export function modelFalls(model: ModelPeriod): ModelFalls {
   if (model.precip_in < 0.01) return MODEL_FALLS.DRY;
-  const share = model.snow_share ?? 0;
+  const share = model.snow_share;
   if (share >= 0.75) return MODEL_FALLS.SNOW;
   return share <= 0.25 ? MODEL_FALLS.RAIN : MODEL_FALLS.MIX;
 }
 
 export function modelRain(model: ModelPeriod): number {
-  return Math.max(0, model.precip_in * (1 - Math.min(1, model.snow_share ?? 0)));
+  return Math.max(0, model.precip_in * (1 - Math.min(1, model.snow_share)));
 }
 
 export function median(values: readonly number[]): number {
@@ -194,22 +192,12 @@ export function fallsCounts(period: LevelPeriod): string {
     .join(", ");
 }
 
-export function periodBounds(
-  period: LevelPeriod,
-  atHour: (date: string, hour: number) => number,
-): [number, number] {
-  if (period.start !== undefined && period.end !== undefined) {
-    return [Date.parse(period.start), Date.parse(period.end)];
-  }
-  return period.period === PERIOD_HALF.DAY
-    ? [atHour(period.date, 6), atHour(period.date, 18)]
-    : [atHour(period.date, 18), atHour(period.date, 30)];
+// A period's sunrise and sunset, which forecast.py writes on every period.
+export function periodBounds(period: LevelPeriod): [number, number] {
+  return [Date.parse(period.start), Date.parse(period.end)];
 }
 
 export function periodSpan(period: LevelPeriod): string {
-  if (period.start === undefined || period.end === undefined) {
-    return period.period === PERIOD_HALF.DAY ? "6 AM to 6 PM" : "6 PM to 6 AM";
-  }
   const clock = (moment: string): string => formatMoment(moment, MOMENT_STYLE.CLOCK);
   return `${clock(period.start)} to ${clock(period.end)}`;
 }

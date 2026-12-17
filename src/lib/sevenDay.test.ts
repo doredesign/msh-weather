@@ -9,7 +9,7 @@ import {
   rangeBar,
   sevenDayOutlook,
 } from "./sevenDay";
-import { nwsDay, park, spread } from "./testing/fixtures";
+import { modelDay, modelPeriod, nwsDay, park, spread } from "./testing/fixtures";
 
 describe("fallsAs", () => {
   it("calls a day with almost no water mostly dry", () => {
@@ -62,8 +62,8 @@ describe("rangeBar", () => {
 describe("dayCards", () => {
   it("leads with the middle of the models and shows the projection on the ground", () => {
     const modelDays = [
-      { date: "2026-12-02", snow: spread(0), models: {} },
-      { date: "2026-12-03", snow: spread(0.2, 0, 2), models: {} },
+      modelDay({ date: "2026-12-02", snow: spread(0) }),
+      modelDay({ date: "2026-12-03", snow: spread(0.2, 0, 2) }),
     ];
     const [first, second] = dayCards(park(), modelDays);
     expect(first).toMatchObject({
@@ -104,12 +104,12 @@ describe("sevenDayOutlook", () => {
 describe("modelTable", () => {
   it("lists only models with a forecast, in the page's model order, and the middle", () => {
     const table = modelTable([
-      {
+      modelDay({
         date: "2026-12-02",
         snow: spread(1),
-        models: { gfs: { snow_in: 1 }, nws: { snow_in: 0.5 } },
-      },
-      { date: "2026-12-03", snow: null, models: { nws: { snow_in: 0 } } },
+        models: { gfs: modelPeriod({ snow_in: 1 }), nws: modelPeriod({ snow_in: 0.5 }) },
+      }),
+      modelDay({ date: "2026-12-03", models: { nws: modelPeriod({ snow_in: 0 }) } }),
     ]);
     expect(table.head).toEqual(["Wed", "Thu"]);
     expect(table.rows).toEqual([

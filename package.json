@@ -30,6 +30,7 @@
     "verify:pipeline": "sh pipeline/scripts/check.sh",
     "e2e": "playwright test",
     "hub": "tsx src/scripts/hub/hubCommand.ts",
+    "schemas": "tsx scripts/write-schemas.ts",
     "deploy:check": "npm run build && wrangler deploy --dry-run",
     "deploy": "npm run build && wrangler deploy",
     "prepare": "husky"
@@ -51,7 +52,8 @@
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.14",
     "tailwindcss": "^4.3.5",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

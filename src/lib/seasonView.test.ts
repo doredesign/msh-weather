@@ -13,7 +13,7 @@ import {
   SECTION_ORDER,
   snowComingReadout,
 } from "./seasonView";
-import { estimateBasis, park } from "./testing/fixtures";
+import { estimateBasis, modelDay, park } from "./testing/fixtures";
 import { VERDICT } from "./verdict";
 
 describe("section order", () => {
@@ -71,11 +71,8 @@ describe("header readouts", () => {
   });
 
   it("adds up the middle forecast's snow for the next 3 days from today", () => {
-    const day = (date: string, mid: number | null): ParkModelDay => ({
-      date,
-      snow: mid === null ? null : { mid, lo: 0, hi: mid, n: 4 },
-      models: {},
-    });
+    const day = (date: string, mid: number | null): ParkModelDay =>
+      modelDay({ date, snow: mid === null ? null : { mid, lo: 0, hi: mid, n: 4 } });
     const days = [
       day("2026-12-03", 9),
       day("2026-12-04", 1.5),

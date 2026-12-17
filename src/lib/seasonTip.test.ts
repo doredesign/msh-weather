@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { PageData } from "./dataShapes";
+import type { ClimoData, EstimatePart } from "./dataShapes";
 import { REPORT_SOURCE } from "./reportSettings";
 import { seasonLines } from "./seasonLayout";
 import {
@@ -25,17 +25,17 @@ const climo = {
   },
 };
 
-function page(): Pick<PageData, "data" | "climo"> {
+function page(): { estimate: EstimatePart; climo: ClimoData } {
   const stations = Object.fromEntries(
     STATION_ORDER.map((key) => [key, station({ name: `Station ${key}` })]),
-  ) as PageData["data"]["stations"];
+  ) as EstimatePart["stations"];
   stations[STATION.JUNE_LAKE] = station();
   return {
-    data: {
-      generated_utc: "2026-12-02T23:00:00Z",
+    estimate: {
+      refreshed_utc: "2026-12-02T23:00:00Z",
+      forecast_refreshed_utc: "2026-12-02T22:59:50Z",
       stations,
       parks: { [PARK.MARBLE]: park(), [PARK.LONE_BUTTE]: park({ name: "Lone Butte Sno-Park" }) },
-      notes: { checked_utc: "2026-12-02T23:00:00Z" },
     },
     climo: {
       parks: {
@@ -70,17 +70,17 @@ describe("the snow depth chart's source", () => {
   it("carries the sno-park's reported depths to its chart, never to a station's", () => {
     const reported = [{ source: REPORT_SOURCE.FOREST_SERVICE, date: "2026-12-01", depth_in: 8 }];
     const withReports = page();
-    withReports.data.parks[PARK.MARBLE] = park({ reported_depths: reported });
+    withReports.estimate.parks[PARK.MARBLE] = park({ reported_depths: reported });
     expect(seasonSource(withReports, PARK.MARBLE, null).chart.reported).toEqual(reported);
     expect(seasonSource(withReports, PARK.MARBLE, STATION.JUNE_LAKE).chart.reported).toEqual([]);
   });
 
   it("offers the sno-park first, then every station, and reads the choice back", () => {
-    expect(estimateOption(page().data, PARK.MARBLE)).toEqual({
+    expect(estimateOption(page().estimate, PARK.MARBLE)).toEqual({
       value: ESTIMATE_OPTION,
       label: "Marble Mountain, 2,700 ft",
     });
-    expect(stationOptions(page().data).map((option) => option.value)).toEqual(STATION_ORDER);
+    expect(stationOptions(page().estimate).map((option) => option.value)).toEqual(STATION_ORDER);
     expect(stationFromOption(ESTIMATE_OPTION)).toBeNull();
     expect(stationFromOption(STATION.SURPRISE_LAKES)).toBe(STATION.SURPRISE_LAKES);
     expect(() => stationFromOption("nowhere")).toThrow('no station "nowhere"');

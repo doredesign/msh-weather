@@ -3,14 +3,15 @@
 // and the climbing-season sno-park line. Every fetched or AI-written string is
 // set as text.
 
+import type { NotesPart } from "../lib/dataShapes";
 import { formatInches } from "../lib/format";
-import type { NoteCard } from "../lib/pageText";
+import type { DiscussionText, NoteCard } from "../lib/pageText";
 import {
-  discussionIssued,
   forecasterNotes,
   parkOneLine,
   parksLineMark,
   reportCards,
+  REPORTS_EMPTY_LINE,
   reportsChecked,
   stationRows,
   stationsPeek,
@@ -18,7 +19,7 @@ import {
 import { AI_SUMMARY_LABEL } from "../lib/settings";
 import { byId, byIdOf, externalLink, LINK_CLASS, make, replaceChildren } from "./dom";
 import { MARK_PLACE, markNodes } from "./estimateMarkView";
-import type { PageState } from "./state";
+import type { EstimateState } from "./state";
 
 function noteCard(note: NoteCard): HTMLElement {
   return make("figure", "rounded-xl border border-line bg-sheet p-5", [
@@ -33,31 +34,40 @@ function noteCard(note: NoteCard): HTMLElement {
   ]);
 }
 
-export function renderForecasters(state: PageState): void {
-  const forecast = state.page.forecast;
-  byId("afd-issued").textContent = discussionIssued(forecast);
-  byId("afd-synopsis").textContent = forecast.afd.synopsis;
+// The NWS forecast discussion's card: its words, or why there are none.
+export function renderDiscussion(discussion: DiscussionText): void {
+  byId("afd-issued").textContent = discussion.issued;
+  byId("afd-synopsis").textContent = discussion.synopsis;
   replaceChildren(
     byId("afd-cascades"),
-    forecast.afd.cascades.map((paragraph) => make("p", "", [paragraph])),
+    discussion.cascades.map((paragraph) => make("p", "", [paragraph])),
   );
-  byIdOf("afd-link", HTMLAnchorElement).href = forecast.afd.url;
-  replaceChildren(byId("fnotes"), forecasterNotes(forecast).map(noteCard));
+  // With no discussion there is nothing to open and no link to give.
+  byId("afd-more").hidden = discussion.url === null;
+  if (discussion.url !== null) byIdOf("afd-link", HTMLAnchorElement).href = discussion.url;
 }
 
-export function renderReports(state: PageState): void {
-  const cards = reportCards(state.page.data, state.park);
+// The forecasters' notes, or the line saying why they are missing.
+export function renderForecasterNotes(notes: NotesPart | string): void {
+  replaceChildren(
+    byId("fnotes"),
+    typeof notes === "string"
+      ? [make("p", "text-mute", [notes])]
+      : forecasterNotes(notes).map(noteCard),
+  );
+}
+
+export function renderReports(state: EstimateState, notes: NotesPart): void {
+  const cards = reportCards(notes, state.estimate.parks[state.park], state.park);
   replaceChildren(
     byId("reports"),
-    cards.length === 0
-      ? [make("p", "text-mute", ["No written reports collected for this sno-park yet."])]
-      : cards.map(noteCard),
+    cards.length === 0 ? [make("p", "text-mute", [REPORTS_EMPTY_LINE])] : cards.map(noteCard),
   );
-  byId("reports-checked").textContent = reportsChecked(state.page.data);
+  byId("reports-checked").textContent = reportsChecked(notes);
 }
 
-export function renderStations(state: PageState): void {
-  const rows = stationRows(state.page.data);
+export function renderStations(state: EstimateState): void {
+  const rows = stationRows(state.estimate);
   byId("st-peek").textContent = stationsPeek(rows);
   replaceChildren(
     byId("stations"),
@@ -77,8 +87,8 @@ export function renderStations(state: PageState): void {
   );
 }
 
-export function renderParksLine(state: PageState): void {
-  const park = state.page.data.parks[state.park];
+export function renderParksLine(state: EstimateState): void {
+  const park = state.estimate.parks[state.park];
   const mark = parksLineMark(park);
   replaceChildren(byId("parks-line"), [
     parkOneLine(park),

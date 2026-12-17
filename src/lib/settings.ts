@@ -217,8 +217,14 @@ export const MODEL_ORDER: readonly ModelKey[] = [
   MODEL.GFS,
   MODEL.HRRR,
 ];
-// The model runs named under the mountain chart.
-export const RUN_MODELS: readonly ModelKey[] = [MODEL.GFS, MODEL.IFS, MODEL.AIFS, MODEL.HRRR];
+// The model runs named under the mountain chart: the four with a run time
+// (the NWS grid has an update time instead).
+export const RUN_MODELS: readonly Exclude<ModelKey, typeof MODEL.NWS>[] = [
+  MODEL.GFS,
+  MODEL.IFS,
+  MODEL.AIFS,
+  MODEL.HRRR,
+];
 
 // ---------------------------------------------------------------------------
 // Climbers Bivouac: its status is loud for this many days after the date the

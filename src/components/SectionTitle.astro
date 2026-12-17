@@ -1,11 +1,24 @@
 ---
-// A section's heading, in the look's display type.
+// A section's heading, in the look's display type, with the quiet tag the
+// page script fills while a part the section shows was held back by the
+// refresh ("Not updated since Dec 16, 3:08 PM"; src/lib/freshness.ts). The
+// tag is hidden while every part is fresh.
+import { STAMP_ATTRIBUTE } from "../lib/freshness";
+
 interface Props {
   id: string;
 }
 const { id } = Astro.props;
+const stamp = { [STAMP_ATTRIBUTE]: "" };
 ---
 
-<h2 id={id} class="font-display text-2xl font-bold tracking-tight sm:text-[1.9rem]">
-  <slot />
-</h2>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+  <h2 id={id} class="font-display text-2xl font-bold tracking-tight sm:text-[1.9rem]">
+    <slot />
+  </h2>
+  <span
+    {...stamp}
+    hidden
+    class="rounded-full px-2.5 py-0.5 text-sm whitespace-nowrap text-mute tabular-nums ring-1 ring-line"
+  ></span>
+</div>

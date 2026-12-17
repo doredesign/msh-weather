@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { PART, PART_FILE, PARTS_DIRECTORY } from "./dataParts";
 import {
   type AssetFetcher,
   DATA_CACHE_CONTROL,
@@ -16,6 +17,8 @@ const ETAG = '"abc123"';
 const JSON_TYPE = "application/json";
 const BODY = '{"generated":"2026-12-03"}';
 const ASSET_BODY = "the built site";
+// The parts published under parts/ (the satellite view keeps its own file).
+const PUBLISHED_PART_IDS = [PART.ESTIMATE, PART.FORECAST, PART.NOTES, PART.BIVOUAC] as const;
 
 function storedObject(text: string): DataObject {
   return {
@@ -112,6 +115,36 @@ describe("the Worker", () => {
     const { response } = await send(`/data/${SHARE_IMAGE.FILE}`, {}, bucket);
     expect(response.status).toBe(200);
     expect(bucket.asked).toEqual([SHARE_IMAGE.FILE]);
+  });
+
+  // The refresh's parts (plan 11, ADR-0027), each under parts/ in the bucket.
+  it.each(PUBLISHED_PART_IDS)(
+    "serves the %s part from its key, with the data cache time",
+    async (part) => {
+      const bucket = fakeBucket({ [PART_FILE[part]]: BODY });
+      const { response } = await send(`/data/${PART_FILE[part]}`, {}, bucket);
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe(BODY);
+      expect(response.headers.get("Cache-Control")).toBe(DATA_CACHE_CONTROL);
+      expect(bucket.asked).toEqual([PART_FILE[part]]);
+    },
+  );
+
+  it("never reads another name under parts/, or the folder itself", async () => {
+    const other = `${PARTS_DIRECTORY}other.json`;
+    const bucket = fakeBucket({ [other]: BODY, [PARTS_DIRECTORY]: BODY });
+    for (const path of [`/data/${other}`, `/data/${PARTS_DIRECTORY}`]) {
+      const { response } = await send(path, {}, bucket);
+      expect(response.status).toBe(404);
+    }
+    expect(bucket.asked).toEqual([]);
+  });
+
+  it("never climbs out of parts/ into the pipeline's state", async () => {
+    const bucket = fakeBucket({ "state/notes.json": BODY });
+    const { response } = await send(`/data/${PARTS_DIRECTORY}../state/notes.json`, {}, bucket);
+    expect(response.status).toBe(404);
+    expect(bucket.asked).toEqual([]);
   });
 
   it("answers 404 when a published file is not in the bucket yet", async () => {

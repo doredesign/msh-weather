@@ -1,7 +1,7 @@
 # 11. One data contract, published in parts
 
 **Status:** In progress
-**Blocked by:** Nothing. Stage G's Worker change waits on Peter approving `plans/drafts/11-refresh-watch.md`, and its email on his one-time setup below.
+**Blocked by:** Nothing. Stage G's last task waits on Peter's one-time email setup below and a deploy.
 **Lands in:** `pipeline/` (a new `msh-parts` step, `check.py`, a new `contract_check.py`, `forecast.py`'s Bivouac reader), `.github/workflows/refresh.yml`, `src/lib/` (the contract, `dataShapes.ts`, `dataRoute.ts`, the refresh watch), `schemas/` (new: the exported JSON Schema), `src/client/`, `src/components/`, `src/worker.ts` and `wrangler.jsonc` (the watch's cron and the email binding), `mockups/freshness/`, `e2e/`, `docs/One-time-setup.md`, `docs/hub/`
 **Last touched:** 2026-12-17, the workflow's parts step, stage B and C, and stage E and F on layout 4 (session 2026-12-17-03).
 
@@ -91,9 +91,10 @@ What this makes reliable: the refresh and the page can no longer disagree about 
 **G. An email when a refresh holds anything back (must)**
 
 - [x] `src/lib/refreshWatch.ts`, pure: from each part's `refreshed_utc`, the refresh's start, and GitHub's answer for the latest run and its jobs, decide whether to email and write the subject and body (parts held and why, nothing published, still running, never started). Tests for each, and for no email when every part is fresh. Proved by `src/lib/refreshWatch.test.ts` and `src/lib/refreshRuns.test.ts` (GitHub's answers narrowed, API version 2026-03-10).
-- [ ] The Worker's scheduled handler runs the watch on its new cron times, reads the parts from the bucket, calls GitHub with the dispatch token, and sends through the `send_email` binding to the address in its secret. `wrangler.jsonc` gains the two cron times and the binding; settings in `refreshSettings.ts`. Shown to Peter before it is built (CLAUDE.md, Scope: the Worker entry and `wrangler.jsonc`).
-      Drafted for Peter in `plans/drafts/11-refresh-watch.md`; not built.
-- [ ] `npm run deploy:check` passes, and `wrangler dev`'s scheduled test route (`/cdn-cgi/local/scheduled`; the older `/cdn-cgi/handler/scheduled` is gone from the installed wrangler) shows the watch deciding correctly against a local bucket with a stale part, without sending.
+- [x] The Worker's scheduled handler runs the watch on its new cron times, reads the parts from the bucket, calls GitHub with the dispatch token, and sends through the `send_email` binding to the address in its secret. `wrangler.jsonc` gains the two cron times and the binding; settings in `refreshSettings.ts`. Shown to Peter before it is built (CLAUDE.md, Scope: the Worker entry and `wrangler.jsonc`).
+      Peter approved `plans/drafts/11-refresh-watch.md` as drafted on 2026-12-17; built in session 2026-12-17-03. Proved by `src/lib/refreshWatchRun.test.ts` (fresh parts send nothing and never ask GitHub; a held part names its step and the run; never started; a refused token; the satellite view's grace; a missing secret; a part with no time; each cron to its job) and `src/lib/refreshSettings.test.ts` (wrangler.jsonc's crons and sender match the settings, and it names no destination).
+- [x] `npm run deploy:check` passes, and `wrangler dev`'s scheduled test route (`/cdn-cgi/local/scheduled`; the older `/cdn-cgi/handler/scheduled` is gone from the installed wrangler) shows the watch deciding correctly against a local bucket with a stale part, without sending.
+      Done 2026-12-17: with the forecast part a refresh old, the watch asked GitHub, was refused the made-up token, and logged the "could not be checked" email naming the forecast, delivering nothing; with every part fresh it sent nothing and asked GitHub nothing.
 - [ ] Peter's one-time setup in `docs/One-time-setup.md` (below), and a test email he receives.
 
 **H. Should, not must**
@@ -121,3 +122,4 @@ What this makes reliable: the refresh and the page can no longer disagree about 
 - 2026-12-17: Built on Peter's word as far as it goes without him (session 2026-12-17-02): the split and `msh-parts`, the Bivouac's fields settled at the source with the null `badge` fixed on the page, four freshness layouts, and the refresh watch's logic with the one-time email setup written into `docs/One-time-setup.md` (section 8). Drafted, not built, for Peter: the workflow change and the Worker change. The dependency patch is `/Users/peter/personal/msh-weather-gate-patches/11-contract-dependencies.patch`. ADR-0027 records the plan's decisions, ADR-0028 the build's. Found: Workers Free allows 5 Cron Triggers per account, and the watch adds this Worker's second.
 - 2026-12-17: Peter applied the dependency patch, approved the workflow draft as written, and picked freshness layout 4. Built: the parts in the workflow and the Worker's route (session 2026-12-17-03).
 - 2026-12-17: Built stage E's reading of the parts and stage F's layout 4 (session 2026-12-17-03): the page and the share page read `data/parts/`, each section from its own parts, with the stamps, the header line, the words under the mountain and the forecast hidden past two days. The page now needs the parts in the bucket before it is deployed.
+- 2026-12-17: Peter approved the refresh watch draft; built and run locally without sending (session 2026-12-17-03).

@@ -3,7 +3,8 @@
 // picked period. As data; the browser script lays it out as text.
 
 import type { Tip, TipRow } from "./chartTip";
-import type { ForecastData, LevelPeriod, MountainLevel } from "./dataShapes";
+import { PERIOD_TYPE } from "./contractValues";
+import type { ForecastPart, LevelPeriod, MountainLevel } from "./dataShapes";
 import {
   compassPoint,
   DATE_STYLE,
@@ -20,7 +21,6 @@ import {
   MODEL_FALLS_LABEL,
   modelFalls,
   modelRain,
-  PERIOD_TYPE,
   PERIOD_TYPE_LABEL,
   periodName,
   periodSpan,
@@ -42,12 +42,12 @@ function windRow(level: MountainLevel, step: number): string {
 
 function freezingRow(level: MountainLevel, step: number): string {
   const freezing = level.series.frz;
-  const middle = freezing?.mid[step];
-  if (freezing === null || middle == null) return "–";
+  const middle = freezing.mid[step];
+  if (middle == null) return "–";
   return `${formatFeet(middle)} (${formatThousandsFeet(freezing.lo[step])} to ${formatThousandsFeet(freezing.hi[step])})`;
 }
 
-function modelRows(level: MountainLevel, step: number, labels: ForecastData["labels"]): string[][] {
+function modelRows(level: MountainLevel, step: number, labels: ForecastPart["labels"]): string[][] {
   const rows: string[][] = [];
   for (const model of MODEL_ORDER) {
     const series = level.series.models[model];
@@ -59,13 +59,13 @@ function modelRows(level: MountainLevel, step: number, labels: ForecastData["lab
       labels[model].replace(/ \(.*\)/, ""),
       temperature == null ? "–" : `${String(Math.round(temperature))}°`,
       wind == null ? "–" : String(wind),
-      formatThousandsFeet(series.frz?.[step]),
+      formatThousandsFeet(series.frz[step]),
     ]);
   }
   return rows;
 }
 
-export function momentTip(level: MountainLevel, step: number, labels: ForecastData["labels"]): Tip {
+export function momentTip(level: MountainLevel, step: number, labels: ForecastPart["labels"]): Tip {
   const temps = level.series.t;
   return {
     title: formatMoment(level.series.times[step] ?? "", MOMENT_STYLE.WEEKDAY_HOUR),
@@ -151,7 +151,9 @@ export function periodTable(period: LevelPeriod): PeriodTable {
     rows: [
       row("High, low", (forecast) => `${String(forecast.tmax_f)}°, ${String(forecast.tmin_f)}°`),
       row("Wind", (forecast) =>
-        forecast.wind_mph == null ? "–" : `${String(forecast.wind_mph)} mph ${forecast.wind_dir}`,
+        forecast.wind_mph === undefined || forecast.wind_dir === undefined
+          ? "–"
+          : `${String(forecast.wind_mph)} mph ${forecast.wind_dir}`,
       ),
       row("Falls as", (forecast) => MODEL_FALLS_LABEL[modelFalls(forecast)]),
       row("New snow", (forecast) => `${formatSnow(forecast.snow_in)} in`),

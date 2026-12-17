@@ -2,6 +2,7 @@
 // handled in UTC so a date never shifts with the reader's time zone; moments
 // (ISO times) are shown in Pacific time, the mountain's.
 
+import { COMPASS_POINTS } from "./contractValues";
 import { LOCALE, TIME_ZONE } from "./settings";
 
 export const DASH = "–";
@@ -110,25 +111,6 @@ export function snotelMoment(timeUtc: string): string {
 export function hoursSince(moment: string, now: Date): number {
   return (now.getTime() - Date.parse(moment)) / MS_PER_HOUR;
 }
-
-const COMPASS_POINTS = [
-  "N",
-  "NNE",
-  "NE",
-  "ENE",
-  "E",
-  "ESE",
-  "SE",
-  "SSE",
-  "S",
-  "SSW",
-  "SW",
-  "WSW",
-  "W",
-  "WNW",
-  "NW",
-  "NNW",
-] as const;
 
 export function compassPoint(degrees: number | null | undefined): string {
   if (degrees == null) return "";

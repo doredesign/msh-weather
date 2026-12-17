@@ -6,11 +6,11 @@
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import type { BasisReport, BasisStation, ParkData, SiteData } from "../src/lib/dataShapes";
+import type { BasisReport, BasisStation, EstimatePart, ParkData } from "../src/lib/dataShapes";
 import { ESTIMATE_WAY, REPORT_SOURCE, REPORT_STATUS } from "../src/lib/reportSettings";
 import { PARK, type ParkKey } from "../src/lib/settings";
 import { VERDICT } from "../src/lib/verdict";
-import { type DataChange, serveReferenceData } from "./referenceData";
+import { type EstimateChange, serveReferenceData } from "./referenceData";
 
 // The day the saved data was made (reference/artifact-2026-12-02/).
 const SAVED_DATA_PAGE = "/?today=2026-12-02";
@@ -41,13 +41,13 @@ function report(overrides: Partial<BasisReport>): BasisReport {
 }
 
 // The saved data with one sno-park's fields changed.
-function withPark(data: SiteData, key: ParkKey, changes: Partial<ParkData>): SiteData {
+function withPark(data: EstimatePart, key: ParkKey, changes: Partial<ParkData>): EstimatePart {
   return { ...data, parks: { ...data.parks, [key]: { ...data.parks[key], ...changes } } };
 }
 
 // The Forest Service's Dec 1 report, carried forward unchanged: 5 in. The
 // Institute's Nov 26 report lost to it.
-const usableReport: DataChange = (data) => {
+const usableReport: EstimateChange = (data) => {
   const institute = report({
     source: REPORT_SOURCE.MSHI,
     date: "2026-11-26",
@@ -74,7 +74,7 @@ const usableReport: DataChange = (data) => {
 };
 
 // A Forest Service report from Nov 20, too old to use: the formula stands.
-const oldReport: DataChange = (data) =>
+const oldReport: EstimateChange = (data) =>
   withPark(data, PARK.MARBLE, {
     basis: {
       way: ESTIMATE_WAY.FORMULA,
@@ -86,7 +86,7 @@ const oldReport: DataChange = (data) =>
   });
 
 // Lone Butte by the formula alone, with no report at all.
-const loneButteFormula: DataChange = (data) =>
+const loneButteFormula: EstimateChange = (data) =>
   withPark(data, PARK.LONE_BUTTE, {
     basis: {
       way: ESTIMATE_WAY.FORMULA,
@@ -96,8 +96,8 @@ const loneButteFormula: DataChange = (data) =>
     },
   });
 
-async function openPage(page: Page, change: DataChange | undefined, path = SAVED_DATA_PAGE) {
-  await serveReferenceData(page, change);
+async function openPage(page: Page, change: EstimateChange | undefined, path = SAVED_DATA_PAGE) {
+  await serveReferenceData(page, change === undefined ? {} : { estimate: change });
   await page.goto(path);
   // The data has loaded once the header has its readouts.
   await expect(page.getByRole("banner")).toContainText(/Not enough|Thin/);

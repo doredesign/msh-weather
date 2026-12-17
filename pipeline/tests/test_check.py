@@ -15,6 +15,7 @@ from pipeline.check import (
 )
 from pipeline.json_shape import read_json
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.parts_settings import PART_FILE, PartId
 from pipeline.settings import PACIFIC
 
 REFERENCE = Path(__file__).parents[2] / "reference" / "artifact-2026-12-02"
@@ -279,3 +280,59 @@ def test_main_warns_about_a_reported_depth_far_from_the_formula(
     _ = shutil.copy(REFERENCE / "forecast.json", tmp_path / "forecast.json")
     _ = main([str(tmp_path), "--log", str(log), "--previous-log", str(previous)])
     assert "Reported depth far from the formula: data.json parks.marble" in caplog.text
+
+
+def fresh_folder(tmp_path: Path) -> list[str]:
+    """The saved output made to pass today's checks; returns the log arguments."""
+    log = write_log(tmp_path / "forecast_log.json", forecast_log("2026-12-01"))
+    fresh = reference("data.json")
+    today = dt.datetime.now(PACIFIC).date().isoformat()
+    for key in ("marble", "lonebutte"):
+        series = cast("list[object]", node(fresh, "parks", key)["series"])
+        series.append([today, 1.0])
+    _ = (tmp_path / "data.json").write_text(json.dumps(fresh), encoding="utf-8")
+    _ = shutil.copy(REFERENCE / "forecast.json", tmp_path / "forecast.json")
+    return ["--log", str(log), "--previous-log", str(log)]
+
+
+def write_part(tmp_path: Path, part: PartId, body: object) -> Path:
+    path = tmp_path / PART_FILE[part]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    _ = path.write_text(json.dumps(body), encoding="utf-8")
+    return path
+
+
+# Plan 11, stage C: a part that does not fit the data contract is held, and
+# the run goes on with the rest; with every part held, the run fails.
+def test_main_holds_a_part_that_does_not_fit_and_passes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    logs = fresh_folder(tmp_path)
+    forecast = reference("forecast.json")
+    bivouac = write_part(
+        tmp_path,
+        PartId.BIVOUAC,
+        {"refreshed_utc": forecast["generated_utc"], "access": {"bivouac": None}},
+    )
+    notes = write_part(
+        tmp_path,
+        PartId.NOTES,
+        {
+            "refreshed_utc": forecast["generated_utc"],
+            "reports": reference("data.json")["notes"],
+            "forecasters": forecast["forecasters"],
+        },
+    )
+    assert main([str(tmp_path), *logs]) == 0
+    assert not bivouac.exists()
+    assert notes.exists()
+    assert "::warning::Held the bivouac part" in capsys.readouterr().out
+
+
+def test_main_fails_when_every_part_is_held(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    logs = fresh_folder(tmp_path)
+    _ = write_part(tmp_path, PartId.ESTIMATE, {"refreshed_utc": "2026-12-02T22:56:58+00:00"})
+    assert main([str(tmp_path), *logs]) == 1
+    assert "every part this run produced fails the data contract (estimate)" in caplog.text

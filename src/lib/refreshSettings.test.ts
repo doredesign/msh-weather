@@ -14,6 +14,7 @@ import {
   REFRESH_CRON,
   REFRESH_JOB,
   WATCH_CRON,
+  WATCH_EMAIL,
   WATCH_GRACE_MS,
 } from "./refreshSettings";
 
@@ -36,8 +37,21 @@ describe("the cron times", () => {
     expect(WATCH_CRON).toBe("52 13,23 * * *");
   });
 
-  it("include the refresh's in wrangler.jsonc, exactly as the Worker compares them", () => {
-    expect(wranglerCrons()).toContain(REFRESH_CRON);
+  it("are wrangler.jsonc's two crons, exactly as the Worker compares them", () => {
+    expect(wranglerCrons()).toEqual([REFRESH_CRON, WATCH_CRON]);
+  });
+});
+
+describe("the watch's email", () => {
+  it("sends only from the one address the binding in wrangler.jsonc allows", () => {
+    const allowed = /"allowed_sender_addresses":\s*(\[[^\]]*\])/.exec(WRANGLER_CONFIG)?.[1];
+    expect(allowed === undefined ? undefined : JSON.parse(allowed)).toEqual([
+      WATCH_EMAIL.FROM_ADDRESS,
+    ]);
+  });
+
+  it("keeps the destination out of wrangler.jsonc, which is public", () => {
+    expect(WRANGLER_CONFIG).not.toMatch(/"(allowed_)?destination_address(es)?"/);
   });
 });
 

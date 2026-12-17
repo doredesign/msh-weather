@@ -7,11 +7,20 @@
 
 import type { BivouacStatus } from "./bivouac";
 import { bivouacStatus } from "./bivouac";
-import type { DatedValue, LevelPeriod, MountainLevel, PageData, ParkModelDay } from "./dataShapes";
+import { PERIOD_TYPE } from "./contractValues";
+import type {
+  BivouacAccess,
+  DatedValue,
+  EstimatePart,
+  ForecastPart,
+  LevelPeriod,
+  MountainLevel,
+  ParkModelDay,
+} from "./dataShapes";
 import { estimateMark } from "./estimateBasis";
 import { DASH, DATE_STYLE, formatDate, formatNumber, formatSnow, sum } from "./format";
 import type { NextDay } from "./mountain";
-import { levelById, nextDay, PERIOD_TYPE, rainSpread, TRACE_IN } from "./mountain";
+import { levelById, nextDay, rainSpread, TRACE_IN } from "./mountain";
 import { parkShortName } from "./pageText";
 import type { Mode, ParkReadoutInput, Readout } from "./seasonView";
 import { MODE, parkReadout, snowComingInches, snowComingReadout } from "./seasonView";
@@ -220,12 +229,19 @@ export function pickReadouts(mode: Mode, conditions: Conditions): [Readout, Read
   ];
 }
 
+// What the rules read: the estimate, the forecast and the Bivouac status
+// (null when the page has no Bivouac part).
+export interface ConditionsSource {
+  estimate: EstimatePart;
+  forecast: ForecastPart;
+  bivouac: BivouacAccess | null;
+}
+
 // The conditions at the main page's sno-park and on the mountain, from this run's data.
-export function readConditions(page: PageData, today: string): Conditions {
-  const { data, forecast } = page;
-  const estimate = data.parks[MAIN_PARK];
+export function readConditions(source: ConditionsSource, today: string): Conditions {
+  const { forecast, bivouac: access } = source;
+  const estimate = source.estimate.parks[MAIN_PARK];
   const summit = levelById(forecast, LEVEL.SUMMIT);
-  const access = forecast.access.bivouac;
   return {
     park: {
       shortName: parkShortName(estimate),
@@ -238,7 +254,7 @@ export function readConditions(page: PageData, today: string): Conditions {
     parkLevel: levelById(forecast, MAIN_PARK_LEVEL),
     summit: nextDay(summit),
     summitElevFt: summit.elev_ft,
-    bivouac: access === undefined ? null : bivouacStatus(access, today),
+    bivouac: access === null ? null : bivouacStatus(access, today),
     today,
   };
 }

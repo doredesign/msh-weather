@@ -1,22 +1,14 @@
-// The satellite view in the header (plan 02): the check that satellite.json
-// has the pipeline's shape, the line saying which passes the image is from,
+// The satellite view in the header (plan 02): satellite.json read through the
+// data contract, the line saying which passes the image is from,
 // and its credit. The pipeline gives each pass's share of the ground in view;
 // the words are made here.
 
+import { parseContract } from "./contractParse";
+import { satellitePart } from "./dataContract";
+import { DATE_STYLE, formatDate, formatMoment, hoursSince, listJoin, MOMENT_STYLE } from "./format";
 import {
-  calendarDate,
-  DATE_STYLE,
-  formatDate,
-  formatMoment,
-  hoursSince,
-  listJoin,
-  MOMENT_STYLE,
-} from "./format";
-import {
+  DATA_FILE,
   SATELLITE_CREDIT,
-  SATELLITE_FIELD,
-  SATELLITE_IMAGE_FILE,
-  SATELLITE_MAP_FILE,
   SATELLITE_SHARE,
   type SatelliteMapFile,
   STALE_AFTER_HOURS,
@@ -44,89 +36,20 @@ export interface SatelliteSummary {
   maps: SatelliteMap[];
 }
 
-const FILE = "satellite.json";
-
-function fail(problem: string): never {
-  throw new Error(`Reading ${FILE}: ${problem}`);
-}
-
-function objectOf(raw: unknown, what: string): Record<string, unknown> {
-  if (typeof raw !== "object" || raw === null || Array.isArray(raw)) {
-    fail(`expected ${what} to be an object, got ${JSON.stringify(raw)}`);
-  }
-  return raw as Record<string, unknown>;
-}
-
-function numberField(record: Record<string, unknown>, field: string): number {
-  const value = record[field];
-  if (typeof value !== "number" || !Number.isFinite(value)) {
-    fail(`expected ${field} to be a number, got ${JSON.stringify(value)}`);
-  }
-  return value;
-}
-
-function textField(record: Record<string, unknown>, field: string): string {
-  const value = record[field];
-  if (typeof value !== "string") fail(`expected ${field} to be text, got ${JSON.stringify(value)}`);
-  return value;
-}
-
-function shareField(record: Record<string, unknown>, field: string): number {
-  const share = numberField(record, field);
-  if (share < 0 || share > 1) fail(`expected ${field} between 0 and 1, got ${String(share)}`);
-  return share;
-}
-
-function toPass(raw: unknown): SatellitePass {
-  const record = objectOf(raw, "a pass");
-  const date = textField(record, SATELLITE_FIELD.DATE);
-  calendarDate(date); // throws when the date is not YYYY-MM-DD
-  return { date, share: shareField(record, SATELLITE_FIELD.SHARE) };
-}
-
-const MAP_FILES: readonly string[] = Object.values(SATELLITE_MAP_FILE);
-
-function isMapFile(name: string): name is SatelliteMapFile {
-  return MAP_FILES.includes(name);
-}
-
-function toMap(raw: unknown): SatelliteMap {
-  const record = objectOf(raw, "a map");
-  const image = textField(record, SATELLITE_FIELD.IMAGE);
-  if (!isMapFile(image)) fail(`expected a map image the Worker serves, got ${image}`);
-  return {
-    image,
-    width: numberField(record, SATELLITE_FIELD.WIDTH),
-    height: numberField(record, SATELLITE_FIELD.HEIGHT),
-  };
-}
-
-// A view published before plan 03 has no top-down photos, and the bucket keeps
-// it until the next refresh replaces it: it reads as none, and the still shows.
-function toMaps(raw: unknown): SatelliteMap[] {
-  if (raw === undefined) return [];
-  if (!Array.isArray(raw))
-    fail(`expected ${SATELLITE_FIELD.MAPS} to be a list, got ${JSON.stringify(raw)}`);
-  return raw.map(toMap);
-}
-
-// Checks satellite.json against the pipeline's shape before the page uses it.
+// Checks satellite.json against the data contract's satellite part
+// (dataContract.ts) before the page uses it. A view published before plan 03
+// has no top-down photos, and the bucket keeps it until the next refresh
+// replaces it: it reads as none, and the still shows.
 export function toSatelliteSummary(raw: unknown): SatelliteSummary {
-  const record = objectOf(raw, "the file");
-  const image = textField(record, SATELLITE_FIELD.IMAGE);
-  if (image !== SATELLITE_IMAGE_FILE) fail(`expected image ${SATELLITE_IMAGE_FILE}, got ${image}`);
-  const passes = record[SATELLITE_FIELD.PASSES];
-  if (!Array.isArray(passes) || passes.length === 0) {
-    fail(`expected at least one pass, got ${JSON.stringify(passes)}`);
-  }
+  const part = parseContract(satellitePart, raw, DATA_FILE.SATELLITE);
   return {
-    madeUtc: textField(record, SATELLITE_FIELD.MADE_UTC),
-    width: numberField(record, SATELLITE_FIELD.WIDTH),
-    height: numberField(record, SATELLITE_FIELD.HEIGHT),
-    daysBack: numberField(record, SATELLITE_FIELD.DAYS_BACK),
-    passes: passes.map(toPass),
-    neverClearShare: shareField(record, SATELLITE_FIELD.NEVER_CLEAR_SHARE),
-    maps: toMaps(record[SATELLITE_FIELD.MAPS]),
+    madeUtc: part.made_utc,
+    width: part.width,
+    height: part.height,
+    daysBack: part.days_back,
+    passes: part.passes,
+    neverClearShare: part.never_clear_share,
+    maps: part.maps ?? [],
   };
 }
 
@@ -154,7 +77,8 @@ function dateSpan(passes: readonly SatellitePass[]): string {
 
 function passesLine(passes: readonly SatellitePass[]): string {
   const lead = passes.toSorted((one, other) => other.share - one.share)[0];
-  if (lead === undefined) fail("expected at least one pass");
+  if (lead === undefined)
+    throw new Error(`Reading ${DATA_FILE.SATELLITE}: expected at least one pass`);
   const rest = passes.filter((pass) => pass !== lead);
   const restShare = rest.reduce((total, pass) => total + pass.share, 0);
   if (restShare < SATELLITE_SHARE.MINOR) return `From the satellite pass on ${shortDate(lead)}.`;

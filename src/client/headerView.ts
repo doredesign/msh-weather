@@ -2,7 +2,9 @@
 // and the two readouts (src/lib/readouts.ts picks the main page's).
 
 import { estimateMark } from "../lib/estimateBasis";
-import { parkShortName, refreshedText } from "../lib/pageText";
+import { problemLine } from "../lib/freshness";
+import { PAGE_PART } from "../lib/pageParts";
+import { parkShortName } from "../lib/pageText";
 import { pickReadouts, readConditions } from "../lib/readouts";
 import type { Mode, Readout } from "../lib/seasonView";
 import { isHugeReadout, MODES, parkReadout, snowComingReadout } from "../lib/seasonView";
@@ -10,26 +12,28 @@ import { MAIN_PARK } from "../lib/settings";
 import { toVerdict } from "../lib/verdict";
 import { byId, make, replaceChildren, setPressed } from "./dom";
 import { MARK_PLACE, markNodes } from "./estimateMarkView";
-import type { PageActions, PageState } from "./state";
+import type { EstimateState, PageActions, PageState, ReadParts } from "./state";
 
 const MODE_ATTRIBUTE = "data-mode";
 
 // The main page's readouts follow the season and the conditions (plan 05); a
-// sno-park's own page shows its depth and the snow coming there.
-export function headerReadouts(state: PageState): Readout[] {
+// sno-park's own page shows its depth and the snow coming there. Without the
+// forecast the header shows the sno-park's depth alone.
+export function headerReadouts(state: EstimateState, read: ReadParts): Readout[] {
+  const park = state.estimate.parks[state.park];
+  const depth = parkReadout({
+    shortName: parkShortName(park),
+    now: park.now,
+    verdict: toVerdict(park.verdict),
+    mark: estimateMark(park),
+  });
+  const { forecast } = read;
+  if (forecast === null) return [depth];
   if (state.park === MAIN_PARK) {
-    return pickReadouts(state.mode, readConditions(state.page, state.today));
+    const source = { estimate: state.estimate, forecast, bivouac: read.bivouac };
+    return pickReadouts(state.mode, readConditions(source, state.today));
   }
-  const park = state.page.data.parks[state.park];
-  return [
-    parkReadout({
-      shortName: parkShortName(park),
-      now: park.now,
-      verdict: toVerdict(park.verdict),
-      mark: estimateMark(park),
-    }),
-    snowComingReadout(state.page.forecast.parks[state.park].days, state.today),
-  ];
+  return [depth, snowComingReadout(forecast.parks[state.park].days, state.today)];
 }
 
 function readoutElement(readout: Readout, isHuge: boolean): HTMLElement {
@@ -59,14 +63,24 @@ function readoutElement(readout: Readout, isHuge: boolean): HTMLElement {
   return make("div", "min-w-0", [name, figure, note, panel]);
 }
 
-export function renderHeader(state: PageState): void {
-  byId("fresh").textContent = refreshedText(state.page.data.generated_utc, state.now);
-  const readouts = headerReadouts(state);
+function renderReadouts(state: PageState, read: ReadParts): void {
+  const estimate = state.parts[PAGE_PART.ESTIMATE];
+  if (estimate.problem !== null) {
+    replaceChildren(byId("readouts"), [
+      make("p", "col-span-2 max-w-xl text-lg leading-snug", [problemLine(estimate)]),
+    ]);
+    return;
+  }
+  const readouts = headerReadouts({ ...state, estimate: estimate.part }, read);
   const isHuge = isHugeReadout(readouts);
   replaceChildren(
     byId("readouts"),
     readouts.map((readout) => readoutElement(readout, isHuge)),
   );
+}
+
+export function renderHeader(state: PageState, read: ReadParts): void {
+  renderReadouts(state, read);
   for (const button of document.querySelectorAll(`[${MODE_ATTRIBUTE}]`)) {
     setPressed(button, button.getAttribute(MODE_ATTRIBUTE) === state.mode);
   }

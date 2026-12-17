@@ -1,7 +1,7 @@
 // The sentences and rows around the charts, worked out from this run's data.
 // Fetched and AI-written text passes through as text; the page escapes it.
 
-import type { ForecastData, ParkData, SiteData, WrittenNote } from "./dataShapes";
+import type { EstimatePart, ForecastPart, NotesPart, ParkData, WrittenNote } from "./dataShapes";
 import { lastOf } from "./dataShapes";
 import type { EstimateMark } from "./estimateBasis";
 import { estimateMark } from "./estimateBasis";
@@ -55,11 +55,27 @@ export interface SnowDepthIntro {
   after: string;
 }
 
-export function snowDepthIntro(park: ParkData, pastSeasons: number): SnowDepthIntro {
+// With no reading at the stations behind the formula there is no estimate
+// and no give or take (err is null), and the words say why.
+// projectionFrom says when the projection is from when the forecast it used
+// was held back ("from Dec 16, 3:08 PM", freshness.ts), and is null otherwise.
+export function snowDepthIntro(
+  park: ParkData,
+  pastSeasons: number,
+  projectionFrom: string | null,
+): SnowDepthIntro {
+  const projection = `a rough projection through the 7-day forecast${projectionFrom === null ? "" : ` (${projectionFrom})`}`;
   return {
-    before: `Estimated depth at ${park.name} now: ${formatInches(park.now)} in, `,
-    giveOrTake: `give or take ${String(park.err)} in`,
-    after: `. The chart runs from October 1, with a rough projection through the 7-day forecast and what the same dates looked like in ${String(pastSeasons)} past seasons. To see what a SNOTEL station measured, pick it under Show.`,
+    ...(park.err === null
+      ? {
+          before: `No estimate at ${park.name} now: the SNOTEL stations it is worked out from have no recent reading`,
+          giveOrTake: "",
+        }
+      : {
+          before: `Estimated depth at ${park.name} now: ${formatInches(park.now)} in, `,
+          giveOrTake: `give or take ${String(park.err)} in`,
+        }),
+    after: `. The chart runs from October 1, with ${projection} and what the same dates looked like in ${String(pastSeasons)} past seasons. To see what a SNOTEL station measured, pick it under Show.`,
   };
 }
 
@@ -96,7 +112,7 @@ export interface StationRow {
 }
 
 function weekChange(
-  series: SiteData["stations"][StationKey]["series"],
+  series: EstimatePart["stations"][StationKey]["series"],
   depth: number | null,
 ): string {
   const weekAgo = series.length > 7 ? series[series.length - 8]?.[1] : undefined;
@@ -105,9 +121,9 @@ function weekChange(
   return `${change > 0 ? "+" : ""}${String(Math.round(change))} in`;
 }
 
-export function stationRows(data: SiteData): StationRow[] {
+export function stationRows(estimate: EstimatePart): StationRow[] {
   return STATION_ORDER.map((key) => {
-    const station = data.stations[key];
+    const station = estimate.stations[key];
     const depth = station.latest?.depth ?? station.series.at(-1)?.[1] ?? null;
     return {
       key,
@@ -136,8 +152,8 @@ export interface NoteCard {
 }
 
 // NWAC is linked only (ADR-0002), so a note from it is never shown.
-export function forecasterNotes(forecast: ForecastData): NoteCard[] {
-  return forecast.forecasters.items
+export function forecasterNotes(notes: NotesPart): NoteCard[] {
+  return notes.forecasters.items
     .filter((note) => !note.url.startsWith(NWAC_HOST))
     .map((note) =>
       noteCard(note, (note.who ?? note.source).split(",")[0] ?? note.source, DATE_STYLE.SHORT),
@@ -155,10 +171,8 @@ function noteCard(note: WrittenNote, heading: string, style: Intl.DateTimeFormat
 }
 
 // The written reports for one sno-park, each titled with its name.
-export function reportCards(data: SiteData, park: ParkKey): NoteCard[] {
-  return (data.notes[park] ?? []).map((note) =>
-    noteCard(note, data.parks[park].name, DATE_STYLE.FULL),
-  );
+export function reportCards(notes: NotesPart, park: ParkData, key: ParkKey): NoteCard[] {
+  return notes.reports[key].map((note) => noteCard(note, park.name, DATE_STYLE.FULL));
 }
 
 // The links worth checking on a sno-park's page: its own and the general ones.
@@ -166,15 +180,49 @@ export function sourcesFor(park: ParkKey): SourceLink[] {
   return OTHER_SOURCES.filter((source) => source.park === null || source.park === park);
 }
 
-export function reportsChecked(data: SiteData): string {
-  return `Reports checked ${formatMoment(data.notes.checked_utc, MOMENT_STYLE.REFRESHED)}.`;
+// Said in place of the report cards when there are none.
+export const REPORTS_EMPTY_LINE = "No written reports collected for this sno-park yet.";
+
+export function reportsChecked(notes: NotesPart): string {
+  const checked = notes.reports.checked_utc;
+  if (checked === undefined) return "Reports not checked yet.";
+  return `Reports checked ${formatMoment(checked, MOMENT_STYLE.REFRESHED)}.`;
 }
 
-export function discussionIssued(forecast: ForecastData): string {
-  return `Forecast discussion, ${formatMoment(forecast.afd.issued, MOMENT_STYLE.DISCUSSION)}. In their words.`;
+// The NWS forecast discussion's card: its paragraphs and link, or one line
+// saying it could not be fetched this run (afd is null then), with no link.
+export interface DiscussionText {
+  issued: string;
+  synopsis: string;
+  cascades: string[];
+  url: string | null;
 }
 
-export function modelRunsLead(forecast: ForecastData): string {
+// The card when the page has no forecast to read it from: the section's line.
+export function discussionUnavailable(line: string): DiscussionText {
+  return { issued: line, synopsis: "", cascades: [], url: null };
+}
+
+export function discussionText(forecast: ForecastPart): DiscussionText {
+  const afd = forecast.afd;
+  if (afd === null) {
+    return {
+      issued:
+        "Couldn't fetch the forecast discussion with this refresh. The next refresh tries again.",
+      synopsis: "",
+      cascades: [],
+      url: null,
+    };
+  }
+  return {
+    issued: `Forecast discussion, ${formatMoment(afd.issued, MOMENT_STYLE.DISCUSSION)}. In their words.`,
+    synopsis: afd.synopsis,
+    cascades: afd.cascades,
+    url: afd.url,
+  };
+}
+
+export function modelRunsLead(forecast: ForecastPart): string {
   const runs = RUN_MODELS.flatMap((model) => {
     const run = forecast.runs[model];
     return run === undefined

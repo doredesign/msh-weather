@@ -15,16 +15,16 @@ import { MARK_PICK, MARK_ROLE, profileChart, profileMarks } from "../lib/skyline
 import { DATA_ROLE } from "../lib/svgNode";
 import { byId, make, renderSvg, replaceChildren } from "./dom";
 import { baseLevel, currentLevel } from "./mountainView";
-import type { PageActions, PageState } from "./state";
+import type { ForecastState, PageActions } from "./state";
 import type { Tooltip } from "./tooltip";
 import { isTouch, makeTooltip } from "./tooltip";
 
 const KEY_ENTER = "Enter";
 const KEY_SPACE = " ";
 
-export function drawPeak(state: PageState, actions: PageActions, width: number): void {
+export function drawPeak(state: ForecastState, actions: PageActions, width: number): void {
   const baseId = baseLevel(state);
-  const base = levelById(state.page.forecast, baseId);
+  const base = levelById(state.forecast, baseId);
   const chart = renderSvg(profileChart(width, profileMarks(baseId, levelTitle(base)), state.pick));
   replaceChildren(byId("peak"), [chart]);
   for (const mark of chart.querySelectorAll<SVGGElement>(`[${DATA_ROLE}="${MARK_ROLE}"]`)) {
@@ -66,7 +66,7 @@ function wireHover(
   chart: SVGElement,
   drawn: { level: MountainLevel; layout: MeteogramLayout },
   tip: Tooltip,
-  labels: PageState["page"]["forecast"]["labels"],
+  labels: ForecastState["forecast"]["labels"],
 ): void {
   const { level, layout } = drawn;
   const cross = role(chart, HOVER_ROLE.CROSS);
@@ -119,7 +119,7 @@ function wirePeriods(
   }
 }
 
-export function drawMeteogram(state: PageState, actions: PageActions, width: number): void {
+export function drawMeteogram(state: ForecastState, actions: PageActions, width: number): void {
   const host = byId("meteo");
   const level = currentLevel(state);
   if (!canDrawMeteogram(level)) {
@@ -130,13 +130,13 @@ export function drawMeteogram(state: PageState, actions: PageActions, width: num
   const chart = renderSvg(tree);
   const tip = makeTooltip(host);
   replaceChildren(host, [chart, tip.element]);
-  wireHover(chart, { level, layout }, tip, state.page.forecast.labels);
+  wireHover(chart, { level, layout }, tip, state.forecast.labels);
   wirePeriods(chart, level, tip, actions);
 }
 
 const CELL = "px-2 py-2 text-right tabular-nums";
 
-export function renderPeriodTable(state: PageState): void {
+export function renderPeriodTable(state: ForecastState): void {
   const period = currentLevel(state).periods[state.period];
   const host = byId("per-detail");
   if (period === undefined) {
@@ -144,7 +144,7 @@ export function renderPeriodTable(state: PageState): void {
     return;
   }
   const table = periodTable(period);
-  const labels = state.page.forecast.labels;
+  const labels = state.forecast.labels;
   const head = make("tr", "border-b border-line text-mute", [
     make("th"),
     ...table.models.map((model) => make("th", "px-2 py-2 text-right font-medium", [labels[model]])),

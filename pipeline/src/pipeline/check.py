@@ -21,6 +21,12 @@ Fails (exit 1) naming every check that did not pass:
 
 Warns, without failing, about each reported depth far from the formula on its
 day (report_gap.py), so a misread page shows up in the run's log.
+
+Checks each part msh-parts wrote under OUT_DIR/parts/ against the data
+contract (contract_check.py, plan 11): a part that does not fit is removed, so
+it is not published and its last good copy stays live, with a ::warning::
+line naming each field and value. Fails when every part this run produced is
+held.
 """
 
 import argparse
@@ -29,6 +35,7 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from pipeline.contract_check import check_and_hold_parts
 from pipeline.json_shape import ShapeError, as_list, as_object, as_str, field, read_json
 from pipeline.mountain import Mountain
 from pipeline.mountain_read import config_path, read_mountain
@@ -215,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
     previous_path = Path(str(args.previous_log))  # pyright: ignore[reportAny]
     problems = check_folder(folder, dt.datetime.now(PACIFIC).date(), mountain)
     warn_report_gaps(folder)
+    problems.extend(check_and_hold_parts(folder))
     problems.extend(check_log_files(previous_path, log_path))
     if args.estimate_log is not None:  # pyright: ignore[reportAny]
         estimate_path = Path(str(args.estimate_log))  # pyright: ignore[reportAny]

@@ -3,13 +3,7 @@ import { describe, expect, it } from "vitest";
 import { BASIS_LEAD, estimateBasisBlurb, estimateMark, splitAtLink } from "./estimateBasis";
 import { ESTIMATE_WAY, REPORT_SOURCE, REPORT_STATUS } from "./reportSettings";
 import { CALIBRATION_CREDIT } from "./settings";
-import {
-  basisReport,
-  basisStations,
-  estimateBasis,
-  instituteReport,
-  park,
-} from "./testing/fixtures";
+import { basisReport, estimateBasis, instituteReport, park } from "./testing/fixtures";
 
 const FS_URL = "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain";
 const MSHI_URL = "https://www.mshinstitute.org/current-conditions";
@@ -159,15 +153,6 @@ describe("the estimate's basis when the formula is used", () => {
     ]);
   });
 
-  it("says when a station has no reading", () => {
-    const [juneLake, pepperCreek] = basisStations();
-    const stations = [{ ...juneLake!, depth_in: null }, pepperCreek!];
-    const blurb = estimateBasisBlurb(
-      park({ basis: estimateBasis({ way: ESTIMATE_WAY.FORMULA, stations, reports: [] }) }),
-    );
-    expect(blurb?.lines[0]?.text).toContain("June Lake no reading (Wed 4:00 AM)");
-  });
-
   it("titles a missing estimate plainly", () => {
     const blurb = estimateBasisBlurb(
       park({ now: null, basis: estimateBasis({ way: ESTIMATE_WAY.FORMULA, reports: [] }) }),
@@ -229,6 +214,13 @@ describe("a line cut around its link", () => {
 });
 
 describe("the mark beside the estimate", () => {
+  // With no station reading there is no estimate and no give or take: the
+  // chip read "± null in" (the data contract, plan 11).
+  it("is not shown when the formula could not be worked out", () => {
+    const basis = estimateBasis({ way: ESTIMATE_WAY.FORMULA, formula_in: null, reports: [] });
+    expect(estimateMark(park({ now: null, err: null, method: null, basis }))).toBeNull();
+  });
+
   it("is a give or take chip that names the number it explains", () => {
     const mark = estimateMark(park({ now: 6.4, err: 8, basis: estimateBasis() }));
     expect(mark?.chip).toBe("±\u00a08\u00a0in");

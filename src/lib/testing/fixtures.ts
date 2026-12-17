@@ -1,6 +1,7 @@
 // Small, hand-built pieces of this run's JSON for the unit tests, in the
 // pipeline's shapes. Each builder takes only what a test cares about.
 
+import { AGREEMENT, DAILY_PERIOD } from "../contractValues";
 import type {
   BasisReport,
   BasisStation,
@@ -11,6 +12,7 @@ import type {
   MountainLevel,
   NwsDay,
   ParkData,
+  ParkModelDay,
   Spread,
   StationData,
 } from "../dataShapes";
@@ -32,6 +34,7 @@ export function nwsDay(overrides: Partial<NwsDay> = {}): NwsDay {
     precip_in: 0,
     tmax_f: 39,
     tmin_f: 32,
+    tmean_f: 35.5,
     pop: 13,
     snowlevel_min_ft: 2100,
     snowlevel_max_ft: 3400,
@@ -43,6 +46,8 @@ export function park(overrides: Partial<ParkData> = {}): ParkData {
   return {
     name: "Marble Mountain Sno-Park",
     elev: 2700,
+    lat: 46.1468,
+    lon: -122.1569,
     now: 1.5,
     err: 8,
     method: "June Lake + Pepper Creek",
@@ -57,6 +62,7 @@ export function park(overrides: Partial<ParkData> = {}): ParkData {
       grid_elev_ft: 2710,
       updated: "2026-12-02T22:41:24+00:00",
       days: [nwsDay(), nwsDay({ date: "2026-12-03", snow_in: 0.2, precip_in: 0.27 })],
+      periods: [],
     },
     projection: [
       ["2026-12-02", 0.4],
@@ -75,6 +81,10 @@ export function station(overrides: Partial<StationData> = {}): StationData {
     name: "June Lake",
     elev: 3440,
     triplet: "553:WA:SNTL",
+    lat: 46.14,
+    lon: -122.15,
+    latest: null,
+    forecast: null,
     series: [
       ["2026-11-30", 2],
       ["2026-12-01", 3],
@@ -107,10 +117,15 @@ export function levelPeriod(overrides: Partial<LevelPeriod> = {}): LevelPeriod {
     start: "2026-12-02T15:33:33+00:00",
     end: "2026-12-03T00:25:53+00:00",
     type: "snow",
+    tmax: spread(30, 28, 32),
+    tmin: spread(25, 23, 27),
+    wind: spread(10, 5, 15),
+    gust: spread(15, 10, 20),
     precip: spread(0.2, 0.1, 0.3),
     snow: spread(2, 1, 3),
     frz: spread(4000, 3500, 4500),
     wind_dir: "SW",
+    agree: AGREEMENT.MEDIUM,
     models: { gfs: modelPeriod(), ifs: modelPeriod({ snow_in: 1, snow_share: 0.5 }) },
     ...overrides,
   };
@@ -140,7 +155,11 @@ export function mountainLevel(id: LevelId, overrides: Partial<MountainLevel> = {
       dir: [225, 230, null, 240],
       models: {
         gfs: { t: [20, 18, 16, 15], wind: [20, 25, 30, null], frz: [5000, 5200, 5400, 5600] },
-        nws: { t: [null, null, null, null], wind: [null, null, null, null] },
+        nws: {
+          t: [null, null, null, null],
+          wind: [null, null, null, null],
+          frz: [null, null, null, null],
+        },
       },
     },
     periods: [
@@ -153,6 +172,27 @@ export function mountainLevel(id: LevelId, overrides: Partial<MountainLevel> = {
         frz: spread(3000),
       }),
     ],
+    ...overrides,
+  };
+}
+
+// A sno-park's day across the models, with no model unless the test gives one.
+export function modelDay(overrides: Partial<ParkModelDay> = {}): ParkModelDay {
+  return {
+    date: "2026-12-02",
+    period: DAILY_PERIOD,
+    start: "2026-12-02T08:00:00+00:00",
+    end: "2026-12-03T08:00:00+00:00",
+    tmax: null,
+    tmin: null,
+    wind: null,
+    gust: null,
+    precip: null,
+    snow: null,
+    frz: null,
+    wind_dir: null,
+    agree: AGREEMENT.SINGLE,
+    models: {},
     ...overrides,
   };
 }

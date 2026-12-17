@@ -2,7 +2,10 @@
 // (ADR-0007), so the site can be viewed with its Worker before or between
 // refreshes. Always local: it passes --local, so it can never write to the
 // real bucket. Reads the old page's saved data by default, or a folder given
-// as the first argument (for example a refresh run's output). The satellite
+// as the first argument (for example a refresh run's output), and the parts
+// the page reads (plan 11): the folder's own parts/ when a run made them,
+// otherwise split from its data.json and forecast.json by the pipeline's own
+// msh-parts (src/scripts/refreshParts.ts). The satellite
 // view's files (the still, the two top-down photos and their JSON) come from
 // that folder when it has all of them, otherwise from the browser tests'
 // sample (e2e/fixtures/, from a real run on 2026-12-04); the share image
@@ -12,7 +15,8 @@
 // view's files from the tests' made-up mountain.
 // Usage: node scripts/fill-local-bucket.mjs [folder]
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -23,6 +27,7 @@ import {
   TERRAIN_FILE,
   TERRAIN_ROOT,
 } from "../src/lib/groundSettings.ts";
+import { refreshParts } from "../src/scripts/refreshParts.ts";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const BUCKET = R2_BUCKET;
@@ -46,8 +51,11 @@ const from = resolve(process.argv[2] ?? join(root, "reference", "artifact-2026-1
 const wrangler = join(root, "node_modules", ".bin", "wrangler");
 const hasSatellite = SATELLITE_FILES.every(({ file }) => existsSync(join(from, file)));
 const satelliteFrom = hasSatellite ? from : SATELLITE_SAMPLE;
+const work = mkdtempSync(join(tmpdir(), "msh-parts-"));
+const parts = refreshParts(from, work).map(({ key, path }) => ({ key, path, type: JSON_TYPE }));
 const puts = [
   ...FILES.map((entry) => ({ ...entry, folder: from })),
+  ...parts,
   ...SATELLITE_FILES.map((entry) => ({ ...entry, folder: satelliteFrom })),
   {
     ...SHARE_IMAGE_FILE,
@@ -98,3 +106,4 @@ for (const put of puts) {
   );
   console.error(`${new Date().toISOString()} put ${key} from ${path} into the local ${BUCKET}`);
 }
+rmSync(work, { recursive: true, force: true });

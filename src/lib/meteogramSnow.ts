@@ -3,12 +3,12 @@
 // and rain marked in blue. Same rules as the old page.
 
 import { CHART_COLOR } from "./chartColors";
+import { PERIOD_TYPE } from "./contractValues";
 import type { LevelPeriod } from "./dataShapes";
 import { formatSnow } from "./format";
 import type { MeteogramLayout, Span } from "./meteogramLayout";
 import { plotRight, xAt } from "./meteogramLayout";
-import { PERIOD_TYPE, periodBounds, rainSpread } from "./mountain";
-import { pacificMoment } from "./sunAndClock";
+import { periodBounds, rainSpread } from "./mountain";
 import type { SvgNode } from "./svgNode";
 import { DATA_ROLE, round, svg, svgText } from "./svgNode";
 
@@ -197,7 +197,7 @@ export function snowPanel(
   const nodes = stripNodes(layout, nights, scale);
   const hits: SvgNode[] = [];
   periods.forEach((period, index) => {
-    const [from, to] = periodBounds(period, pacificMoment);
+    const [from, to] = periodBounds(period);
     const start = Math.max(from, layout.start);
     const end = Math.min(to, layout.end);
     if (end <= start) return;

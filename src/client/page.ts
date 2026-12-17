@@ -1,14 +1,18 @@
-// The page script: fetches this run's JSON from data/ at load, as the old page
-// did, then fills every section and answers the reader's picks.
+// The page script: fetches this run's parts from data/ at load, then fills
+// every section from its own parts and answers the reader's picks. A section
+// whose part could not be read shows a short line instead (freshnessView.ts).
 
 import { pageToday } from "../lib/bivouac";
-import type { PageData } from "../lib/dataShapes";
+import { problemLine } from "../lib/freshness";
+import { PAGE_PART, PART_PROBLEM } from "../lib/pageParts";
+import { discussionText, discussionUnavailable } from "../lib/pageText";
 import type { Mode } from "../lib/seasonView";
-import { hashForMode, isLoneButteHash, MODE, readHash } from "../lib/seasonView";
+import { hashForMode, isLoneButteHash, MODE, readHash, SECTION, SECTIONS } from "../lib/seasonView";
 import type { Pick } from "../lib/settings";
 import { DEPTH_RANGE, LONE_BUTTE_PATH, MAIN_PARK, PICK } from "../lib/settings";
 import { drawMeteogram, drawPeak, renderPeriodTable } from "./chartView";
 import { byId, whenWidthChanges } from "./dom";
+import { addSectionNote, renderFreshness, showUnreadSections } from "./freshnessView";
 import { renderHeader, renderLoadError, wireModeSwitch } from "./headerView";
 import { applyOrder, fitLastSection, renderMenus, spy, wireMoreSheet } from "./menus";
 import { startMountain3d } from "./mountain3dStart";
@@ -21,30 +25,42 @@ import {
   renderModelRuns,
   renderPicker,
 } from "./mountainView";
-import { renderForecasters, renderParksLine, renderReports, renderStations } from "./notesView";
-import { loadPageData } from "./pageData";
+import {
+  renderDiscussion,
+  renderForecasterNotes,
+  renderParksLine,
+  renderReports,
+  renderStations,
+} from "./notesView";
+import type { PageData } from "./pageData";
+import { loadPageData, readOf } from "./pageData";
 import { loadSatelliteView } from "./satelliteView";
-import { renderSevenDay } from "./sevenDayView";
+import { renderSevenDay, renderSevenDayHeading } from "./sevenDayView";
 import {
   drawCalibrationChart,
   drawPastChart,
   drawSeasonChart,
   renderSnowDepthText,
 } from "./snowDepthView";
-import type { PageActions, PageState } from "./state";
+import type { EstimateState, ForecastState, PageActions, PageState, ReadParts } from "./state";
 import { currentState, setState, updateState } from "./state";
 
 const pickForMode = (mode: Mode): Pick => (mode === MODE.CLIMBING ? PICK.SUMMIT : PICK.BASE);
 
-interface Redraws {
-  peak: () => void;
-  meteogram: () => void;
+// The sections whose words and charts follow the reader's picks, each drawn
+// from the current state; each does nothing when its part could not be read.
+interface Drawing {
+  mountain: () => void;
+  depthText: () => void;
   season: () => void;
-  past: () => void;
-  calibration: () => void;
+  pastAndCalibration: () => void;
 }
 
-function renderMountain(state: PageState, actions: PageActions, redraw: Redraws): void {
+const NOTHING_TO_DRAW = (): void => {
+  // The section shows why it has nothing instead (freshnessView.ts).
+};
+
+function renderMountain(state: ForecastState, actions: PageActions, redraw: MountainRedraws): void {
   renderBivouacCallout(state);
   renderPicker(state, actions);
   renderFreezing(state);
@@ -56,53 +72,100 @@ function renderMountain(state: PageState, actions: PageActions, redraw: Redraws)
   redraw.meteogram();
 }
 
-function renderPark(state: PageState, actions: PageActions, redraw: Redraws): void {
-  renderSevenDay(state);
-  renderSnowDepthText(state, actions);
-  redraw.season();
-  redraw.past();
-  redraw.calibration();
+interface MountainRedraws {
+  peak: () => void;
+  meteogram: () => void;
 }
 
-function renderMode(state: PageState, actions: PageActions, redraw: Redraws): void {
+function mountainDrawing(read: ReadParts, actions: () => PageActions): () => void {
+  const { forecast, bivouac } = read;
+  if (forecast === null) return NOTHING_TO_DRAW;
+  const view = (): ForecastState => ({ ...currentState(), forecast, bivouac });
+  const redraw: MountainRedraws = {
+    peak: whenWidthChanges(byId("peak"), (width) => {
+      drawPeak(view(), actions(), width);
+    }),
+    meteogram: whenWidthChanges(byId("meteo"), (width) => {
+      drawMeteogram(view(), actions(), width);
+    }),
+  };
+  return () => {
+    renderMountain(view(), actions(), redraw);
+  };
+}
+
+// The snow depth section and the past seasons and calibration in "More",
+// all from the estimate.
+function depthDrawing(read: ReadParts, actions: () => PageActions): Omit<Drawing, "mountain"> {
+  const { estimate } = read;
+  if (estimate === null) {
+    return {
+      depthText: NOTHING_TO_DRAW,
+      season: NOTHING_TO_DRAW,
+      pastAndCalibration: NOTHING_TO_DRAW,
+    };
+  }
+  const view = (): EstimateState => ({ ...currentState(), estimate });
+  const season = whenWidthChanges(byId("season"), (width) => {
+    drawSeasonChart(view(), width);
+  });
+  const past = whenWidthChanges(byId("past"), (width) => {
+    drawPastChart(view(), width);
+  });
+  const calibration = whenWidthChanges(byId("cal"), (width) => {
+    drawCalibrationChart(view(), width);
+  });
+  return {
+    depthText: () => {
+      renderSnowDepthText(view(), actions());
+    },
+    season,
+    pastAndCalibration: () => {
+      past();
+      calibration();
+    },
+  };
+}
+
+function renderMode(state: PageState, read: ReadParts, draw: Drawing): void {
   applyOrder(state.mode);
-  renderHeader(state);
+  renderHeader(state, read);
   renderMenus(state.mode);
-  renderMountain(state, actions, redraw);
+  draw.mountain();
   fitLastSection(state.mode);
   spy(state.mode);
 }
 
-function makeActions(redraw: Redraws): PageActions {
-  const actions: PageActions = {
+function makeActions(read: ReadParts, draw: Drawing): PageActions {
+  return {
     setMode(mode) {
       const state = updateState({ mode, pick: pickForMode(mode), period: 0 });
       history.replaceState(null, "", `${location.pathname}${location.search}${hashForMode(mode)}`);
-      renderMode(state, actions, redraw);
+      renderMode(state, read, draw);
     },
     pickDepthStation(depthStation) {
-      renderSnowDepthText(updateState({ depthStation }), actions);
-      redraw.season();
+      updateState({ depthStation });
+      draw.depthText();
+      draw.season();
     },
     pickDepthRange(depthRange) {
-      renderSnowDepthText(updateState({ depthRange }), actions);
-      redraw.season();
+      updateState({ depthRange });
+      draw.depthText();
+      draw.season();
     },
     pickLevel(pick) {
-      renderMountain(updateState({ pick, period: 0 }), actions, redraw);
+      updateState({ pick, period: 0 });
+      draw.mountain();
     },
     pickBase(base) {
-      renderMountain(
-        updateState({ baseChoice: base, pick: PICK.BASE, period: 0 }),
-        actions,
-        redraw,
-      );
+      updateState({ baseChoice: base, pick: PICK.BASE, period: 0 });
+      draw.mountain();
     },
     pickPeriod(period) {
-      renderMountain(updateState({ period }), actions, redraw);
+      updateState({ period });
+      draw.mountain();
     },
   };
-  return actions;
 }
 
 function watchScroll(): void {
@@ -122,11 +185,32 @@ function watchScroll(): void {
   });
 }
 
+// The sections that do not follow the reader's picks, each from its parts.
+function renderStill(state: PageState, read: ReadParts): void {
+  const { estimate, forecast, notes } = read;
+  const forecastRead = state.parts[PAGE_PART.FORECAST];
+  renderDiscussion(
+    forecastRead.problem === null
+      ? discussionText(forecastRead.part)
+      : discussionUnavailable(problemLine(forecastRead)),
+  );
+  const notesRead = state.parts[PAGE_PART.NOTES];
+  renderForecasterNotes(notesRead.problem === null ? notesRead.part : problemLine(notesRead));
+  if (estimate === null) return;
+  const view: EstimateState = { ...state, estimate };
+  if (notes !== null) renderReports(view, notes);
+  renderStations(view);
+  renderParksLine(view);
+  renderSevenDayHeading(view);
+  if (forecast !== null) renderSevenDay({ ...view, forecast, bivouac: read.bivouac });
+}
+
 function start(page: PageData): void {
   const mode = readHash(location.hash);
   const now = new Date();
   setState({
-    page,
+    parts: page.parts,
+    climo: page.climo,
     mode,
     park: MAIN_PARK,
     pick: pickForMode(mode),
@@ -137,37 +221,29 @@ function start(page: PageData): void {
     today: pageToday(location.search, now),
     now,
   });
-  const redraw: Redraws = {
-    peak: whenWidthChanges(byId("peak"), (width) => {
-      drawPeak(currentState(), actions, width);
-    }),
-    meteogram: whenWidthChanges(byId("meteo"), (width) => {
-      drawMeteogram(currentState(), actions, width);
-    }),
-    season: whenWidthChanges(byId("season"), (width) => {
-      drawSeasonChart(currentState(), width);
-    }),
-    past: whenWidthChanges(byId("past"), (width) => {
-      drawPastChart(currentState(), width);
-    }),
-    calibration: whenWidthChanges(byId("cal"), (width) => {
-      drawCalibrationChart(currentState(), width);
-    }),
+  const read = readOf(page.parts);
+  renderFreshness(page.parts, now);
+  showUnreadSections(page.parts, SECTIONS);
+  const bivouac = page.parts[PAGE_PART.BIVOUAC];
+  if (bivouac.problem === PART_PROBLEM.UNREADABLE) addSectionNote(SECTION.MOUNTAIN, bivouac);
+  const actions = (): PageActions => pageActions;
+  const draw: Drawing = {
+    mountain: mountainDrawing(read, actions),
+    ...depthDrawing(read, actions),
   };
-  const actions = makeActions(redraw);
-  wireModeSwitch(actions);
+  const pageActions = makeActions(read, draw);
+  wireModeSwitch(pageActions);
   wireMoreSheet();
   byId("to-winter").addEventListener("click", () => {
-    actions.setMode(MODE.WINTER);
+    pageActions.setMode(MODE.WINTER);
     window.scrollTo({ top: 0 });
   });
   const state = currentState();
-  renderForecasters(state);
-  renderReports(state);
-  renderStations(state);
-  renderParksLine(state);
-  renderPark(state, actions, redraw);
-  renderMode(state, actions, redraw);
+  renderStill(state, read);
+  draw.depthText();
+  draw.season();
+  draw.pastAndCalibration();
+  renderMode(state, read, draw);
   watchScroll();
 }
 

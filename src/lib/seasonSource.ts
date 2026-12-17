@@ -2,7 +2,7 @@
 // SNOTEL station's measured depth, as on the old page's "Show" picker. The
 // estimate's readout also lists what its stations measured that day.
 
-import type { DatedValue, PageData, SiteData } from "./dataShapes";
+import type { ClimoData, DatedValue, EstimatePart } from "./dataShapes";
 import { formatNumber, shortParkName } from "./format";
 import type { SeasonChartInput } from "./seasonLayout";
 import type { ParkKey, StationKey } from "./settings";
@@ -36,12 +36,12 @@ export interface SeasonSource {
 }
 
 export function seasonSource(
-  page: Pick<PageData, "data" | "climo">,
+  page: { estimate: EstimatePart; climo: ClimoData },
   park: ParkKey,
   station: StationKey | null,
 ): SeasonSource {
   if (station === null) {
-    const estimate = page.data.parks[park];
+    const estimate = page.estimate.parks[park];
     return {
       kind: DEPTH_KIND.ESTIMATE,
       station,
@@ -57,12 +57,12 @@ export function seasonSource(
         reported: estimate.reported_depths ?? [],
       },
       stations: PARK_STATIONS[park].map((key) => ({
-        name: page.data.stations[key].name,
-        series: page.data.stations[key].series,
+        name: page.estimate.stations[key].name,
+        series: page.estimate.stations[key].series,
       })),
     };
   }
-  const measured = page.data.stations[station];
+  const measured = page.estimate.stations[station];
   const title = `${measured.name}${SNOTEL_SUFFIX}`;
   return {
     kind: DEPTH_KIND.MEASURED,
@@ -90,7 +90,7 @@ export interface SourceOption {
   label: string;
 }
 
-export function estimateOption(data: SiteData, park: ParkKey): SourceOption {
+export function estimateOption(data: EstimatePart, park: ParkKey): SourceOption {
   const estimate = data.parks[park];
   return {
     value: ESTIMATE_OPTION,
@@ -98,7 +98,7 @@ export function estimateOption(data: SiteData, park: ParkKey): SourceOption {
   };
 }
 
-export function stationOptions(data: SiteData): SourceOption[] {
+export function stationOptions(data: EstimatePart): SourceOption[] {
   return STATION_ORDER.map((key) => ({
     value: key,
     label: `${data.stations[key].name}, ${formatNumber(data.stations[key].elev)} ft`,

@@ -114,7 +114,7 @@ export function temperatureScale(layout: MeteogramLayout, series: SpreadSeries):
 
 function freezingNodes(layout: MeteogramLayout, level: MountainLevel): SvgNode[] {
   const freezing = level.series.frz;
-  if (!freezing?.mid.some((value) => value != null)) return [];
+  if (!freezing.mid.some((value) => value != null)) return [];
   const yOf: YScale = (value) =>
     layout.tempTop +
     layout.tempHeight -

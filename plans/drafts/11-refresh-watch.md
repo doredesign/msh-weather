@@ -1,6 +1,6 @@
 # Draft: the refresh watch in the Worker (plan 11, stage G)
 
-For Peter to read before the Worker entry and `wrangler.jsonc` change (CLAUDE.md, Scope). Nothing below is built in `src/worker.ts` or `wrangler.jsonc` yet. Written 2026-12-17.
+For Peter to read before the Worker entry and `wrangler.jsonc` change (CLAUDE.md, Scope). Written 2026-12-17. **Peter approved it as drafted on 2026-12-17, and it is built** (session 2026-12-17-03), with one change: the cron routing lives in `runCronTrigger` in `src/lib/refreshWatchRun.ts`, so it is tested, and `src/worker.ts` only hands it the network. The local run in section 4 passed with `wrangler dev --var` for the made-up secrets, so no `.dev.vars` was needed.
 
 ## What is already built (pure, tested, not yet called by anything)
 

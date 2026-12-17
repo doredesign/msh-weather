@@ -7,6 +7,7 @@
 // assets. wrangler.jsonc sends only /data/* and /terrain/* to the Worker first
 // (run_worker_first).
 
+import { PART, PART_FILE } from "./dataParts";
 import { GROUND_CACHE_CONTROL, MOUNTAIN_IDS, TERRAIN_ROOT } from "./groundSettings";
 import {
   DATA_DIRECTORY,
@@ -23,6 +24,11 @@ export const PUBLISHED_FILES: ReadonlySet<string> = new Set([
   DATA_FILE.DATA,
   DATA_FILE.FORECAST,
   DATA_FILE.SATELLITE,
+  // The refresh's parts (plan 11, ADR-0027), each at parts/<part>.json.
+  PART_FILE[PART.ESTIMATE],
+  PART_FILE[PART.FORECAST],
+  PART_FILE[PART.NOTES],
+  PART_FILE[PART.BIVOUAC],
   SATELLITE_IMAGE_FILE,
   SATELLITE_MAP_FILE.LARGE,
   SATELLITE_MAP_FILE.SMALL,

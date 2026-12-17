@@ -1,12 +1,23 @@
 // What the reader has chosen, and this run's data. One value, replaced whole
-// on each change, so every view reads the same choices.
+// on each change, so every view reads the same choices. The parts the page
+// read are in `parts`, each with what went wrong when it could not be read;
+// a view that draws from a part takes its state with that part read
+// (EstimateState, ForecastState), so it never meets a part that is not there.
 
-import type { PageData } from "../lib/dataShapes";
+import type {
+  BivouacAccess,
+  ClimoData,
+  EstimatePart,
+  ForecastPart,
+  NotesPart,
+} from "../lib/dataShapes";
+import type { PageParts } from "../lib/pageParts";
 import type { Mode } from "../lib/seasonView";
 import type { BaseLevelId, DepthRange, ParkKey, Pick, StationKey } from "../lib/settings";
 
 export interface PageState {
-  page: PageData;
+  parts: PageParts;
+  climo: ClimoData;
   mode: Mode;
   park: ParkKey;
   pick: Pick;
@@ -21,6 +32,25 @@ export interface PageState {
   // The date the page compares against (YYYY-MM-DD), and the clock at load.
   today: string;
   now: Date;
+}
+
+// A view's state once the parts it draws from have been read.
+export interface EstimateState extends PageState {
+  estimate: EstimatePart;
+}
+export interface ForecastState extends PageState {
+  forecast: ForecastPart;
+  // The Forest Service's Bivouac status, null when the page has no Bivouac part.
+  bivouac: BivouacAccess | null;
+}
+export interface SevenDayState extends EstimateState, ForecastState {}
+
+// Each part the page drew from, or null when it could not be read.
+export interface ReadParts {
+  estimate: EstimatePart | null;
+  forecast: ForecastPart | null;
+  notes: NotesPart | null;
+  bivouac: BivouacAccess | null;
 }
 
 let current: PageState | null = null;

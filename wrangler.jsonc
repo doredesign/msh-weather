@@ -37,7 +37,25 @@
   // and 2:52 PM Pacific standard time, an hour later in summer. Every deploy
   // replaces the crons with exactly this list. The GitHub token is the secret
   // GITHUB_DISPATCH_TOKEN (docs/One-time-setup.md), never in this file.
-  "triggers": { "crons": ["52 12,22 * * *"] },
+  // The second is the watch, an hour after each start (plan 11, decision 8):
+  // it emails Peter when that refresh held a part back or never ran. The
+  // handler tells them apart by these exact strings, which are REFRESH_CRON
+  // and WATCH_CRON in src/lib/refreshSettings.ts (a test holds them equal).
+  // Workers Free allows 5 Cron Triggers per account; this Worker uses two.
+  "triggers": { "crons": ["52 12,22 * * *", "52 13,23 * * *"] },
+
+  // The watch's email, through Cloudflare Email Sending (beta). It may send
+  // only from the site's own address on the onboarded sending domain; the
+  // Free plan delivers only to verified destination addresses. Peter's
+  // address is the secret WATCH_EMAIL_TO, never in this file, so neither
+  // destination_address nor allowed_destination_addresses is set. No
+  // "remote": `wrangler dev` then logs each email instead of sending it.
+  "send_email": [
+    {
+      "name": "WATCH_EMAIL",
+      "allowed_sender_addresses": ["refresh@msh-weather.nodecreek.com"],
+    },
+  ],
 
   // The built site. Static files are served without running the Worker,
   // except /data/* and /terrain/*, which the Worker answers first from the

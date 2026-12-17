@@ -10,6 +10,7 @@ import { LEVEL } from "./settings";
 import {
   estimateBasis,
   levelPeriod,
+  modelDay,
   modelPeriod,
   mountainLevel,
   park,
@@ -39,11 +40,8 @@ const BIVOUAC_NEWS: BivouacStatus = {
   checked: "Dec 2",
 };
 
-const snowDay = (date: string, mid: number): ParkModelDay => ({
-  date,
-  snow: spread(mid, 0, mid),
-  models: {},
-});
+const snowDay = (date: string, mid: number): ParkModelDay =>
+  modelDay({ date, snow: spread(mid, 0, mid) });
 
 // Half days at the sno-park; rain or dry.
 const rainPeriod = (date: string, inches: number) =>
@@ -197,7 +195,7 @@ describe("the conditions", () => {
   it("reads the main page's sno-park and the summit from the data", () => {
     const summit = mountainLevel(LEVEL.SUMMIT);
     const page = {
-      data: {
+      estimate: {
         parks: {
           marble: {
             name: "Marble Mountain Sno-Park",
@@ -210,8 +208,8 @@ describe("the conditions", () => {
       forecast: {
         mountain: { levels: [summit, mountainLevel(LEVEL.MARBLE)] },
         parks: { marble: { elev_ft: 2700, days: BIG_SNOW } },
-        access: {},
       },
+      bivouac: null,
     } as unknown as Parameters<typeof readConditions>[0];
     const read = readConditions(page, TODAY);
     expect(read.park).toEqual({
@@ -228,12 +226,12 @@ describe("the conditions", () => {
   it("gives the sno-park's readout the mark on how its estimate was worked out", () => {
     const marble = park({ now: 6.4, basis: estimateBasis() });
     const page = {
-      data: { parks: { marble } },
+      estimate: { parks: { marble } },
       forecast: {
         mountain: { levels: [mountainLevel(LEVEL.SUMMIT), mountainLevel(LEVEL.MARBLE)] },
         parks: { marble: { elev_ft: 2700, days: BIG_SNOW } },
-        access: {},
       },
+      bivouac: null,
     } as unknown as Parameters<typeof readConditions>[0];
     const readout = pickReadouts(MODE.WINTER, readConditions(page, TODAY))[0];
     expect(readout.mark?.chip).toBe("±\u00a08\u00a0in");

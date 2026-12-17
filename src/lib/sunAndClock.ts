@@ -73,6 +73,11 @@ export function pacificMoment(date: string, hour: number): number {
   return guess - pacificOffsetHours(guess) * MS_PER_HOUR;
 }
 
+// The Pacific wall-clock hour of a moment, 0 to 23.
+export function pacificHour(moment: number): number {
+  return pacificParts(moment)["hour"] ?? 0;
+}
+
 // The Pacific calendar date of a moment, as YYYY-MM-DD.
 export function pacificDate(moment: number): string {
   const parts = pacificParts(moment);

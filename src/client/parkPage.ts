@@ -1,31 +1,41 @@
 // The script of a sno-park's own page (Lone Butte, plan 04): fetches this run's
-// JSON as the main page does, then fills the header, the 7-day, the snow depth
-// charts, the reports and the background for that one sno-park.
+// parts as the main page does, then fills the header, the 7-day, the snow depth
+// charts, the reports and the background for that one sno-park, each from its
+// own parts.
 
 import { pageToday } from "../lib/bivouac";
-import type { PageData } from "../lib/dataShapes";
-import { MODE } from "../lib/seasonView";
+import { MODE, SECTION, type Section } from "../lib/seasonView";
 import { DEPTH_RANGE, PARK, PICK } from "../lib/settings";
 import { byId, whenWidthChanges } from "./dom";
+import { renderFreshness, showUnreadSections } from "./freshnessView";
 import { renderHeader, renderLoadError } from "./headerView";
 import { renderReports, renderStations } from "./notesView";
-import { loadPageData } from "./pageData";
-import { renderSevenDay } from "./sevenDayView";
+import type { PageData } from "./pageData";
+import { loadPageData, readOf } from "./pageData";
+import { renderSevenDay, renderSevenDayHeading } from "./sevenDayView";
 import {
   drawCalibrationChart,
   drawPastChart,
   drawSeasonChart,
   renderSnowDepthText,
 } from "./snowDepthView";
-import type { DepthActions } from "./state";
+import type { DepthActions, EstimateState } from "./state";
 import { currentState, setState, updateState } from "./state";
+
+const PARK_PAGE_SECTIONS: readonly Section[] = [
+  SECTION.SEVEN_DAY,
+  SECTION.SNOW_DEPTH,
+  SECTION.REPORTS,
+  SECTION.MORE,
+];
 
 function start(page: PageData): void {
   const now = new Date();
   // The page has no season switch or mountain chart; these keep the shared
   // state whole and are never changed here.
   setState({
-    page,
+    parts: page.parts,
+    climo: page.climo,
     mode: MODE.WINTER,
     park: PARK.LONE_BUTTE,
     pick: PICK.BASE,
@@ -36,31 +46,39 @@ function start(page: PageData): void {
     today: pageToday(location.search, now),
     now,
   });
+  const read = readOf(page.parts);
+  renderFreshness(page.parts, now);
+  showUnreadSections(page.parts, PARK_PAGE_SECTIONS);
+  renderHeader(currentState(), read);
+  const { estimate, forecast, notes } = read;
+  if (estimate === null) return;
+  const view = (): EstimateState => ({ ...currentState(), estimate });
   const drawSeason = whenWidthChanges(byId("season"), (width) => {
-    drawSeasonChart(currentState(), width);
+    drawSeasonChart(view(), width);
   });
   const drawPast = whenWidthChanges(byId("past"), (width) => {
-    drawPastChart(currentState(), width);
+    drawPastChart(view(), width);
   });
   const drawCalibration = whenWidthChanges(byId("cal"), (width) => {
-    drawCalibrationChart(currentState(), width);
+    drawCalibrationChart(view(), width);
   });
   const actions: DepthActions = {
     pickDepthStation(depthStation) {
-      renderSnowDepthText(updateState({ depthStation }), actions);
+      updateState({ depthStation });
+      renderSnowDepthText(view(), actions);
       drawSeason();
     },
     pickDepthRange(depthRange) {
-      renderSnowDepthText(updateState({ depthRange }), actions);
+      updateState({ depthRange });
+      renderSnowDepthText(view(), actions);
       drawSeason();
     },
   };
-  const state = currentState();
-  renderHeader(state);
-  renderSevenDay(state);
-  renderSnowDepthText(state, actions);
-  renderReports(state);
-  renderStations(state);
+  renderSevenDayHeading(view());
+  if (forecast !== null) renderSevenDay({ ...view(), forecast, bivouac: read.bivouac });
+  renderSnowDepthText(view(), actions);
+  if (notes !== null) renderReports(view(), notes);
+  renderStations(view());
   drawSeason();
   drawPast();
   drawCalibration();

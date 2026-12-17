@@ -1,17 +1,19 @@
 import { describe, expect, it } from "vitest";
 
-import type { ForecastData, SiteData } from "./dataShapes";
-import { firstOf, lastOf, toPageData } from "./dataShapes";
+import type { EstimatePart, ForecastPart, NotesPart } from "./dataShapes";
+import { firstOf, lastOf, toClimoData } from "./dataShapes";
 import { momentTip, periodTable, periodTip } from "./meteogramTips";
 import {
   calibrationCaption,
   dataUrl,
+  discussionText,
   forecasterNotes,
   parkOneLine,
   parksLineMark,
   pastIntro,
   refreshedText,
   reportCards,
+  reportsChecked,
   snowDepthIntro,
   sourcesFor,
   stationDepthIntro,
@@ -37,11 +39,15 @@ const NOTE = {
   text: "No snow yet.",
 };
 
-function station(name: string, depths: number[]): SiteData["stations"]["jl"] {
+function station(name: string, depths: number[]): EstimatePart["stations"]["jl"] {
   return {
     name,
     elev: 3440,
     triplet: "553:WA:SNTL",
+    lat: 46.14,
+    lon: -122.15,
+    latest: null,
+    forecast: null,
     series: depths.map((depth, index): [string, number] => [
       `2026-11-${String(20 + index)}`,
       depth,
@@ -51,9 +57,10 @@ function station(name: string, depths: number[]): SiteData["stations"]["jl"] {
   };
 }
 
-function siteData(overrides: Partial<SiteData> = {}): SiteData {
+function estimatePart(overrides: Partial<EstimatePart> = {}): EstimatePart {
   return {
-    generated_utc: "2026-12-02T22:56:58+00:00",
+    refreshed_utc: "2026-12-02T22:56:58+00:00",
+    forecast_refreshed_utc: "2026-12-02T22:56:50+00:00",
     stations: {
       jl: station("June Lake", [0, 0, 0, 0, 0, 0, 0, 0, 1]),
       pc: station("Pepper Creek", [1]),
@@ -63,8 +70,15 @@ function siteData(overrides: Partial<SiteData> = {}): SiteData {
       sw: station("Swift Creek", [4]),
     },
     parks: { marble: park(), lonebutte: park({ name: "Lone Butte Sno-Park", now: 0.2 }) },
-    notes: { checked_utc: "2026-12-02T22:54:22Z", marble: [NOTE] },
     ...overrides,
+  };
+}
+
+function notesPart(reports: Partial<NotesPart["reports"]> = {}): NotesPart {
+  return {
+    refreshed_utc: "2026-12-02T22:54:22Z",
+    reports: { checked_utc: "2026-12-02T22:54:22Z", marble: [NOTE], lonebutte: [], ...reports },
+    forecasters: { checked_utc: "2026-12-02T22:54:22Z", items: [] },
   };
 }
 
@@ -88,7 +102,7 @@ describe("refreshedText", () => {
 
 describe("stations", () => {
   it("lists the six stations in order with depth and the week's change", () => {
-    const rows = stationRows(siteData());
+    const rows = stationRows(estimatePart());
     expect(rows.map((row) => row.name)).toEqual([
       "Pepper Creek",
       "June Lake",
@@ -124,7 +138,7 @@ describe("notes", () => {
         },
       ],
     };
-    const notes = forecasterNotes({ forecasters } as unknown as ForecastData);
+    const notes = forecasterNotes({ ...notesPart(), forecasters });
     expect(notes).toEqual([
       {
         heading: "Cliff Mass",
@@ -137,7 +151,7 @@ describe("notes", () => {
   });
 
   it("titles each report with its sno-park", () => {
-    expect(reportCards(siteData(), PARK.MARBLE)).toEqual([
+    expect(reportCards(notesPart(), park(), PARK.MARBLE)).toEqual([
       {
         heading: "Marble Mountain Sno-Park",
         text: "No snow yet.",
@@ -146,6 +160,59 @@ describe("notes", () => {
         when: "Nov 27, 2026",
       },
     ]);
+  });
+});
+
+// Fields the refresh can leave out or null (the data contract, plan 11). Each
+// one stopped the whole page with "Couldn't load this run's data" (R-0006), or
+// put "null" in front of a reader.
+describe("what the page says when the refresh left something out", () => {
+  const DISCUSSION = {
+    issued: "2026-12-02T20:05:00+00:00",
+    synopsis: "Dry and cool.",
+    cascades: ["Snow levels near 3000 ft."],
+    url: "https://forecast.weather.gov/product.php?site=PQR&issuedby=PQR&product=AFD",
+  };
+  const withDiscussion = (afd: typeof DISCUSSION | null): ForecastPart =>
+    ({ afd }) as unknown as ForecastPart;
+
+  it("shows the NWS forecast discussion when the refresh fetched it", () => {
+    expect(discussionText(withDiscussion(DISCUSSION))).toEqual({
+      issued: "Forecast discussion, Wed, Dec 2, 12:05 PM. In their words.",
+      synopsis: "Dry and cool.",
+      cascades: ["Snow levels near 3000 ft."],
+      url: DISCUSSION.url,
+    });
+  });
+
+  it("says the discussion could not be fetched, with no paragraphs or link", () => {
+    expect(discussionText(withDiscussion(null))).toEqual({
+      issued:
+        "Couldn't fetch the forecast discussion with this refresh. The next refresh tries again.",
+      synopsis: "",
+      cascades: [],
+      url: null,
+    });
+  });
+
+  it("says when the reports were checked", () => {
+    expect(reportsChecked(notesPart())).toBe("Reports checked Dec 2, 2:54 PM.");
+  });
+
+  it("says the reports have not been checked when the notes were never read", () => {
+    const notes = notesPart();
+    const neverChecked = { marble: notes.reports.marble, lonebutte: notes.reports.lonebutte };
+    expect(reportsChecked({ ...notes, reports: neverChecked })).toBe("Reports not checked yet.");
+  });
+
+  it("says why there is no estimate, with no give or take, when no station has a reading", () => {
+    const noEstimate = park({ now: null, err: null, method: null, verdict: VERDICT.UNKNOWN });
+    const intro = snowDepthIntro(noEstimate, 18, null);
+    expect(intro.giveOrTake).toBe("");
+    expect(`${intro.before}${intro.giveOrTake}${intro.after}`).toMatch(
+      /^No estimate at Marble Mountain Sno-Park now: the SNOTEL stations it is worked out from have no recent reading\. The chart runs/,
+    );
+    expect(`${intro.before}${intro.after}`).not.toContain("null");
   });
 });
 
@@ -164,7 +231,7 @@ describe("the sno-parks line's mark", () => {
 
 describe("parkOneLine", () => {
   it("gives the sno-park's depth, or its last snow day when it has none", () => {
-    expect(parkOneLine(siteData().parks.marble)).toBe("Snow at Marble Mountain: about 2 in.");
+    expect(parkOneLine(estimatePart().parks.marble)).toBe("Snow at Marble Mountain: about 2 in.");
     expect(parkOneLine(park({ now: 0 }))).toBe("No snow at Marble Mountain since December 2.");
     expect(parkOneLine(park({ now: 0, series: [] }))).toBe(
       "No snow at Marble Mountain this season.",
@@ -235,11 +302,9 @@ describe("chart readouts", () => {
 
 describe("the data boundary", () => {
   it("refuses a file missing a field the page needs, naming it", () => {
-    expect(() => toPageData({ data: {}, forecast: {}, climo: {} })).toThrow(
-      "Reading data.json: missing generated_utc",
-    );
-    expect(() => toPageData({ data: null, forecast: {}, climo: {} })).toThrow(
-      "expected a JSON object",
+    expect(() => toClimoData({ parks: {} })).toThrow("Reading climo.json: missing stations");
+    expect(() => toClimoData(null)).toThrow(
+      "Reading climo.json: expected a JSON object, got object",
     );
     expect(() => lastOf([], "reading")).toThrow("Expected at least one reading");
     expect(() => firstOf([], "reading")).toThrow("Expected at least one reading");
@@ -252,14 +317,25 @@ describe("the data boundary", () => {
 });
 
 describe("the snow depth chart's words", () => {
+  // Decision 7: the projection uses the forecast's ranges, so it says when
+  // they are from when that forecast was held back.
+  it("says when the projection is from when its forecast was held back", () => {
+    expect(snowDepthIntro(park(), 18, "from Dec 16, 3:08 PM").after).toContain(
+      "with a rough projection through the 7-day forecast (from Dec 16, 3:08 PM) and what",
+    );
+    expect(snowDepthIntro(park(), 18, null).after).toContain(
+      "with a rough projection through the 7-day forecast and what",
+    );
+  });
+
   it("points the reader at the station picker, as the old page did", () => {
-    expect(snowDepthIntro(park(), 18).after).toContain(
+    expect(snowDepthIntro(park(), 18, null).after).toContain(
       "To see what a SNOTEL station measured, pick it under Show.",
     );
   });
 
   it("sets the give or take apart, so it can become the mark, and reads whole when joined", () => {
-    const intro = snowDepthIntro(park({ now: 6.4 }), 18);
+    const intro = snowDepthIntro(park({ now: 6.4 }), 18, null);
     expect(intro.giveOrTake).toBe("give or take 8 in");
     expect(`${intro.before}${intro.giveOrTake}${intro.after}`).toMatch(
       /^Estimated depth at Marble Mountain Sno-Park now: 6 in, give or take 8 in\. The chart runs/,

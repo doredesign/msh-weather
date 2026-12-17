@@ -1,52 +1,24 @@
 // The share image's page (plan 07), which scripts/share-image.mjs screenshots
-// each refresh. Fixed data as in page.spec.ts: this run's JSON from the old
-// page's saved files, the satellite view from e2e/fixtures/, the 3D view's
+// each refresh. Fixed data as in page.spec.ts: this run's estimate part from
+// the old page's saved files (referenceData.ts), the satellite view from e2e/fixtures/, the 3D view's
 // ground from the made-up mountain in e2e/fixtures/terrain/. The image is only
 // ever made in Chrome at 1200 by 630, so only the desktop project runs it.
 
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { expect, test } from "@playwright/test";
 
-import { expect, type Page, test } from "@playwright/test";
-
-import { SATELLITE_MAP_FILE, TERRAIN_DIRECTORY } from "../src/lib/settings";
+import { PART, PART_FILE } from "../src/lib/dataParts";
 import { SHARE_IMAGE } from "../src/lib/shareImageSettings";
+import { servePartMissing, serveReferenceData } from "./referenceData";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const REFERENCE = join(HERE, "..", "reference", "artifact-2026-12-02");
-const FIXTURES = join(HERE, "fixtures");
-const JSON_TYPE = "application/json";
-const WEBP_TYPE = "image/webp";
 const SHARE_URL = `/${SHARE_IMAGE.PATH}`;
 const STATE = SHARE_IMAGE.STATE_ATTRIBUTE;
 const DRAW_TIMEOUT_MS = 20_000;
-
-async function serveFixedData(page: Page): Promise<void> {
-  for (const file of ["data.json", "forecast.json", "climo.json"]) {
-    await page.route(`**/data/${file}`, async (route) => {
-      await route.fulfill({ path: join(REFERENCE, file), contentType: JSON_TYPE });
-    });
-  }
-  const satellite = [
-    { file: "satellite.json", contentType: JSON_TYPE },
-    { file: SATELLITE_MAP_FILE.LARGE, contentType: WEBP_TYPE },
-  ];
-  for (const { file, contentType } of satellite) {
-    await page.route(`**/data/${file}*`, async (route) => {
-      await route.fulfill({ path: join(FIXTURES, file), contentType });
-    });
-  }
-  await page.route(`**/${TERRAIN_DIRECTORY}*`, async (route) => {
-    const name = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
-    await route.fulfill({ path: join(FIXTURES, "terrain", name) });
-  });
-}
 
 test.use({ viewport: { width: SHARE_IMAGE.WIDTH, height: SHARE_IMAGE.HEIGHT } });
 
 test.beforeEach(async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "desktop", "the share image is made in Chrome only");
-  await serveFixedData(page);
+  await serveReferenceData(page);
 });
 
 test("draws the mountain and the day's words, all inside the 1200 by 630 frame", async ({
@@ -108,4 +80,15 @@ test("says it failed when no satellite view has been published", async ({ page }
   });
   await page.goto(SHARE_URL);
   await expect(page.locator("html")).toHaveAttribute(SHARE_IMAGE.ERROR_ATTRIBUTE, /HTTP 404/);
+});
+
+// The share page reads the estimate part (plan 11); without it there is no
+// number to show, so nothing is published.
+test("says it failed when the estimate part cannot be fetched", async ({ page }) => {
+  await servePartMissing(page, PART_FILE[PART.ESTIMATE]);
+  await page.goto(SHARE_URL);
+  await expect(page.locator("html")).toHaveAttribute(
+    SHARE_IMAGE.ERROR_ATTRIBUTE,
+    /parts\/estimate\.json: HTTP 404/,
+  );
 });

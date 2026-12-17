@@ -1,5 +1,5 @@
 // The share image's page (src/pages/share.astro, plan 07): loads this run's
-// data and satellite.json, writes the words, draws the 3D view from its
+// estimate part and satellite.json, writes the words, draws the 3D view from its
 // opening view with no routes, waits for the fonts, then sets <html
 // data-share> to ready. Any failure, WebGL 2 missing included, sets it to
 // failed with the reason, so scripts/share-image.mjs never publishes a
@@ -11,7 +11,7 @@ import { DATA_FILE, MAIN_PARK, SATELLITE_MAP_FILE } from "../lib/settings";
 import { shareImageText } from "../lib/shareImage";
 import { SHARE_IMAGE } from "../lib/shareImageSettings";
 import { byId } from "./dom";
-import { loadPageData } from "./pageData";
+import { loadEstimate } from "./pageData";
 
 const WEBGL2 = "webgl2";
 const BASE_URL = import.meta.env.BASE_URL;
@@ -29,8 +29,8 @@ async function drawShareImage(): Promise<void> {
   if (document.createElement("canvas").getContext(WEBGL2) === null) {
     throw new Error("Drawing the share image: this browser has no WebGL 2");
   }
-  const [page, summary] = await Promise.all([loadPageData(), fetchSummary()]);
-  const text = shareImageText(page.data.parks[MAIN_PARK], page.data.generated_utc, summary);
+  const [estimate, summary] = await Promise.all([loadEstimate(), fetchSummary()]);
+  const text = shareImageText(estimate.parks[MAIN_PARK], estimate.refreshed_utc, summary);
   byId("share-place").textContent = text.place;
   byId("share-depth").textContent = text.depth;
   byId("share-unit").textContent = text.unit;

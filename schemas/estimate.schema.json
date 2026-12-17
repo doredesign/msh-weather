@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "refreshed_utc": {
+      "description": "when this refresh produced the part",
+      "$ref": "#/$defs/__schema0"
+    },
+    "forecast_refreshed_utc": {
+      "description": "refreshed_utc of the forecast whose model ranges the projection ranges used",
+      "$ref": "#/$defs/__schema0"
+    },
+    "stations": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/__schema1" },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "elev": { "type": "number" },
+          "triplet": { "type": "string" },
+          "lat": { "type": "number" },
+          "lon": { "type": "number" },
+          "latest": {
+            "anyOf": [{ "$ref": "#/$defs/__schema2" }, { "type": "null" }],
+            "description": "null when neither NRCS nor NOHRSC had a reading in the last three days"
+          },
+          "series": { "type": "array", "items": { "$ref": "#/$defs/__schema3" } },
+          "forecast": {
+            "anyOf": [{ "$ref": "#/$defs/__schema5" }, { "type": "null" }],
+            "description": "null when the NWS gridpoint forecast could not be fetched this run"
+          },
+          "projection": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/__schema3" },
+            "description": "empty when there is no reading or no forecast to project from"
+          },
+          "projection_range": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/__schema11" },
+            "description": "empty when there is no reading, or no forecast models to range over"
+          }
+        },
+        "required": [
+          "name",
+          "elev",
+          "triplet",
+          "lat",
+          "lon",
+          "latest",
+          "series",
+          "forecast",
+          "projection",
+          "projection_range"
+        ],
+        "additionalProperties": false
+      },
+      "required": ["pc", "jl", "sm", "sc", "sl", "sw"]
+    },
+    "parks": {
+      "type": "object",
+      "propertyNames": { "type": "string", "enum": ["marble", "lonebutte"] },
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "elev": { "type": "number" },
+          "lat": { "type": "number" },
+          "lon": { "type": "number" },
+          "now": {
+            "anyOf": [{ "$ref": "#/$defs/__schema12" }, { "type": "null" }],
+            "description": "the number shown: a report carried forward or the formula; null when no station behind the formula has a reading now"
+          },
+          "err": {
+            "anyOf": [{ "$ref": "#/$defs/__schema13" }, { "type": "null" }],
+            "description": "the formula's typical error; null when no station behind the formula has a reading now"
+          },
+          "method": {
+            "anyOf": [{ "$ref": "#/$defs/__schema14" }, { "type": "null" }],
+            "description": "the formula's stations in words; null when no station behind the formula has a reading now"
+          },
+          "verdict": { "type": "string", "enum": ["good", "fair", "thin", "bare", "unknown"] },
+          "series": { "type": "array", "items": { "$ref": "#/$defs/__schema3" } },
+          "forecast": {
+            "type": "object",
+            "properties": {
+              "grid": { "type": "string" },
+              "grid_elev_ft": {
+                "anyOf": [{ "$ref": "#/$defs/__schema15" }, { "type": "null" }],
+                "description": "null when the NWS gridpoint forecast could not be fetched this run"
+              },
+              "updated": { "$ref": "#/$defs/__schema6" },
+              "days": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/__schema7" },
+                "description": "empty when the NWS could not be fetched this run"
+              },
+              "periods": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/__schema16" },
+                "description": "empty when the NWS written forecast could not be fetched this run"
+              }
+            },
+            "required": ["grid", "grid_elev_ft", "updated", "days", "periods"],
+            "additionalProperties": false
+          },
+          "projection": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/__schema3" },
+            "description": "empty when there is no estimate or no NWS days to project from"
+          },
+          "projection_range": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/__schema11" },
+            "description": "empty when there is no estimate, no NWS days or no model ranges"
+          },
+          "basis": {
+            "description": "absent from data written before plan 09 (2026-12-16)",
+            "$ref": "#/$defs/__schema17"
+          },
+          "reported_depths": {
+            "description": "this season's, in date order; absent from data written before plan 09",
+            "$ref": "#/$defs/__schema23"
+          }
+        },
+        "required": [
+          "name",
+          "elev",
+          "lat",
+          "lon",
+          "now",
+          "err",
+          "method",
+          "verdict",
+          "series",
+          "forecast",
+          "projection",
+          "projection_range"
+        ],
+        "additionalProperties": false
+      },
+      "required": ["marble", "lonebutte"]
+    }
+  },
+  "required": ["refreshed_utc", "forecast_refreshed_utc", "stations", "parks"],
+  "additionalProperties": false,
+  "$defs": {
+    "__schema0": { "type": "string", "minLength": 1 },
+    "__schema1": { "type": "string", "enum": ["pc", "jl", "sm", "sc", "sl", "sw"] },
+    "__schema2": {
+      "type": "object",
+      "properties": { "depth": { "type": "number" }, "time_utc": { "type": "string" } },
+      "required": ["depth", "time_utc"],
+      "additionalProperties": false
+    },
+    "__schema3": {
+      "type": "array",
+      "prefixItems": [{ "$ref": "#/$defs/__schema4" }, { "type": "number" }],
+      "items": false,
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "__schema4": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" },
+    "__schema5": {
+      "type": "object",
+      "properties": {
+        "grid": { "type": "string" },
+        "grid_elev_ft": { "type": "number" },
+        "updated": { "$ref": "#/$defs/__schema6" },
+        "days": { "type": "array", "items": { "$ref": "#/$defs/__schema7" } }
+      },
+      "required": ["grid", "grid_elev_ft", "updated", "days"],
+      "additionalProperties": false
+    },
+    "__schema6": {
+      "anyOf": [{ "$ref": "#/$defs/__schema0" }, { "type": "null" }],
+      "description": "null when the NWS grid gave no update time, or could not be fetched"
+    },
+    "__schema7": {
+      "type": "object",
+      "properties": {
+        "date": { "$ref": "#/$defs/__schema4" },
+        "snow_in": { "type": "number" },
+        "precip_in": { "type": "number" },
+        "tmax_f": { "type": "number" },
+        "tmin_f": { "type": "number" },
+        "tmean_f": { "type": "number" },
+        "snowlevel_min_ft": {
+          "anyOf": [{ "$ref": "#/$defs/__schema8" }, { "type": "null" }],
+          "description": "null when the NWS grid gave no snow level that day"
+        },
+        "snowlevel_max_ft": {
+          "anyOf": [{ "$ref": "#/$defs/__schema9" }, { "type": "null" }],
+          "description": "null when the NWS grid gave no snow level that day"
+        },
+        "pop": {
+          "anyOf": [{ "$ref": "#/$defs/__schema10" }, { "type": "null" }],
+          "description": "null when the NWS grid gave no chance of precipitation that day"
+        }
+      },
+      "required": [
+        "date",
+        "snow_in",
+        "precip_in",
+        "tmax_f",
+        "tmin_f",
+        "tmean_f",
+        "snowlevel_min_ft",
+        "snowlevel_max_ft",
+        "pop"
+      ],
+      "additionalProperties": false
+    },
+    "__schema8": { "type": "number" },
+    "__schema9": { "type": "number" },
+    "__schema10": { "type": "number" },
+    "__schema11": {
+      "type": "array",
+      "prefixItems": [{ "$ref": "#/$defs/__schema4" }, { "type": "number" }, { "type": "number" }],
+      "items": false,
+      "minItems": 3,
+      "maxItems": 3
+    },
+    "__schema12": { "type": "number" },
+    "__schema13": { "type": "number" },
+    "__schema14": { "type": "string" },
+    "__schema15": { "type": "number" },
+    "__schema16": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "short": { "type": "string" },
+        "detail": { "type": "string" }
+      },
+      "required": ["name", "short", "detail"],
+      "additionalProperties": false
+    },
+    "__schema17": {
+      "type": "object",
+      "properties": {
+        "way": { "type": "string", "enum": ["report", "formula"] },
+        "formula_in": {
+          "anyOf": [{ "$ref": "#/$defs/__schema18" }, { "type": "null" }],
+          "description": "null when no station behind the formula has a reading now"
+        },
+        "reports": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/__schema19" },
+          "description": "newest first, at most one per source"
+        },
+        "stations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": { "$ref": "#/$defs/__schema1" },
+              "name": { "type": "string" },
+              "depth_in": { "type": "number" },
+              "time_utc": { "type": "string" }
+            },
+            "required": ["key", "name", "depth_in", "time_utc"],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["way", "formula_in", "reports", "stations"],
+      "additionalProperties": false
+    },
+    "__schema18": { "type": "number" },
+    "__schema19": {
+      "type": "object",
+      "properties": {
+        "source": { "$ref": "#/$defs/__schema20" },
+        "date": { "$ref": "#/$defs/__schema4" },
+        "depth_in": { "type": "number" },
+        "phrase": { "type": "string" },
+        "url": { "type": "string" },
+        "formula_then_in": {
+          "anyOf": [{ "$ref": "#/$defs/__schema21" }, { "type": "null" }],
+          "description": "null when the formula had no value on the report's date"
+        },
+        "change_in": {
+          "anyOf": [{ "$ref": "#/$defs/__schema22" }, { "type": "null" }],
+          "description": "null when the formula had no value on the report's date or today"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["used", "older", "too_old", "no_formula", "changed"]
+        }
+      },
+      "required": [
+        "source",
+        "date",
+        "depth_in",
+        "phrase",
+        "url",
+        "formula_then_in",
+        "change_in",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "__schema20": { "type": "string", "enum": ["forest_service", "mshi"] },
+    "__schema21": { "type": "number" },
+    "__schema22": { "type": "number" },
+    "__schema23": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "source": { "$ref": "#/$defs/__schema20" },
+          "date": { "$ref": "#/$defs/__schema4" },
+          "depth_in": { "type": "number" }
+        },
+        "required": ["source", "date", "depth_in"],
+        "additionalProperties": false
+      }
+    }
+  }
+}

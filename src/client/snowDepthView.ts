@@ -10,6 +10,7 @@ import type { ClimoSeries } from "../lib/dataShapes";
 import { lastOf } from "../lib/dataShapes";
 import { estimateMark } from "../lib/estimateBasis";
 import { DATE_STYLE, formatDate } from "../lib/format";
+import { projectionFrom } from "../lib/freshness";
 import {
   calibrationCaption,
   pastIntro,
@@ -46,39 +47,40 @@ import {
   setPressed,
 } from "./dom";
 import { MARK_PLACE, markNodes } from "./estimateMarkView";
-import type { DepthActions, PageState } from "./state";
+import type { DepthActions, EstimateState } from "./state";
 import { isTouch, makeTooltip } from "./tooltip";
 
 const HIDDEN = "hidden";
 const VISIBLE = "visible";
 const SCROLL_HINT = "Scroll the chart back for earlier in the season.";
 
-function pastValues(state: PageState): {
+function pastValues(state: EstimateState): {
   date: string;
   values: ReturnType<typeof pastSeasonValues>;
 } {
-  const park = state.page.data.parks[state.park];
+  const park = state.estimate.parks[state.park];
   const today = lastOf(park.series, "snow depth reading")[0];
   const values = pastSeasonValues(
-    state.page.climo.parks[state.park],
+    state.climo.parks[state.park],
     Math.max(0, seasonDayIndex(today)),
   );
   return { date: formatDate(today, DATE_STYLE.SHORT), values };
 }
 
-const currentSource = (state: PageState): SeasonSource =>
-  seasonSource(state.page, state.park, state.depthStation);
+const currentSource = (state: EstimateState): SeasonSource =>
+  seasonSource(state, state.park, state.depthStation);
 
 function pastSeasonCount(climo: ClimoSeries | undefined, today: string): number {
   if (climo === undefined) return 0;
   return pastSeasonValues(climo, Math.max(0, seasonDayIndex(today))).length;
 }
 
-function renderSeasonIntro(state: PageState, source: SeasonSource): void {
+function renderSeasonIntro(state: EstimateState, source: SeasonSource): void {
   const sub = byId("season-sub");
   if (source.station === null) {
-    const park = state.page.data.parks[state.park];
-    const intro = snowDepthIntro(park, pastSummary(pastValues(state).values).count);
+    const park = state.estimate.parks[state.park];
+    const pastCount = pastSummary(pastValues(state).values).count;
+    const intro = snowDepthIntro(park, pastCount, projectionFrom(state.estimate));
     const mark = estimateMark(park);
     // With a mark, the sentence's own "give or take 8 in" is the chip.
     replaceChildren(
@@ -90,7 +92,7 @@ function renderSeasonIntro(state: PageState, source: SeasonSource): void {
     return;
   }
   const today = lastOf(source.chart.series, "snow depth reading")[0];
-  const station = state.page.data.stations[source.station];
+  const station = state.estimate.stations[source.station];
   replaceChildren(sub, [
     `${stationDepthIntro(source.title, source.elev, pastSeasonCount(source.chart.climo, today))} `,
     externalLink(stationReportUrl(station.triplet), STATION_READINGS_LINK, LINK_CLASS),
@@ -104,16 +106,16 @@ function optionOf(option: { value: string; label: string }): HTMLOptionElement {
   return element;
 }
 
-function renderSeasonControls(state: PageState, actions: DepthActions): void {
+function renderSeasonControls(state: EstimateState, actions: DepthActions): void {
   const picker = byIdOf("season-source", HTMLSelectElement);
   const estimate = make("optgroup");
   estimate.label = "Sno-park estimate";
-  estimate.append(optionOf(estimateOption(state.page.data, state.park)));
+  estimate.append(optionOf(estimateOption(state.estimate, state.park)));
   const stations = make("optgroup");
   stations.label = "SNOTEL station, measured";
-  stations.append(...stationOptions(state.page.data).map(optionOf));
+  stations.append(...stationOptions(state.estimate).map(optionOf));
   replaceChildren(picker, [estimate, stations]);
-  picker.value = estimateOption(state.page.data, state.park).value;
+  picker.value = estimateOption(state.estimate, state.park).value;
   if (state.depthStation !== null) picker.value = state.depthStation;
   picker.onchange = () => {
     actions.pickDepthStation(stationFromOption(picker.value));
@@ -135,8 +137,8 @@ function renderSeasonControls(state: PageState, actions: DepthActions): void {
   if (hadFocus) rangeSwitch.querySelector<HTMLButtonElement>("[aria-pressed=true]")?.focus();
 }
 
-export function renderSnowDepthText(state: PageState, actions: DepthActions): void {
-  const park = state.page.data.parks[state.park];
+export function renderSnowDepthText(state: EstimateState, actions: DepthActions): void {
+  const park = state.estimate.parks[state.park];
   const source = currentSource(state);
   const { date, values } = pastValues(state);
   const summary = pastSummary(values);
@@ -147,7 +149,7 @@ export function renderSnowDepthText(state: PageState, actions: DepthActions): vo
   byId("season-key-reported").hidden = source.chart.reported.length === 0;
   byId("past-peek").textContent = pastPeek(summary.enough, summary.count, date, park);
   byId("past-sub").textContent = pastIntro(date, summary);
-  const calibration = state.page.climo.parks[state.park].calibration;
+  const calibration = state.climo.parks[state.park].calibration;
   byId("cal-caption").textContent = calibrationCaption(park, calibration.length);
 }
 
@@ -195,7 +197,7 @@ function wireSeasonReadout(
   area.addEventListener("pointerleave", hide);
 }
 
-export function drawSeasonChart(state: PageState, width: number): void {
+export function drawSeasonChart(state: EstimateState, width: number): void {
   const host = byId("season");
   const source = currentSource(state);
   const chart = seasonChart(source.chart, width, state.depthRange);
@@ -253,10 +255,10 @@ function wireHits(
   }
 }
 
-export function drawPastChart(state: PageState, width: number): void {
+export function drawPastChart(state: EstimateState, width: number): void {
   const host = byId("past");
   const { date, values } = pastValues(state);
-  const rows = pastRows(values, state.page.data.parks[state.park].now);
+  const rows = pastRows(values, state.estimate.parks[state.park].now);
   const chart = renderSvg(pastChart(rows, width, date));
   replaceChildren(host, [chart]);
   wireHits(
@@ -269,10 +271,10 @@ export function drawPastChart(state: PageState, width: number): void {
   );
 }
 
-export function drawCalibrationChart(state: PageState, width: number): void {
+export function drawCalibrationChart(state: EstimateState, width: number): void {
   const host = byId("cal");
-  const points = state.page.climo.parks[state.park].calibration;
-  const chart = renderSvg(calibrationChart(points, width, state.page.data.parks[state.park].name));
+  const points = state.climo.parks[state.park].calibration;
+  const chart = renderSvg(calibrationChart(points, width, state.estimate.parks[state.park].name));
   replaceChildren(host, [chart]);
   wireHits(
     chart,

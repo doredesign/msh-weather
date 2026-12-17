@@ -163,9 +163,7 @@ function usedLines(basis: EstimateBasis, used: readonly BasisReport[]): BasisLin
 
 function stationReading(station: BasisStation): string {
   const when = formatMoment(snotelMoment(station.time_utc), MOMENT_STYLE.WEEKDAY_TIME);
-  const depth =
-    station.depth_in === null ? "no reading" : `${formatInches(station.depth_in)}${UNIT_IN}`;
-  return `${station.name} ${depth} (${when})`;
+  return `${station.name} ${formatInches(station.depth_in)}${UNIT_IN} (${when})`;
 }
 
 function formulaLines(basis: EstimateBasis): BasisLine[] {
@@ -189,9 +187,12 @@ function wayLines(basis: EstimateBasis, used: readonly BasisReport[]): BasisLine
 
 // The panel's words, or null when this run's data has no basis (written before
 // plan 09), so the page shows what it did before.
+// Null too when the formula could not be worked out (err is null): with no
+// estimate there is no give or take to show.
 export function estimateBasisBlurb(park: ParkData): BasisBlurb | null {
   const basis = park.basis;
-  if (basis === undefined) return null;
+  const err = park.err;
+  if (basis === undefined || err === null) return null;
   const used = basis.reports.filter((report) => report.status === REPORT_STATUS.USED);
   const refused = basis.reports.filter((report) => report.status !== REPORT_STATUS.USED);
   return {
@@ -201,7 +202,7 @@ export function estimateBasisBlurb(park: ParkData): BasisBlurb | null {
       ...wayLines(basis, used),
       ...refused.map((report) => refusedLine(report, basis.stations)),
       {
-        ...textLine(`Give or take ${String(park.err)}${UNIT_IN}. Not a measurement.`),
+        ...textLine(`Give or take ${String(err)}${UNIT_IN}. Not a measurement.`),
         isAside: true,
       },
     ],
@@ -239,7 +240,7 @@ export interface EstimateMark {
 
 export function estimateMark(park: ParkData): EstimateMark | null {
   const blurb = estimateBasisBlurb(park);
-  if (blurb === null) return null;
+  if (blurb === null || park.err === null) return null;
   const err = String(park.err);
   const what = park.now === null ? "this" : `${formatInches(park.now)} in`;
   return {

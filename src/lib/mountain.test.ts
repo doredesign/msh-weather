@@ -17,7 +17,6 @@ import {
   seasonBase,
 } from "./mountain";
 import { LEVEL, PICK } from "./settings";
-import { pacificMoment } from "./sunAndClock";
 import { bivouacAccess, levelPeriod, modelPeriod, mountainLevel, spread } from "./testing/fixtures";
 
 describe("seasonBase", () => {
@@ -31,7 +30,7 @@ describe("seasonBase", () => {
     expect(seasonBase(unread, "2026-12-15")).toBe(LEVEL.MARBLE);
     expect(seasonBase(unread, "2027-05-15")).toBe(LEVEL.MARBLE);
     expect(seasonBase(unread, "2027-05-16")).toBe(LEVEL.BIVOUAC);
-    expect(seasonBase(undefined, "2026-12-14")).toBe(LEVEL.BIVOUAC);
+    expect(seasonBase(null, "2026-12-14")).toBe(LEVEL.BIVOUAC);
   });
 
   it("swaps between the two bases and maps the picker's base to the one in use", () => {
@@ -106,20 +105,12 @@ describe("per-model weather", () => {
 });
 
 describe("periods", () => {
-  it("uses a period's own start and end, or 6 to 6 when it has none", () => {
+  it("uses a period's own start and end", () => {
     const withTimes = levelPeriod();
-    expect(periodBounds(withTimes, pacificMoment)).toEqual([
+    expect(periodBounds(withTimes)).toEqual([
       Date.parse("2026-12-02T15:33:33+00:00"),
       Date.parse("2026-12-03T00:25:53+00:00"),
     ]);
-    const night = { ...levelPeriod({ period: "Night" }) };
-    delete night.start;
-    delete night.end;
-    expect(periodBounds(night, pacificMoment)).toEqual([
-      Date.parse("2026-12-03T02:00:00Z"),
-      Date.parse("2026-12-03T14:00:00Z"),
-    ]);
-    expect(periodSpan(night)).toBe("6 PM to 6 AM");
     expect(periodSpan(withTimes)).toBe("7:33 AM to 4:25 PM");
   });
 });

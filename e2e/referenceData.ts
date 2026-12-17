@@ -1,18 +1,23 @@
-// Fixed data for the browser tests: every request for this run's JSON is
+// Fixed data for the browser tests: every request for this run's parts is
 // answered from the old page's saved files (reference/artifact-2026-12-02/),
-// the satellite view from a real run's files (fixtures/, 2026-12-04), and the
-// 3D view's ground from a made-up mountain (fixtures/terrain/), never live data.
-// A spec may serve its own version of the saved data.json (plan 09's
-// reported depths, which the saved data predates).
+// split into parts by the pipeline's own msh-parts (src/scripts/refreshParts.ts)
+// once per test worker; past seasons from the same folder, the satellite view
+// from a real run's files (fixtures/, 2026-12-04), and the 3D view's ground
+// from a made-up mountain (fixtures/terrain/), never live data. A spec may
+// change any part as it needs (plan 09's reported depths, which the saved data
+// predates; a field the refresh left out, plan 11; a part held back).
 
-import { readFile } from "node:fs/promises";
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import type { Page } from "@playwright/test";
 
-import type { SiteData } from "../src/lib/dataShapes";
+import { PART, PART_FILE } from "../src/lib/dataParts";
+import type { BivouacPart, EstimatePart, ForecastPart, NotesPart } from "../src/lib/dataShapes";
 import { SATELLITE_MAP_FILE, TERRAIN_DIRECTORY } from "../src/lib/settings";
+import { refreshParts } from "../src/scripts/refreshParts";
 
 export const REFERENCE = join(
   dirname(fileURLToPath(import.meta.url)),
@@ -21,8 +26,7 @@ export const REFERENCE = join(
   "artifact-2026-12-02",
 );
 export const FIXTURES = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
-const DATA_FILE = "data.json";
-const OTHER_DATA_FILES = ["forecast.json", "climo.json"] as const;
+const CLIMO_FILE = "climo.json";
 const JSON_TYPE = "application/json";
 export const SATELLITE_FILES = [
   { file: "satellite.json", contentType: JSON_TYPE },
@@ -32,22 +36,67 @@ export const SATELLITE_FILES = [
 ] as const;
 export const NOT_FOUND = 404;
 
-export type DataChange = (data: SiteData) => SiteData;
+// The saved files' parts, split once per worker.
+const SAVED_PARTS = new Map(
+  refreshParts(REFERENCE, mkdtempSync(join(tmpdir(), "msh-e2e-parts-"))).map(({ key, path }) => [
+    key,
+    path,
+  ]),
+);
 
-export async function serveReferenceData(page: Page, change?: DataChange): Promise<void> {
-  await page.route(`**/data/${DATA_FILE}`, async (route) => {
-    if (change === undefined) {
-      await route.fulfill({ path: join(REFERENCE, DATA_FILE), contentType: JSON_TYPE });
-      return;
-    }
-    const data = JSON.parse(await readFile(join(REFERENCE, DATA_FILE), "utf8")) as SiteData;
-    await route.fulfill({ body: JSON.stringify(change(data)), contentType: JSON_TYPE });
-  });
-  for (const file of OTHER_DATA_FILES) {
-    await page.route(`**/data/${file}`, async (route) => {
-      await route.fulfill({ path: join(REFERENCE, file), contentType: JSON_TYPE });
+function savedPart(part: string): unknown {
+  const path = SAVED_PARTS.get(part);
+  if (path === undefined) throw new Error(`The saved files split into no ${part}`);
+  return JSON.parse(readFileSync(path, "utf8"));
+}
+
+// Each part as a spec needs it; a change may leave a field out or put in a
+// value the contract refuses, as a refresh or newer data can, so it returns
+// the part loosely typed.
+export interface PartChanges {
+  estimate?: (part: EstimatePart) => unknown;
+  forecast?: (part: ForecastPart) => unknown;
+  notes?: (part: NotesPart) => unknown;
+  bivouac?: (part: BivouacPart) => unknown;
+}
+export type EstimateChange = NonNullable<PartChanges["estimate"]>;
+
+// The saved part, or the saved part as `change` makes it.
+async function servePart(
+  page: Page,
+  file: string,
+  change: ((saved: unknown) => unknown) | undefined,
+): Promise<void> {
+  await page.route(`**/data/${file}`, async (route) => {
+    const saved = savedPart(file);
+    await route.fulfill({
+      body: JSON.stringify(change === undefined ? saved : change(saved)),
+      contentType: JSON_TYPE,
     });
-  }
+  });
+}
+
+export async function serveReferenceData(page: Page, changes: PartChanges = {}): Promise<void> {
+  const { estimate, forecast, notes, bivouac } = changes;
+  await servePart(
+    page,
+    PART_FILE[PART.ESTIMATE],
+    estimate && ((saved) => estimate(saved as EstimatePart)),
+  );
+  await servePart(
+    page,
+    PART_FILE[PART.FORECAST],
+    forecast && ((saved) => forecast(saved as ForecastPart)),
+  );
+  await servePart(page, PART_FILE[PART.NOTES], notes && ((saved) => notes(saved as NotesPart)));
+  await servePart(
+    page,
+    PART_FILE[PART.BIVOUAC],
+    bivouac && ((saved) => bivouac(saved as BivouacPart)),
+  );
+  await page.route(`**/data/${CLIMO_FILE}`, async (route) => {
+    await route.fulfill({ path: join(REFERENCE, CLIMO_FILE), contentType: JSON_TYPE });
+  });
   for (const { file, contentType } of SATELLITE_FILES) {
     await page.route(`**/data/${file}*`, async (route) => {
       await route.fulfill({ path: join(FIXTURES, file), contentType });
@@ -56,5 +105,12 @@ export async function serveReferenceData(page: Page, change?: DataChange): Promi
   await page.route(`**/${TERRAIN_DIRECTORY}*`, async (route) => {
     const name = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
     await route.fulfill({ path: join(FIXTURES, "terrain", name) });
+  });
+}
+
+// A part the page cannot fetch, as when a request fails.
+export async function servePartMissing(page: Page, file: string): Promise<void> {
+  await page.route(`**/data/${file}`, async (route) => {
+    await route.fulfill({ status: NOT_FOUND });
   });
 }

@@ -8,7 +8,8 @@
 // publishes a picture of something else.
 //
 // Usage: node scripts/share-image.mjs <data-folder> <out-file> [--chromium]
-//   <data-folder>  data.json, forecast.json, climo.json, satellite.json and
+//   <data-folder>  parts/estimate.json (the share page reads only the
+//                  estimate part, plan 11), satellite.json and
 //                  satellite-map-1920.webp, as a refresh writes or takes them
 //   --chromium     Playwright's own Chromium, drawing WebGL in software
 //                  (SwiftShader), for the GitHub runner, which has no GPU.

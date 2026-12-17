@@ -53,21 +53,23 @@ describe("reading satellite.json", () => {
 
   it("refuses an image the Worker does not serve", () => {
     expect(() => toSatelliteSummary({ ...LIVE_FILE, image: "other.webp" })).toThrow(
-      "Reading satellite.json: expected image satellite.webp, got other.webp",
+      'Reading satellite.json: image: expected one of "satellite.webp", got "other.webp"',
     );
   });
 
   it("refuses a file with no passes", () => {
-    expect(() => toSatelliteSummary({ ...LIVE_FILE, passes: [] })).toThrow("at least one pass");
+    expect(() => toSatelliteSummary({ ...LIVE_FILE, passes: [] })).toThrow(
+      "Reading satellite.json: passes: expected at least 1, got []",
+    );
   });
 
   it("refuses a share outside 0 to 1, and a pass with no date", () => {
     expect(() =>
       toSatelliteSummary({ ...LIVE_FILE, passes: [{ date: "2026-12-02", share: 92 }] }),
-    ).toThrow("expected share between 0 and 1, got 92");
+    ).toThrow("passes[0].share: expected at most 1, got 92");
     expect(() =>
       toSatelliteSummary({ ...LIVE_FILE, passes: [{ date: "soon", share: 0.5 }] }),
-    ).toThrow('"soon" is not YYYY-MM-DD');
+    ).toThrow("passes[0].date: expected the format");
   });
 
   it("reads the top-down photos' names and sizes", () => {
@@ -83,12 +85,14 @@ describe("reading satellite.json", () => {
   it("refuses a top-down photo the Worker does not serve, or one with no size", () => {
     expect(() =>
       toSatelliteSummary({ ...LIVE_FILE, maps: [{ ...LARGE_MAP, image: "other.webp" }] }),
-    ).toThrow("expected a map image the Worker serves, got other.webp");
+    ).toThrow(
+      'maps[0].image: expected one of "satellite-map-1920.webp", "satellite-map-960.webp", got "other.webp"',
+    );
     expect(() =>
       toSatelliteSummary({ ...LIVE_FILE, maps: [{ image: SATELLITE_MAP_FILE.SMALL }] }),
-    ).toThrow("expected width to be a number");
+    ).toThrow("maps[0].width: missing");
     expect(() => toSatelliteSummary({ ...LIVE_FILE, maps: {} })).toThrow(
-      "expected maps to be a list",
+      "maps: expected array, got {}",
     );
   });
 
@@ -96,8 +100,8 @@ describe("reading satellite.json", () => {
     const noWidth = Object.fromEntries(
       Object.entries(LIVE_FILE).filter(([field]) => field !== SATELLITE_FIELD.WIDTH),
     );
-    expect(() => toSatelliteSummary(noWidth)).toThrow("expected width to be a number");
-    expect(() => toSatelliteSummary([])).toThrow("expected the file to be an object");
+    expect(() => toSatelliteSummary(noWidth)).toThrow("width: missing");
+    expect(() => toSatelliteSummary([])).toThrow("the file: expected object, got []");
   });
 });
 
