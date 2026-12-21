@@ -29,6 +29,8 @@ export const PUBLISHED_FILES: ReadonlySet<string> = new Set([
   PART_FILE[PART.FORECAST],
   PART_FILE[PART.NOTES],
   PART_FILE[PART.BIVOUAC],
+  // What each SNOTEL station sent (plan 14), written by msh-stations.
+  PART_FILE[PART.STATIONS],
   SATELLITE_IMAGE_FILE,
   SATELLITE_MAP_FILE.LARGE,
   SATELLITE_MAP_FILE.SMALL,

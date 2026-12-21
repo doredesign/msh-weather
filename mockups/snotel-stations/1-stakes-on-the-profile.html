@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Stakes on the profile (SNOTEL stations, layout 1)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="_shared/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body>
+    <script src="_shared/data.js"></script>
+    <script src="_shared/stations.js"></script>
+    <script src="_shared/shell.js"></script>
+    <script>
+      // Layout 1: the ground from the south with a stake at each station, then
+      // the stations and sno-parks from the highest down. A row opens in place
+      // on a phone and fills the panel at the right on a wide screen.
+      const { el, add, svg, fmt, stations, D } = SN;
+      const state = { selected: SN.deepest.key, range: "weeks", open: null };
+      const body = SN.page(1, "Each stake stands where its station is, west to east, at the station's elevation: the taller the stake, the deeper the snow, in inches.");
+
+      const card = el("div", "overflow-hidden rounded-xl border border-line bg-sheet");
+      const profileHost = el("div", "pt-2");
+      add(body, add(card, profileHost));
+      const key = el("ul", "flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-3 text-sm text-mute sm:px-6");
+      const keyItem = (mark, text) => add(el("li", "flex items-center gap-2"), mark, el("span", "", text));
+      const stake = svg("svg", { width: 12, height: 18, viewBox: "0 0 12 18" });
+      add(stake, svg("line", { x1: 6, x2: 6, y1: 3, y2: 13, stroke: "var(--color-ink-soft)", "stroke-width": 3.5, "stroke-linecap": "round" }), svg("circle", { cx: 6, cy: 13, r: 3.5, fill: "var(--color-sheet)", stroke: "var(--color-ink-soft)", "stroke-width": 2 }));
+      const diamond = el("span", "mx-0.5 inline-block size-2.25 rotate-45 rounded-[2px] border-2 border-ink bg-sheet");
+      add(key, keyItem(stake, "SNOTEL station, snow depth measured"), keyItem(diamond, "Sno-park, depth estimated"));
+      const stretch = el("li", "basis-full text-xs");
+      add(card, add(key, stretch));
+      const listHead = el("p", "border-b border-line px-4 py-2 text-xs text-mute", "Highest first: snow depth, its change in 24 hours, and the temperature now");
+
+      const split = el("div", "mt-4 lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:items-start lg:gap-4");
+      const list = el("div", "overflow-hidden rounded-xl border border-line bg-sheet");
+      const panel = el("div", "sticky top-6 hidden rounded-xl border border-line bg-sheet p-6 lg:block");
+      add(body, add(split, list, panel));
+      add(list, listHead);
+
+      const rows = [...stations.map((s) => ({ s })), ...D.parks.map((park) => ({ park }))].sort((a, b) => (b.s ?? b.park).elev_ft - (a.s ?? a.park).elev_ft);
+      const inline = {};
+      const buttons = {};
+      const twoLines = (first, depth, second, extra) => {
+        const top = el("span", "flex items-baseline justify-between gap-3");
+        add(top, first, depth);
+        const bottom = el("span", "mt-0.5 flex items-center justify-between gap-3");
+        add(bottom, second, extra);
+        return [top, bottom];
+      };
+      for (const row of rows) {
+        const wrap = el("div", "border-b border-line last:border-b-0");
+        if (row.park) {
+          const line = el("div", "px-4 py-3");
+          const name = add(el("span", "flex min-w-0 items-center gap-2 text-[0.95rem] font-medium text-ink-soft"), el("span", "inline-block size-2 shrink-0 rotate-45 rounded-[2px] border-2 border-ink bg-sheet"), el("span", "truncate", row.park.name));
+          add(line, ...twoLines(name, el("span", "shrink-0 font-display text-lg font-bold text-ink-soft tabular-nums", fmt.inches(row.park.estimate_in)), el("span", "text-sm text-mute", `${fmt.feet(row.park.elev_ft)}, estimated`), el("span", "shrink-0 text-xs text-mute", `give or take ${row.park.give_or_take_in} in`)));
+          add(list, add(wrap, line));
+          continue;
+        }
+        const s = row.s;
+        const button = el("button", "block w-full cursor-pointer px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus");
+        button.type = "button";
+        const extra = el("span", "flex shrink-0 items-center gap-2.5");
+        add(extra, s.now.depthStale ? el("span", "text-xs text-rose-dim", `no depth since ${fmt.day(s.now.depthTime)}`) : SN.changeChip(s.now.change24), el("span", "w-9 text-right text-sm text-ink-soft tabular-nums", fmt.degrees(s.now.temp)));
+        add(
+          button,
+          ...twoLines(
+            el("span", "truncate text-[0.95rem] font-semibold text-ink", s.name),
+            el("span", "shrink-0 font-display text-lg font-bold tabular-nums " + (s.now.depthStale ? "text-mute" : "text-ink"), fmt.inches(s.now.depth)),
+            el("span", "truncate text-sm text-mute", `${fmt.feet(s.elev_ft)}, ${fmt.whereShort(s)}`),
+            extra,
+          ),
+        );
+        const drawer = el("div", "border-t border-line bg-snow px-4 py-4 lg:hidden");
+        drawer.hidden = true;
+        inline[s.key] = drawer;
+        buttons[s.key] = button;
+        button.addEventListener("click", () => select(s.key, true));
+        add(list, add(wrap, button, drawer));
+      }
+
+      const redrawProfile = SN.profile(profileHost, state, (k) => select(k, false), {
+        onStretch: (times) => (stretch.textContent = `Heights are drawn about ${Math.round(times)} times taller than distances. At true scale the mountain would be a low bump.`),
+      });
+      function select(key, fromRow) {
+        const same = state.selected === key;
+        state.selected = key;
+        // On a phone a second tap on the open row closes it.
+        state.open = fromRow && same && state.open === key ? null : key;
+        paint();
+        if (!fromRow && window.innerWidth < 1024) buttons[key].scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+      function paint() {
+        redrawProfile();
+        for (const s of stations) {
+          const on = s.key === state.selected;
+          buttons[s.key].classList.toggle("bg-ice", on);
+          buttons[s.key].setAttribute("aria-expanded", state.open === s.key);
+          inline[s.key].hidden = state.open !== s.key;
+          if (state.open === s.key) SN.detail(inline[s.key], s, state, setRange, { noTitle: true });
+        }
+        SN.detail(panel, SN.byKey[state.selected], state, setRange);
+      }
+      function setRange(range) {
+        state.range = range;
+        paint();
+      }
+      paint();
+    </script>
+  </body>
+</html>

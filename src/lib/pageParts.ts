@@ -7,7 +7,13 @@
 import type * as z from "zod/mini";
 
 import { parseContract } from "./contractParse";
-import type { BivouacPart, EstimatePart, ForecastPart, NotesPart } from "./dataContract";
+import type {
+  BivouacPart,
+  EstimatePart,
+  ForecastPart,
+  NotesPart,
+  StationsPart,
+} from "./dataContract";
 import { PART_SCHEMA } from "./dataContract";
 import { FORECAST_HIDE_AFTER_MS, PART, PART_FILE } from "./dataParts";
 
@@ -18,6 +24,8 @@ export const PAGE_PART = {
   FORECAST: PART.FORECAST,
   NOTES: PART.NOTES,
   BIVOUAC: PART.BIVOUAC,
+  // What each SNOTEL station sent (plan 14).
+  STATIONS: PART.STATIONS,
 } as const;
 export type PagePartId = (typeof PAGE_PART)[keyof typeof PAGE_PART];
 export const PAGE_PART_IDS: readonly PagePartId[] = Object.values(PAGE_PART);
@@ -50,6 +58,7 @@ export interface PageParts {
   [PAGE_PART.FORECAST]: PartRead<ForecastPart>;
   [PAGE_PART.NOTES]: PartRead<NotesPart>;
   [PAGE_PART.BIVOUAC]: PartRead<BivouacPart>;
+  [PAGE_PART.STATIONS]: PartRead<StationsPart>;
 }
 
 // What fetching a part gave: its JSON, or why there is none.
@@ -139,6 +148,11 @@ export function readParts(fetched: FetchedParts): PageParts {
       PART_SCHEMA[PART.BIVOUAC],
       fetched[PAGE_PART.BIVOUAC],
       PART_FILE[PART.BIVOUAC],
+    ),
+    [PAGE_PART.STATIONS]: readPart(
+      PART_SCHEMA[PART.STATIONS],
+      fetched[PAGE_PART.STATIONS],
+      PART_FILE[PART.STATIONS],
     ),
   });
 }

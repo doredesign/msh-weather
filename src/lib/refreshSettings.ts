@@ -67,6 +67,7 @@ export const PART_JOBS: Readonly<Record<PartId, readonly RefreshJob[]>> = {
   [PART.NOTES]: [...ALWAYS, REFRESH_JOB.NOTES, REFRESH_JOB.DATA],
   [PART.BIVOUAC]: [...ALWAYS, REFRESH_JOB.DATA],
   [PART.SATELLITE]: [...ALWAYS, REFRESH_JOB.SATELLITE],
+  [PART.STATIONS]: [...ALWAYS, REFRESH_JOB.DATA],
 };
 
 // How much older than the refresh's start a part may be before the watch
@@ -82,6 +83,7 @@ export const WATCH_GRACE_MS: Readonly<Record<PartId, number>> = {
   [PART.NOTES]: 0,
   [PART.BIVOUAC]: 0,
   [PART.SATELLITE]: SATELLITE_WATCH_GRACE_DAYS * MS_PER_DAY,
+  [PART.STATIONS]: 0,
 };
 
 // The email. It goes out through the Worker's send_email binding, from an

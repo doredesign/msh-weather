@@ -32,6 +32,7 @@ function times(overrides: Partial<Record<PartId, string | null>> = {}): PartTime
     [PART.NOTES]: THIS_RUN,
     [PART.BIVOUAC]: THIS_RUN,
     [PART.SATELLITE]: THIS_RUN,
+    [PART.STATIONS]: THIS_RUN,
   };
   return { ...fresh, ...overrides };
 }
@@ -241,6 +242,25 @@ describe("the email", () => {
           `- The Bivouac status: never published. Stopped where the data job's step "${FORECAST_STEP}" failed.`,
         `The run: ${RUN_URL}\nIts log names the field and the value that held each part back.`,
       ].join("\n\n"),
+    );
+  });
+
+  // Plan 14: msh-stations runs in the data job and may fail alone.
+  it("names the station readings when NRCS could not be read", () => {
+    const stationsStep = job(REFRESH_JOB.DATA, CONCLUSION.SUCCESS, [
+      { name: "Station readings", conclusion: CONCLUSION.FAILURE },
+    ]);
+    const held = report(
+      staleParts(times({ [PART.STATIONS]: LAST_RUN }), REFRESH_START),
+      found(run(RUN_STATUS.COMPLETED, CONCLUSION.SUCCESS), [...PASSED, stationsStep]),
+    );
+    const email = watchEmail(held);
+    expect(needsEmail(held.stale, REFRESH_START)).toBe(true);
+    expect(email.subject).toBe(
+      "Snow page: the Dec 17, 4:52 AM refresh held back the station readings",
+    );
+    expect(email.text).toContain(
+      `- The station readings: last refreshed Dec 16, 2:58 PM. Stopped where the data job's step "Station readings" failed.`,
     );
   });
 

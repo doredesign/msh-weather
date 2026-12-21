@@ -35,6 +35,8 @@ The rules for a part this refresh could not produce (its live copy stays):
     whichever way it came, so the estimate records that forecast's time as
     forecast_refreshed_utc, and the page gives a number built from both the
     older of the two times (plan 11, decision 7).
+The stations part (plan 14) is not split out here: msh-stations fetches and
+writes it (stations_part.py), and this step neither writes nor removes it.
 A source newer than the estimate cannot happen in a refresh, and a field in no
 part and not named as dropped is never passed over: either fails the split
 (exit 1), naming the file and the field.

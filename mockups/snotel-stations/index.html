@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Mt. St. Helens weather: the SNOTEL stations (plan 14)</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body class="bg-white p-6 font-sans text-slate-900 sm:p-10">
+    <h1 class="mb-2 text-2xl font-semibold">The SNOTEL stations: five layouts (plan 14)</h1>
+    <p class="mb-3 max-w-prose text-slate-600">
+      A new section, "Snow at the stations", for the SNOTEL stations (the six the page uses, and Spirit Lake on the
+      north side, which it does not use yet): where each one is, how high, what it reads now
+      (snow depth, temperature, the water in the snow, precipitation) and how that has changed, over 7 days, 6 weeks or
+      the whole season. Each layout leads with a different answer to "where are they", and every one works by tapping.
+      The readings are real, fetched from NRCS on Dec 20, 2026 at about 8 AM, in the middle of a storm, so the gaps and
+      the broken depth reading at Surprise Lakes are what the stations sent.
+    </p>
+    <p class="mb-6 max-w-prose text-slate-600">
+      The same in all five: the site's type, colors, pill switches and dark mode; a line that turns dashed across a
+      stretch with no reading; a station whose depth has gone quiet says since when; and the three stacked charts for
+      one station (depth, temperature, precipitation) on one time axis, read by dragging a finger across. Layout 3 has
+      no single station view: its cards are the detail. Layout 5 was added after Peter's notes on layout 1 (Dec 20):
+      a map over the profile, the sno-park estimates drawn on both, and the north side station. Its rows first
+      opened in place, which made the page jump, so a station now opens in a sheet instead.
+    </p>
+    <table class="w-full max-w-5xl border-collapse text-left">
+      <thead>
+        <tr class="border-b border-slate-300">
+          <th class="py-2 pr-4">#</th>
+          <th class="py-2 pr-4">Layout</th>
+          <th class="py-2">What it is</th>
+        </tr>
+      </thead>
+      <tbody class="[&_a]:text-sky-700 [&_a]:underline [&_td]:py-2 [&_td]:pr-4 [&_td]:align-top [&_tr]:border-b [&_tr]:border-slate-200">
+        <tr>
+          <td>1</td>
+          <td><a href="1-stakes-on-the-profile.html">Stakes on the profile</a></td>
+          <td>
+            The ground seen from the south, west to east, with a snow stake at each station: planted at its elevation,
+            as tall as its snow is deep. Under it, the stations and the two sno-parks from the highest down; a row
+            opens in place on a phone and fills a panel at the right on a wide screen. Peter's favorite of the first
+            four
+          </td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a href="2-on-the-map.html">On the map</a></td>
+          <td>
+            A shaded relief map with each station's depth in its pin. On a phone the map slides sideways and follows a
+            strip of six cards you swipe; the chosen station's readings and charts sit under it
+          </td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a href="3-six-small-charts.html">A small chart each</a></td>
+          <td>
+            One card and one small chart per station, highest first, all on one scale, so they compare at a glance.
+            Two switches change them all at once: what to show (depth, temperature, precipitation) and how far back. A
+            thumbnail in each card shows where that station is
+          </td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><a href="4-one-chart-and-a-table.html">One chart and a table</a></td>
+          <td>
+            Every station's depth line in one chart, the chosen station in color and the rest quiet, with a small map beside
+            it and every reading in one table (it scrolls sideways on a phone). The densest, closest to a weather
+            service page
+          </td>
+        </tr>
+        <tr>
+          <td>5</td>
+          <td><a href="5-map-over-the-profile.html">Map over the profile</a></td>
+          <td>
+            Layout 1 with a map on top, and nothing that moves. The map (from above) and the profile (from the south)
+            are drawn to the same width, so each station's dot sits straight above its stake and a dotted line joins
+            the chosen one. Both show the two sno-parks' estimates as hollow marks. Picking a station on either only
+            marks it and names it in the line under them. Its readings and charts open over the page, never inside
+            it: in the site's bottom sheet on a phone, in place of the list on a wide screen, each at one fixed size
+            with arrows to step to the next station up or down. Recommended
+          </td>
+        </tr>
+      </tbody>
+    </table>
+    <p class="mt-6 max-w-prose text-slate-600">
+      Rebuild the shared data and map with
+      <code>cd pipeline &amp;&amp; uv run --offline python ../mockups/snotel-stations/build.py</code> (three requests,
+      about a minute). The plan is <code>plans/14-snotel-stations.md</code>.
+    </p>
+  </body>
+</html>

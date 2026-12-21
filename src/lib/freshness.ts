@@ -22,6 +22,7 @@ const PART_WORDS: Record<PagePartId, { short: string; full: string }> = {
   [PAGE_PART.FORECAST]: { short: "forecast", full: "forecast" },
   [PAGE_PART.NOTES]: { short: "reports", full: "forecasters and reports" },
   [PAGE_PART.BIVOUAC]: { short: "Bivouac status", full: "Climbers Bivouac status" },
+  [PAGE_PART.STATIONS]: { short: "station readings", full: "station readings" },
 };
 
 // The attribute on each section heading's tag (src/components/SectionTitle.astro).
@@ -33,6 +34,7 @@ export const SECTION_STAMP_PARTS: Record<Section, readonly PagePartId[]> = {
   [SECTION.MOUNTAIN]: [PAGE_PART.FORECAST],
   [SECTION.SEVEN_DAY]: [PAGE_PART.ESTIMATE, PAGE_PART.FORECAST],
   [SECTION.SNOW_DEPTH]: [PAGE_PART.ESTIMATE],
+  [SECTION.STATIONS]: [PAGE_PART.STATIONS],
   [SECTION.FORECASTERS]: [PAGE_PART.NOTES],
   [SECTION.REPORTS]: [PAGE_PART.NOTES],
   [SECTION.PARKS]: [],
@@ -40,11 +42,13 @@ export const SECTION_STAMP_PARTS: Record<Section, readonly PagePartId[]> = {
 };
 
 // The parts each section cannot draw without; it shows a line in their place.
-// The forecasters' section draws the discussion and the notes on their own.
+// The forecasters' section draws the discussion and the notes on their own,
+// and the stations section draws the sno-parks' estimates only when it has them.
 export const SECTION_NEEDS: Record<Section, readonly PagePartId[]> = {
   [SECTION.MOUNTAIN]: [PAGE_PART.FORECAST],
   [SECTION.SEVEN_DAY]: [PAGE_PART.ESTIMATE, PAGE_PART.FORECAST],
   [SECTION.SNOW_DEPTH]: [PAGE_PART.ESTIMATE],
+  [SECTION.STATIONS]: [PAGE_PART.STATIONS],
   [SECTION.FORECASTERS]: [],
   [SECTION.REPORTS]: [PAGE_PART.NOTES, PAGE_PART.ESTIMATE],
   [SECTION.PARKS]: [PAGE_PART.ESTIMATE],

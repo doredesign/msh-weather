@@ -93,6 +93,38 @@ describe("one part held back", () => {
     );
   });
 
+  // Plan 14: the station readings are fetched by a step of their own, which
+  // may fail alone when NRCS does not answer.
+  it("names the station readings held back, and tags their section alone", () => {
+    const stationsHeld = partFreshness({
+      [PAGE_PART.ESTIMATE]: MORNING,
+      [PAGE_PART.FORECAST]: MORNING,
+      [PAGE_PART.NOTES]: MORNING,
+      [PAGE_PART.BIVOUAC]: MORNING,
+      [PAGE_PART.STATIONS]: FORECAST_BEFORE,
+    });
+    expect(freshLine(stationsHeld, NOW)).toBe(
+      "Refreshed Dec 17, 5:09 AM. Station readings not updated since Dec 16.",
+    );
+    expect(heldNote(stationsHeld, NOW)).toBe(
+      "Station readings not updated since Dec 16, 3:08 PM: this morning's update didn't come through. Snow depths and everything else are from this morning.",
+    );
+    expect(sectionStamp(stationsHeld, SECTION.STATIONS)).toBe("Not updated since Dec 16, 3:08 PM");
+    for (const section of SECTIONS.filter((section) => section !== SECTION.STATIONS)) {
+      expect(sectionStamp(stationsHeld, section)).toBeNull();
+    }
+  });
+
+  it("leaves the stations section untagged while its readings are from this refresh", () => {
+    expect(sectionStamp(forecastHeld, SECTION.STATIONS)).toBeNull();
+    const fetchedLast = partFreshness({
+      [PAGE_PART.ESTIMATE]: MORNING,
+      [PAGE_PART.STATIONS]: "2026-12-17T13:10:15+00:00",
+    });
+    expect(fetchedLast?.held).toEqual([]);
+    expect(freshLine(fetchedLast, NOW)).toBe("Refreshed Dec 17, 5:10 AM");
+  });
+
   it("names it in the header line", () => {
     expect(freshLine(forecastHeld, NOW)).toBe(
       "Refreshed Dec 17, 5:09 AM. Forecast not updated since Dec 16.",

@@ -73,12 +73,13 @@ async function readPartTime(bucket: DataBucket, part: PartId): Promise<string | 
 }
 
 async function readPartTimes(bucket: DataBucket): Promise<PartTimes> {
-  const [estimate, forecast, notes, bivouac, satellite] = await Promise.all([
+  const [estimate, forecast, notes, bivouac, satellite, stations] = await Promise.all([
     readPartTime(bucket, PART.ESTIMATE),
     readPartTime(bucket, PART.FORECAST),
     readPartTime(bucket, PART.NOTES),
     readPartTime(bucket, PART.BIVOUAC),
     readPartTime(bucket, PART.SATELLITE),
+    readPartTime(bucket, PART.STATIONS),
   ]);
   return {
     [PART.ESTIMATE]: estimate,
@@ -86,6 +87,7 @@ async function readPartTimes(bucket: DataBucket): Promise<PartTimes> {
     [PART.NOTES]: notes,
     [PART.BIVOUAC]: bivouac,
     [PART.SATELLITE]: satellite,
+    [PART.STATIONS]: stations,
   };
 }
 

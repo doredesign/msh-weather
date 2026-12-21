@@ -9,6 +9,7 @@ import ReportsSection from "../components/ReportsSection.astro";
 import SevenDaySection from "../components/SevenDaySection.astro";
 import SiteFooter from "../components/SiteFooter.astro";
 import SnowDepthSection from "../components/SnowDepthSection.astro";
+import StationsSection from "../components/StationsSection.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { LONE_BUTTE_DESCRIPTION, LONE_BUTTE_PATH, LONE_BUTTE_TITLE, PARK } from "../lib/settings";
 ---
@@ -21,6 +22,7 @@ import { LONE_BUTTE_DESCRIPTION, LONE_BUTTE_PATH, LONE_BUTTE_TITLE, PARK } from 
       <p class="pt-6 text-sm leading-snug text-ink-soft" id="held-note" hidden></p>
       <SevenDaySection />
       <SnowDepthSection />
+      <StationsSection />
       <ReportsSection />
       <MoreSection park={PARK.LONE_BUTTE} />
     </main>

@@ -1,0 +1,8 @@
+{"domain": "g", "date": "20261220", "time": "0000", "expver": "0001", "class": "od", "type": "fc", "stream": "oper", "step": "144", "levelist": "4", "levtype": "sol", "param": "vsw", "_offset": 0, "_length": 1326564}
+{"domain": "g", "date": "20261220", "time": "0000", "expver": "0001", "class": "od", "type": "fc", "stream": "oper", "step": "144", "levtype": "sfc", "param": "sp", "_offset": 7356910, "_length": 2541161}
+{"domain": "g", "date": "20261220", "time": "0000", "expver": "0001", "class": "od", "type": "fc", "stream": "oper", "levtype": "sfc", "step": "144", "param": "tp", "_offset": 45544479, "_length": 2595065}
+{"domain": "g", "date": "20261220", "time": "0000", "expver": "0001", "class": "od", "type": "fc", "stream": "oper", "step": "144", "levelist": "1", "levtype": "sol", "param": "vsw", "_offset": 66232752, "_length": 1462042}
+{"domain": "g", "date": "20261220", "time": "0000", "expver": "0001", "class": "od", "type": "fc", "stream": "oper", "step": "144", "levelist": "2", "levtype": "sol", "param": "vsw", "_offset": 72706618, "_length": 1497439}
+{"domain": "g", "date": "20261220", "time": "0000", "expver": "0001", "class": "od", "type": "fc", "stream": "oper", "step": "144", "levelist": "3", "levtype": "sol", "param": "vsw", "_offset": 80837670, "_length": 1537060}
+{"domain": "g", "date": "20261220", "time": "0000", "expver": "0001", "class": "od", "type": "fc", "stream": "oper", "step": "144", "levtype": "sfc", "param": "2t", "_offset": 86178128, "_length": 1391407}
+{"domain": "g", "date": "20261220", "time": "0000", "expver": "0001", "class": "od", "type": "fc", "stream": "oper", "step": "144", "levtype": "sfc", "param": "2d", "_offset": 89388387, "_length": 1467049}

@@ -22,11 +22,15 @@ Fails (exit 1) naming every check that did not pass:
 Warns, without failing, about each reported depth far from the formula on its
 day (report_gap.py), so a misread page shows up in the run's log.
 
-Checks each part msh-parts wrote under OUT_DIR/parts/ against the data
-contract (contract_check.py, plan 11): a part that does not fit is removed, so
-it is not published and its last good copy stays live, with a ::warning::
-line naming each field and value. Fails when every part this run produced is
-held.
+Checks each part under OUT_DIR/parts/ (the ones msh-parts split out, and the
+station readings msh-stations wrote) against the data contract
+(contract_check.py, plan 11): a part that does not fit is removed, so it is not
+published and its last good copy stays live, with a ::warning:: line naming
+each field and value. Fails when every part this run produced is held.
+
+Holds the stations part to one rule its schema cannot say (check_station_lists,
+plan 14): its lists are read by position, so every daily list must hold the
+same days and every hourly list the same hours (stations_check.py).
 """
 
 import argparse
@@ -35,10 +39,17 @@ import logging
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from pipeline.contract_check import check_and_hold_parts
+from pipeline.contract_check import (
+    MISSING,
+    WHOLE_PART,
+    Mismatch,
+    PartRule,
+    check_and_hold_parts,
+)
 from pipeline.json_shape import ShapeError, as_list, as_object, as_str, field, read_json
 from pipeline.mountain import Mountain
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.parts_settings import PartId
 from pipeline.report_gap import report_gap_warnings
 from pipeline.settings import (
     DATA_FILE,
@@ -51,6 +62,7 @@ from pipeline.settings import (
     DataField,
     LogField,
 )
+from pipeline.stations_check import rule_problems
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -135,6 +147,21 @@ def check_estimate_log_kept(previous_log: object, estimate_log: object) -> list[
     if len(after) >= len(before):
         return []
     return [f"{where}: {len(after)} entries, fewer than the {len(before)} downloaded at the start"]
+
+
+def check_station_lists(part: object) -> tuple[Mismatch, ...]:
+    """The stations part's lists line up: the same days in every daily list, the same hours
+    in every hourly one (stations_check.py). A break holds the part, as a contract mismatch does."""
+    try:
+        problems = rule_problems(part)
+    except ValueError as error:  # a ShapeError, or a time that is not one
+        return (Mismatch(WHOLE_PART, MISSING, f"its lists could not be checked: {error}"),)
+    return tuple(Mismatch(p.path, p.found, p.problem) for p in problems)
+
+
+# The rules no schema can say, by part; contract_check applies each to a part
+# that fits its schema.
+PART_RULES: dict[PartId, PartRule] = {PartId.STATIONS: check_station_lists}
 
 
 def find_problems(data: object, forecast: object, today: dt.date, mountain: Mountain) -> list[str]:
@@ -222,7 +249,7 @@ def main(argv: list[str] | None = None) -> int:
     previous_path = Path(str(args.previous_log))  # pyright: ignore[reportAny]
     problems = check_folder(folder, dt.datetime.now(PACIFIC).date(), mountain)
     warn_report_gaps(folder)
-    problems.extend(check_and_hold_parts(folder))
+    problems.extend(check_and_hold_parts(folder, rules=PART_RULES))
     problems.extend(check_log_files(previous_path, log_path))
     if args.estimate_log is not None:  # pyright: ignore[reportAny]
         estimate_path = Path(str(args.estimate_log))  # pyright: ignore[reportAny]

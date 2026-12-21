@@ -11,6 +11,9 @@ export const PART = {
   NOTES: "notes",
   BIVOUAC: "bivouac",
   SATELLITE: "satellite",
+  // What each SNOTEL station sent (plan 14), written by its own step,
+  // msh-stations, not split out of data.json.
+  STATIONS: "stations",
 } as const;
 export type PartId = (typeof PART)[keyof typeof PART];
 export const PART_IDS: readonly PartId[] = Object.values(PART);
@@ -24,6 +27,7 @@ export const PART_FILE: Readonly<Record<PartId, string>> = {
   [PART.NOTES]: `${PARTS_DIRECTORY}notes.json`,
   [PART.BIVOUAC]: `${PARTS_DIRECTORY}bivouac.json`,
   [PART.SATELLITE]: DATA_FILE.SATELLITE,
+  [PART.STATIONS]: `${PARTS_DIRECTORY}stations.json`,
 };
 
 // The top-level field holding the moment this refresh produced the part, in
@@ -38,6 +42,7 @@ export const PART_TIME_FIELD: Readonly<Record<PartId, string>> = {
   [PART.NOTES]: PART_FIELD.REFRESHED_UTC,
   [PART.BIVOUAC]: PART_FIELD.REFRESHED_UTC,
   [PART.SATELLITE]: SATELLITE_FIELD.MADE_UTC,
+  [PART.STATIONS]: PART_FIELD.REFRESHED_UTC,
 };
 
 // What each part is called in words, for the page's stamps and the watch's email.
@@ -47,6 +52,7 @@ export const PART_NAME: Readonly<Record<PartId, string>> = {
   [PART.NOTES]: "the notes",
   [PART.BIVOUAC]: "the Bivouac status",
   [PART.SATELLITE]: "the satellite view",
+  [PART.STATIONS]: "the station readings",
 };
 
 const MS_PER_HOUR = 3_600_000;

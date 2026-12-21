@@ -1,0 +1,11 @@
+562:405770341:d=2026122012:HGT:surface:144 hour fcst:
+563:406262784:d=2026122012:TMP:surface:144 hour fcst:
+581:414046279:d=2026122012:TMP:2 m above ground:144 hour fcst:
+582:414923571:d=2026122012:SPFH:2 m above ground:144 hour fcst:
+583:416115898:d=2026122012:DPT:2 m above ground:144 hour fcst:
+584:417026475:d=2026122012:RH:2 m above ground:144 hour fcst:
+585:417804048:d=2026122012:APTMP:2 m above ground:144 hour fcst:
+596:425215212:d=2026122012:APCP:surface:138-144 hour acc fcst:
+597:425570302:d=2026122012:APCP:surface:0-6 day acc fcst:
+742:536511375:d=2026122012:PRES:PV=-2e-06 (Km^2/kg/s) surface:144 hour fcst:
+743:537577281:d=2026122012:VWSH:PV=-2e-06 (Km^2/kg/s) surface:144 hour fcst:

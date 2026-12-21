@@ -10,6 +10,12 @@
 // folder's notes.json and forecasters.json when it has them, or else the
 // copies data.json and forecast.json carried until plan 11 (the old page's
 // saved files have only those).
+//
+// The stations part (plan 14) is not split from those: its own step,
+// msh-stations, fetches it from NRCS. A folder whose parts/ holds one keeps
+// it. Any other gets the browser tests' sample (e2e/fixtures/stations.json.gz,
+// real readings as of the old page's saved refresh; e2e/README.md says how it
+// was made), so the page always has station readings to draw, with no fetch.
 
 import { execFileSync } from "node:child_process";
 import {
@@ -22,6 +28,7 @@ import {
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync } from "node:zlib";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const PIPELINE = join(ROOT, "pipeline");
@@ -35,6 +42,11 @@ const NOTES_COPY = {
   [NOTES_FILE.REPORTS]: { file: REFRESH_FILE.DATA, field: "notes" },
   [NOTES_FILE.FORECASTERS]: { file: REFRESH_FILE.FORECAST, field: "forecasters" },
 } as const;
+// The stations part's file under parts/ (pipeline/src/pipeline/parts_settings.py),
+// the sample used when a folder has none, and where its unpacked copy goes.
+const STATIONS_PART = "stations.json";
+const STATIONS_SAMPLE = join(ROOT, "e2e", "fixtures", `${STATIONS_PART}.gz`);
+const SAMPLE_FOLDER = "sample";
 // msh-parts by its function, so this works before its command is installed.
 const SPLIT_COMMAND = "from pipeline.parts import main; raise SystemExit(main())";
 
@@ -72,10 +84,21 @@ function partsIn(folder: string): PartFile[] {
     .map((name) => ({ key: `${PARTS_FOLDER}/${name}`, path: join(folder, name) }));
 }
 
+// The parts, with the sample stations part unpacked into `work` when they hold none.
+function withStations(parts: PartFile[], work: string): PartFile[] {
+  const key = `${PARTS_FOLDER}/${STATIONS_PART}`;
+  if (parts.some((part) => part.key === key)) return parts;
+  const folder = join(work, SAMPLE_FOLDER);
+  mkdirSync(folder, { recursive: true });
+  const path = join(folder, STATIONS_PART);
+  writeFileSync(path, gunzipSync(readFileSync(STATIONS_SAMPLE)));
+  return [...parts, { key, path }];
+}
+
 // Each part of the refresh in `from`, split into `work` when it has none.
 export function refreshParts(from: string, work: string): PartFile[] {
   const own = join(from, PARTS_FOLDER);
-  if (existsSync(own)) return partsIn(own);
+  if (existsSync(own)) return withStations(partsIn(own), work);
   const state = join(work, STATE_FOLDER);
   mkdirSync(state, { recursive: true });
   for (const file of Object.values(REFRESH_FILE)) copyFileSync(join(from, file), join(work, file));
@@ -97,5 +120,5 @@ export function refreshParts(from: string, work: string): PartFile[] {
     ],
     { cwd: ROOT, stdio: ["ignore", "ignore", "pipe"] },
   );
-  return partsIn(join(work, PARTS_FOLDER));
+  return withStations(partsIn(join(work, PARTS_FOLDER)), work);
 }

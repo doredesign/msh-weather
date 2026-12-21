@@ -27,6 +27,7 @@ The project record lives in the repo, in `docs/hub/`. **`docs/hub/README.md` is 
 | Changing the theme tokens                          | `src/styles/README.md`                                                                                                                 |
 | Changing what the Worker serves or its cron        | `src/lib/dataRoute.ts`, `src/lib/refreshWatchRun.ts` (both crons), `src/lib/refreshWatchTest.ts`, then `wrangler.jsonc`                |
 | Changing the 3D view's ground or its routes        | `plans/03-turn-the-mountain.md`, then `scripts/msh-terrain.py` and `scripts/msh-routes.py` (they write `r2/`; see README, Ground data) |
+| Changing "Snow at the stations"                    | `plans/14-snotel-stations.md`, then `src/lib/stationReadings.ts`, `src/client/stationsSection.ts`, `scripts/stations-ground.py`        |
 | Changing the share image (link previews)           | `plans/07-share-image.md`, then `src/pages/share.astro` and `scripts/share-image.mjs`                                                  |
 | Changing a mountain's settings, or adding one      | `mountains/README.md`, then `plans/08-more-mountains.md`                                                                               |
 | Changing the refresh pipeline or its schedule      | `pipeline/README.md`, then `.github/workflows/refresh.yml`                                                                             |

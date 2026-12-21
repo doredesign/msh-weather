@@ -21,6 +21,7 @@ export const SECTION = {
   MOUNTAIN: "mountain",
   SEVEN_DAY: "fc",
   SNOW_DEPTH: "season",
+  STATIONS: "stations",
   FORECASTERS: "fx",
   REPORTS: "reports",
   PARKS: "parks",
@@ -34,12 +35,14 @@ export const SECTION_ORDER: Record<Mode, readonly Section[]> = {
     SECTION.MOUNTAIN,
     SECTION.SEVEN_DAY,
     SECTION.SNOW_DEPTH,
+    SECTION.STATIONS,
     SECTION.FORECASTERS,
     SECTION.REPORTS,
     SECTION.MORE,
   ],
   [MODE.CLIMBING]: [
     SECTION.MOUNTAIN,
+    SECTION.STATIONS,
     SECTION.FORECASTERS,
     SECTION.REPORTS,
     SECTION.PARKS,
@@ -55,6 +58,7 @@ export const SECTION_NAMES: Record<Section, SectionNames> = {
   [SECTION.MOUNTAIN]: { title: "Weather on the mountain", tab: "Mountain" },
   [SECTION.SEVEN_DAY]: { title: "7-day forecast", tab: "7-day" },
   [SECTION.SNOW_DEPTH]: { title: "Snow depth this season", tab: "Depth" },
+  [SECTION.STATIONS]: { title: "Snow at the stations", tab: "Stations" },
   [SECTION.FORECASTERS]: { title: "What forecasters say", tab: "Forecasters" },
   [SECTION.REPORTS]: { title: "Latest reports", tab: "Reports" },
   [SECTION.PARKS]: { title: "The sno-parks", tab: "Sno-parks" },
@@ -62,6 +66,19 @@ export const SECTION_NAMES: Record<Section, SectionNames> = {
 };
 
 export const sectionAnchor = (section: Section): string => `sec-${section}`;
+
+// The phone's bottom bar holds this many sections and More, which opens a
+// sheet listing the rest. A section in NOT_A_MAIN_TAB never takes a place in
+// the bar: the stations section (plan 14) sits in the sheet, so the bar's four
+// stay the four readers know.
+export const MAIN_TABS = 4;
+const NOT_A_MAIN_TAB: readonly Section[] = [SECTION.STATIONS];
+
+export function tabSplit(mode: Mode): { main: Section[]; more: Section[] } {
+  const order = SECTION_ORDER[mode];
+  const main = order.filter((section) => !NOT_A_MAIN_TAB.includes(section)).slice(0, MAIN_TABS);
+  return { main, more: order.filter((section) => !main.includes(section)) };
+}
 
 const CLIMBING_HASH = `#${MODE.CLIMBING}`;
 

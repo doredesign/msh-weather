@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Map over the profile (SNOTEL stations, layout 5)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="_shared/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body>
+    <script src="_shared/data.js"></script>
+    <script src="_shared/stations.js"></script>
+    <script src="_shared/shell.js"></script>
+    <script>
+      // Layout 5: a map over the profile, and nothing that moves. The map (from
+      // above) and the profile (from the south) are drawn to the same width, so
+      // each station's dot sits straight above its stake. Picking a station on
+      // either only marks it and names it in the line under them. A station's
+      // readings and charts open over the page, never inside it: on a phone in
+      // the site's bottom sheet (as "More" does), on a wide screen in place of
+      // the list. Both keep one size, so stepping between stations moves nothing.
+      const { el, add, svg, fmt, stations, D } = SN;
+      const state = { selected: SN.deepest.key, range: "weeks", open: false };
+      const wideScreen = window.matchMedia("(min-width: 768px)");
+      const body = SN.page(5, "The map shows where each one is; under it, the same stations seen from the south, each a stake at its elevation, as tall as its snow is deep, in inches.");
+
+      const split = el("div", "md:grid md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:items-start md:gap-4");
+      const card = el("div", "overflow-hidden rounded-xl border border-line bg-sheet md:sticky md:top-4");
+      const mapHost = el("div", "");
+      const profileHost = el("div", "border-t border-line");
+      const side = el("div", "mt-4 md:mt-0");
+      add(body, add(split, add(card, mapHost, profileHost), side));
+
+      // The line under the pictures: which station is picked, in one fixed height.
+      const caption = el("div", "flex h-[4.25rem] items-center gap-3 border-t border-line px-4");
+      const captionName = el("p", "truncate text-[0.95rem] font-semibold text-ink");
+      const captionMeta = el("p", "truncate text-sm text-mute");
+      const captionDepth = el("p", "shrink-0 font-display text-lg font-bold tabular-nums");
+      const pill = "shrink-0 cursor-pointer rounded-full border border-line px-3.5 py-1.5 text-sm font-medium text-ink hover:border-mute focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
+      const captionOpen = el("button", pill, "Readings");
+      captionOpen.type = "button";
+      captionOpen.addEventListener("click", () => open(state.selected));
+      add(card, add(caption, add(el("div", "min-w-0 flex-1"), captionName, captionMeta), captionDepth, captionOpen));
+
+      const key = el("ul", "flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-3 text-sm text-mute");
+      const keyItem = (mark, text) => add(el("li", "flex items-center gap-2"), mark, el("span", "", text));
+      const stakeMark = (attrs, foot) => {
+        const mark = svg("svg", { width: 12, height: 18, viewBox: "0 0 12 18", class: "shrink-0" });
+        return add(mark, svg("line", { x1: 6, x2: 6, y1: 3, y2: 13, "stroke-width": 3.5, "stroke-linecap": "round", ...attrs }), foot);
+      };
+      const round = (stroke) => svg("circle", { cx: 6, cy: 13, r: 3.5, fill: "var(--color-sheet)", stroke, "stroke-width": 2 });
+      const hollow = svg("svg", { width: 12, height: 18, viewBox: "0 0 12 18", class: "shrink-0" });
+      add(hollow, svg("rect", { x: 3.5, y: 1.5, width: 5, height: 11, rx: 2.5, fill: "var(--color-sheet)", stroke: "var(--color-ink-soft)", "stroke-width": 1.5 }), svg("rect", { x: 2.5, y: 9.5, width: 7, height: 7, rx: 1, fill: "var(--color-sheet)", stroke: "var(--color-ink)", "stroke-width": 1.75, transform: "rotate(45 6 13)" }));
+      add(
+        key,
+        keyItem(stakeMark({ stroke: "var(--color-ink-soft)" }, round("var(--color-ink-soft)")), "Station, depth measured"),
+        keyItem(hollow, "Sno-park, depth estimated"),
+      );
+      const stretch = el("li", "basis-full text-xs");
+      add(card, add(key, stretch));
+
+      // The list: every station and sno-park, highest first. A row opens that station.
+      const list = el("div", "overflow-hidden rounded-xl border border-line bg-sheet");
+      add(side, list);
+      add(list, el("p", "border-b border-line px-4 py-2 text-xs text-mute", "Highest first: snow depth, its change in 24 hours, and the temperature now"));
+      const rows = [...stations.map((s) => ({ s })), ...D.parks.map((park) => ({ park }))].sort((a, b) => (b.s ?? b.park).elev_ft - (a.s ?? a.park).elev_ft);
+      const buttons = {};
+      const twoLines = (first, depth, second, extra) => {
+        const top = el("span", "flex items-baseline justify-between gap-3");
+        add(top, first, depth);
+        const bottom = el("span", "mt-0.5 flex items-center justify-between gap-3");
+        add(bottom, second, extra);
+        return add(el("span", "block min-w-0 flex-1"), top, bottom);
+      };
+      const chevron = () => add(svg("svg", { viewBox: "0 0 8 14", class: "h-3.5 w-2 shrink-0 text-mute", "aria-hidden": "true" }), svg("path", { d: "M1 1l6 6-6 6", fill: "none", stroke: "currentColor", "stroke-width": 1.75, "stroke-linecap": "round", "stroke-linejoin": "round" }));
+      for (const row of rows) {
+        const wrap = el("div", "border-b border-line last:border-b-0");
+        if (row.park) {
+          const line = el("div", "flex items-center gap-3 py-3 pr-9 pl-4");
+          const name = add(el("span", "flex min-w-0 items-center gap-2 text-[0.95rem] font-medium text-ink-soft"), el("span", "inline-block size-2 shrink-0 rotate-45 rounded-[2px] border-2 border-ink bg-sheet"), el("span", "truncate", row.park.name));
+          add(line, twoLines(name, el("span", "shrink-0 font-display text-lg font-bold text-ink-soft tabular-nums", fmt.inches(row.park.estimate_in)), el("span", "text-sm text-mute", `${fmt.feet(row.park.elev_ft)}, estimated`), el("span", "shrink-0 text-xs text-mute", `give or take ${row.park.give_or_take_in} in`)));
+          add(list, add(wrap, line));
+          continue;
+        }
+        const s = row.s;
+        const button = el("button", "flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus");
+        button.type = "button";
+        const extra = el("span", "flex shrink-0 items-center gap-2.5");
+        add(extra, s.now.depthStale ? el("span", "text-xs text-rose-dim", `no depth since ${fmt.day(s.now.depthTime)}`) : SN.changeChip(s.now.change24), el("span", "w-9 text-right text-sm text-ink-soft tabular-nums", fmt.degrees(s.now.temp)));
+        add(
+          button,
+          twoLines(
+            el("span", "truncate text-[0.95rem] font-semibold text-ink", s.name),
+            el("span", "shrink-0 font-display text-lg font-bold tabular-nums " + (s.now.depthStale ? "text-mute" : "text-ink"), fmt.inches(s.now.depth)),
+            el("span", "truncate text-sm text-mute", `${fmt.feet(s.elev_ft)}, ${fmt.whereShort(s)}`),
+            extra,
+          ),
+          chevron(),
+        );
+        buttons[s.key] = button;
+        button.addEventListener("click", () => open(s.key));
+        add(list, add(wrap, button));
+      }
+
+      // One station in full. The same content sits in the wide screen's panel
+      // (in place of the list) and in the phone's bottom sheet.
+      const iconButton = (label, path) => {
+        const button = el("button", "grid size-9 shrink-0 cursor-pointer place-items-center rounded-full border border-line text-ink hover:border-mute disabled:cursor-default disabled:opacity-35 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus");
+        button.type = "button";
+        button.setAttribute("aria-label", label);
+        add(button, add(svg("svg", { viewBox: "0 0 14 14", class: "size-3.5", "aria-hidden": "true" }), svg("path", { d: path, fill: "none", stroke: "currentColor", "stroke-width": 1.75, "stroke-linecap": "round", "stroke-linejoin": "round" })));
+        return button;
+      };
+      const CROSS = "M2 2l10 10M12 2L2 12";
+      const BACK = "M9 2L4 7l5 5";
+      function fullView(back) {
+        const head = el("div", "flex items-center gap-2");
+        const name = el("h3", "truncate font-display text-xl font-bold text-ink");
+        const meta = el("p", "truncate text-sm text-mute");
+        const higher = iconButton("The next station up", "M2 9l5-5 5 5");
+        const lower = iconButton("The next station down", "M2 5l5 5 5-5");
+        higher.addEventListener("click", () => step(-1));
+        lower.addEventListener("click", () => step(1));
+        add(head, add(el("div", "min-w-0 flex-1"), name, meta), higher, lower);
+        // The sheet closes with a cross; the panel goes back to the list by name.
+        let top = null;
+        if (back) {
+          top = el("button", "mb-3 flex cursor-pointer items-center gap-1.5 text-sm font-medium text-cyan-dim hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus");
+          top.type = "button";
+          add(top, add(svg("svg", { viewBox: "0 0 14 14", class: "size-3", "aria-hidden": "true" }), svg("path", { d: BACK, fill: "none", stroke: "currentColor", "stroke-width": 2, "stroke-linecap": "round", "stroke-linejoin": "round" })), el("span", "", back));
+          top.addEventListener("click", shut);
+        } else {
+          const close = iconButton("Close", CROSS);
+          close.addEventListener("click", shut);
+          add(head, close);
+        }
+        const content = el("div", "mt-4");
+        return {
+          top,
+          head,
+          content,
+          show(s) {
+            const at = stations.indexOf(s);
+            name.textContent = s.name;
+            meta.textContent = `${fmt.feet(s.elev_ft)}, ${fmt.whereShort(s)}`;
+            higher.disabled = at === 0;
+            lower.disabled = at === stations.length - 1;
+            SN.detail(content, s, state, setRange, { noTitle: true, noStaleNote: true });
+          },
+        };
+      }
+      // Wide screens: the panel takes the list's place, at one height.
+      const panel = el("div", "min-h-[46rem] rounded-xl border border-line bg-sheet p-5");
+      panel.hidden = true;
+      const panelView = fullView("All stations");
+      add(side, add(panel, panelView.top, panelView.head, panelView.content));
+
+      // Phones: the site's bottom sheet, at one height.
+      const sheet = el("dialog", "mx-0 mt-auto mb-0 h-[86dvh] max-h-none w-full max-w-full overflow-hidden rounded-t-2xl bg-sheet p-0 text-ink backdrop:bg-scrim");
+      const sheetView = fullView();
+      const sheetInner = el("div", "flex h-full flex-col");
+      const sheetTop = el("div", "shrink-0 border-b border-line px-5 pt-3 pb-3");
+      const sheetBody = el("div", "min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))]");
+      add(sheet, add(sheetInner, add(sheetTop, el("div", "mx-auto mb-3 h-1 w-10 rounded-full bg-line"), sheetView.head), add(sheetBody, sheetView.content)));
+      sheet.setAttribute("aria-label", "Station readings");
+      sheet.addEventListener("click", (event) => event.target === sheet && shut());
+      sheet.addEventListener("close", () => {
+        state.open = false;
+        document.documentElement.classList.remove("overflow-hidden");
+      });
+      add(document.body, sheet);
+
+      const pick = (k) => {
+        state.selected = k;
+        paint();
+      };
+      const redrawMap = SN.map(mapHost, state, pick, { rounded: "rounded-none", guide: true });
+      const redrawProfile = SN.profile(profileHost, state, pick, {
+        guide: true,
+        height: 210,
+        onStretch: (times) => (stretch.textContent = `Heights are drawn about ${Math.round(times)} times taller than distances. At true scale the mountain would be a low bump.`),
+      });
+      function open(key) {
+        state.selected = key;
+        state.open = true;
+        paint();
+        if (!wideScreen.matches && !sheet.open) {
+          document.documentElement.classList.add("overflow-hidden");
+          sheet.showModal();
+          sheetBody.scrollTop = 0;
+        }
+      }
+      function shut() {
+        state.open = false;
+        if (sheet.open) sheet.close();
+        paint();
+      }
+      function step(by) {
+        const next = stations[stations.indexOf(SN.byKey[state.selected]) + by];
+        if (next) pick(next.key);
+      }
+      function setRange(range) {
+        state.range = range;
+        paintFull();
+      }
+      function paintFull() {
+        const s = SN.byKey[state.selected];
+        const wide = wideScreen.matches;
+        panel.hidden = !(state.open && wide);
+        list.hidden = state.open && wide;
+        if (state.open) (wide ? panelView : sheetView).show(s);
+      }
+      function paint() {
+        const s = SN.byKey[state.selected];
+        redrawMap();
+        redrawProfile();
+        captionName.textContent = s.name;
+        captionMeta.textContent = `${fmt.feet(s.elev_ft)}, ${fmt.whereShort(s)}`;
+        captionDepth.textContent = fmt.inches(s.now.depth);
+        captionDepth.classList.toggle("text-mute", s.now.depthStale);
+        for (const other of stations) buttons[other.key].classList.toggle("bg-ice", other.key === state.selected);
+        paintFull();
+      }
+      wideScreen.addEventListener("change", () => {
+        if (sheet.open) sheet.close();
+        paint();
+      });
+      paint();
+    </script>
+  </body>
+</html>

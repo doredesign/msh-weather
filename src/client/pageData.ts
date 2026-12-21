@@ -48,14 +48,15 @@ async function fetchClimo(): Promise<ClimoData> {
 }
 
 export async function loadPageData(): Promise<PageData> {
-  const [estimate, forecast, notes, bivouac, climo] = await Promise.all([
+  const [estimate, forecast, notes, bivouac, stations, climo] = await Promise.all([
     fetchPart(PAGE_PART.ESTIMATE),
     fetchPart(PAGE_PART.FORECAST),
     fetchPart(PAGE_PART.NOTES),
     fetchPart(PAGE_PART.BIVOUAC),
+    fetchPart(PAGE_PART.STATIONS),
     fetchClimo(),
   ]);
-  const parts = readParts({ estimate, forecast, notes, bivouac });
+  const parts = readParts({ estimate, forecast, notes, bivouac, stations });
   for (const failure of partFailures(parts)) reportError(new Error(failure));
   return { parts, climo };
 }
@@ -75,5 +76,6 @@ export function readOf(parts: PageParts): ReadParts {
     forecast: parts[PAGE_PART.FORECAST].part,
     notes: parts[PAGE_PART.NOTES].part,
     bivouac: bivouac === null ? null : bivouac.access.bivouac,
+    stations: parts[PAGE_PART.STATIONS].part,
   };
 }

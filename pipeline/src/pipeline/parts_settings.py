@@ -17,6 +17,9 @@ class PartId(StrEnum):
     BIVOUAC = "bivouac"
     # Published on its own by msh-satellite, exactly as before plan 11.
     SATELLITE = "satellite"
+    # What each SNOTEL station sent, written by its own step, msh-stations
+    # (plan 14), not split out of data.json.
+    STATIONS = "stations"
 
 
 # The folder the new parts are published under, beside data.json and
@@ -31,15 +34,23 @@ PART_FILE: dict[PartId, str] = {
     PartId.NOTES: f"{PARTS_DIRECTORY}/notes.json",
     PartId.BIVOUAC: f"{PARTS_DIRECTORY}/bivouac.json",
     PartId.SATELLITE: "satellite.json",
+    PartId.STATIONS: f"{PARTS_DIRECTORY}/stations.json",
 }
 
-# The parts msh-parts writes; the satellite view writes its own.
+# The parts msh-parts writes, by splitting data.json and forecast.json. The
+# satellite view and the station readings are each written by a step of their
+# own (msh-satellite, msh-stations), so msh-parts neither writes nor removes them.
 SPLIT_PARTS: tuple[PartId, ...] = (
     PartId.ESTIMATE,
     PartId.FORECAST,
     PartId.NOTES,
     PartId.BIVOUAC,
 )
+
+# The parts msh-check holds to the data contract before the data job hands
+# them to publish: the split parts and the station readings, every part under
+# parts/. The satellite view is made and published by a job of its own.
+CHECKED_PARTS: tuple[PartId, ...] = (*SPLIT_PARTS, PartId.STATIONS)
 
 # A part whose source is older than this run's estimate by more than this was
 # not made by this refresh (plan 11, decision 3). One refresh takes well under
@@ -52,7 +63,8 @@ class PartField(StrEnum):
     """Fields msh-parts adds to the parts, beside the ones it moves."""
 
     # When this refresh produced the part, read from the stamp of the step
-    # that made its content (plan 11, decision 3).
+    # that made its content (plan 11, decision 3). msh-stations writes the
+    # same field into its own part, from its own clock.
     REFRESHED_UTC = "refreshed_utc"
     # In the estimate: the refreshed_utc of the forecast part whose model
     # ranges the projection ranges were built from (plan 11, decision 7).

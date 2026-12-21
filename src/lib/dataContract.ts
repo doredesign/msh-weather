@@ -17,6 +17,7 @@ import * as z from "zod/mini";
 import { estimatePart } from "./contractEstimate";
 import { forecastPart } from "./contractForecast";
 import { calendarDate, forecasterNotes, moment, parkReports } from "./contractShared";
+import { stationsPart } from "./contractStations";
 import { BIVOUAC_ACCESS_KEY, OPEN_FIELD } from "./contractValues";
 import { PART, type PartId } from "./dataParts";
 import { SATELLITE_FIELD, SATELLITE_IMAGE_FILE, SATELLITE_MAP_FILE } from "./settings";
@@ -86,7 +87,7 @@ export const satellitePart = z.object({
     .check(z.describe("the 3D view's top-down photos; absent from views made before plan 03")),
 });
 
-export { estimatePart, forecastPart };
+export { estimatePart, forecastPart, stationsPart };
 
 export const PART_SCHEMA = {
   [PART.ESTIMATE]: estimatePart,
@@ -94,6 +95,7 @@ export const PART_SCHEMA = {
   [PART.NOTES]: notesPart,
   [PART.BIVOUAC]: bivouacPart,
   [PART.SATELLITE]: satellitePart,
+  [PART.STATIONS]: stationsPart,
 } as const satisfies Record<PartId, z.ZodMiniType>;
 
 export type EstimatePart = z.output<typeof estimatePart>;
@@ -101,3 +103,4 @@ export type ForecastPart = z.output<typeof forecastPart>;
 export type NotesPart = z.output<typeof notesPart>;
 export type BivouacPart = z.output<typeof bivouacPart>;
 export type SatellitePart = z.output<typeof satellitePart>;
+export type { StationsPart } from "./contractStations";

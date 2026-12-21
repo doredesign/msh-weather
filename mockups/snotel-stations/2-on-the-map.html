@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>On the map (SNOTEL stations, layout 2)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="_shared/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body>
+    <script src="_shared/data.js"></script>
+    <script src="_shared/stations.js"></script>
+    <script src="_shared/shell.js"></script>
+    <script>
+      // Layout 2: a relief map with each station's depth in its pin, a strip of
+      // cards under it (swiped on a phone), and the chosen station in full.
+      const { el, add, fmt, stations } = SN;
+      const state = { selected: SN.deepest.key, range: "weeks" };
+      const body = SN.page(2, "The number in each pin is the snow depth there, in inches.");
+
+      const card = el("div", "overflow-hidden rounded-xl border border-line bg-sheet");
+      const scroller = el("div", "overflow-x-auto overscroll-x-contain");
+      const mapHost = el("div", "min-w-[600px]");
+      add(body, add(card, add(scroller, mapHost)));
+      add(card, el("p", "border-t border-line px-4 py-2 text-xs text-mute sm:hidden", "Slide the map sideways to see the stations to the east."));
+
+      const strip = el("div", "flex snap-x snap-mandatory gap-2.5 overflow-x-auto border-t border-line p-3 sm:p-4 lg:grid lg:grid-cols-4 lg:overflow-visible");
+      add(card, strip);
+      const cards = {};
+      for (const s of stations) {
+        const button = el("button", "");
+        button.type = "button";
+        const top = el("span", "block truncate text-sm font-semibold", s.name);
+        const meta = el("span", "block truncate text-xs text-mute", fmt.feet(s.elev_ft));
+        const depth = el("span", "mt-2 block font-display text-2xl font-bold tabular-nums", fmt.inches(s.now.depth));
+        const foot = el("span", "mt-1.5 flex items-center justify-between gap-2");
+        add(foot, s.now.depthStale ? el("span", "text-xs text-rose-dim", `since ${fmt.day(s.now.depthTime)}`) : SN.changeChip(s.now.change24), el("span", "text-sm text-ink-soft tabular-nums", fmt.degrees(s.now.temp)));
+        add(button, top, meta, depth, foot);
+        button.addEventListener("click", () => select(s.key, true));
+        cards[s.key] = button;
+        add(strip, button);
+      }
+      const panel = el("div", "mt-4 rounded-xl border border-line bg-sheet p-4 sm:p-6");
+      add(body, panel);
+
+      const redrawMap = SN.map(mapHost, state, (k) => select(k, false), { rounded: "rounded-none" });
+      function select(key, fromCard) {
+        state.selected = key;
+        paint();
+        const s = SN.byKey[key];
+        scroller.scrollTo({ left: s.fx * mapHost.clientWidth - scroller.clientWidth / 2, behavior: "smooth" });
+        if (!fromCard) cards[key].scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+      }
+      function paint() {
+        redrawMap();
+        for (const s of stations) {
+          const on = s.key === state.selected;
+          cards[s.key].setAttribute("aria-pressed", on);
+          cards[s.key].className =
+            "w-[9.5rem] shrink-0 cursor-pointer snap-start rounded-lg border p-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus lg:w-auto " +
+            (on ? "border-cyan-dim bg-ice" : "border-line bg-sheet hover:border-mute");
+        }
+        SN.detail(panel, SN.byKey[state.selected], state, (range) => {
+          state.range = range;
+          paint();
+        });
+      }
+      paint();
+    </script>
+  </body>
+</html>

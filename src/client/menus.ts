@@ -4,10 +4,9 @@
 
 import { MORE_ICON, tabIcon } from "../lib/icons";
 import type { Mode, Section } from "../lib/seasonView";
-import { SECTION_NAMES, SECTION_ORDER, sectionAnchor, SECTIONS } from "../lib/seasonView";
+import { SECTION_NAMES, SECTION_ORDER, sectionAnchor, SECTIONS, tabSplit } from "../lib/seasonView";
 import { byId, byIdOf, make, renderSvg, replaceChildren } from "./dom";
 
-const MAIN_TABS = 4;
 const CURRENT = "aria-current";
 const LOCATION = "location";
 const SECTION_KEY = "data-k";
@@ -69,22 +68,21 @@ export function renderMenus(mode: Mode): void {
   moreTab.addEventListener("click", () => {
     byIdOf("more-sheet", HTMLDialogElement).showModal();
   });
+  const tabs = tabSplit(mode);
   replaceChildren(byId("tabs"), [
-    ...order
-      .slice(0, MAIN_TABS)
-      .map((section) =>
-        make("li", "", [
-          sectionLink(section, TAB_CLASS, [
-            renderSvg(tabIcon(section)),
-            make("span", "", [SECTION_NAMES[section].tab]),
-          ]),
+    ...tabs.main.map((section) =>
+      make("li", "", [
+        sectionLink(section, TAB_CLASS, [
+          renderSvg(tabIcon(section)),
+          make("span", "", [SECTION_NAMES[section].tab]),
         ]),
-      ),
+      ]),
+    ),
     make("li", "", [moreTab]),
   ]);
   replaceChildren(
     byId("more-list-nav"),
-    order.slice(MAIN_TABS).map((section) => {
+    tabs.more.map((section) => {
       const here = make("span", "hidden text-sm font-medium", ["You're here"]);
       here.dataset["here"] = "";
       const link = sectionLink(section, SHEET_LINK_CLASS, [
@@ -117,7 +115,7 @@ function markCurrent(current: Section | null, mode: Mode): void {
     else link.removeAttribute(CURRENT);
     link.querySelector("[data-here]")?.classList.toggle("hidden", !isCurrent);
   }
-  const isInMore = current !== null && SECTION_ORDER[mode].slice(MAIN_TABS).includes(current);
+  const isInMore = current !== null && tabSplit(mode).more.includes(current);
   const moreTab = byId("more-tab");
   if (isInMore) moreTab.setAttribute(CURRENT, "true");
   else moreTab.removeAttribute(CURRENT);

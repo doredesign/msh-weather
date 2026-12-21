@@ -1,0 +1,179 @@
+---
+// Snow at the stations (plan 14): every SNOTEL station from above, on a relief
+// map, and from the south, as a stake on the skyline at its elevation, drawn to
+// one width so a dot sits straight above its stake. The page script fills the
+// marks, the line naming the picked station, and the list (highest first). A
+// station's readings open over the page, never inside it, so nothing moves:
+// in a bottom sheet below the widest layout (the More sheet's look), and in
+// place of the list beside the pictures on the widest, where the list and the
+// panel are one height.
+import reliefDark from "../assets/stations/relief-dark.webp";
+import reliefLight from "../assets/stations/relief-light.webp";
+import { SECTION, SECTION_NAMES, sectionAnchor } from "../lib/seasonView";
+import { GROUND } from "../lib/stationsGround";
+import {
+  CLOSE,
+  KEY_PARK,
+  KEY_STATION,
+  LIST_HEAD,
+  READINGS_BUTTON,
+  SHEET_NAME,
+} from "../lib/stationText";
+import SectionTitle from "./SectionTitle.astro";
+
+const FULL_VIEW = "min-w-0";
+---
+
+<section
+  id={sectionAnchor(SECTION.STATIONS)}
+  data-sec={SECTION.STATIONS}
+  aria-labelledby="h-stations"
+  class="scroll-mt-16 border-t border-line py-12 lg:scroll-mt-6"
+>
+  <SectionTitle id="h-stations">{SECTION_NAMES[SECTION.STATIONS].title}</SectionTitle>
+  <p class="mt-2 max-w-3xl leading-relaxed text-mute" id="stations-sub"></p>
+  <div
+    id="stations-body"
+    class="mt-6 xl:grid xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] xl:items-start xl:gap-4"
+  >
+    <div class="overflow-hidden rounded-xl border border-line bg-sheet xl:sticky xl:top-4">
+      <div class="relative">
+        <picture>
+          <source srcset={reliefDark.src} media="(prefers-color-scheme: dark)" />
+          <img
+            src={reliefLight.src}
+            width={GROUND.image.width}
+            height={GROUND.image.height}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            class="block h-auto w-full"
+          />
+        </picture>
+        <div id="stations-map"></div>
+      </div>
+      <div id="stations-profile" class="min-h-[210px] border-t border-line"></div>
+      <div class="flex h-[4.25rem] items-center gap-3 border-t border-line px-4">
+        <div class="min-w-0 flex-1">
+          <p id="stations-picked-name" class="truncate text-[0.95rem] font-semibold"></p>
+          <p id="stations-picked-place" class="truncate text-sm text-mute"></p>
+        </div>
+        <p
+          id="stations-picked-depth"
+          class="shrink-0 font-display text-lg font-bold tabular-nums"
+        ></p>
+        <button
+          type="button"
+          id="stations-open"
+          class="shrink-0 cursor-pointer rounded-full border border-line px-3.5 py-1.5 text-sm font-medium hover:border-mute"
+        >
+          {READINGS_BUTTON}
+        </button>
+      </div>
+      <ul
+        class="flex flex-wrap gap-x-5 gap-y-1 border-t border-line px-4 py-3 text-sm text-mute"
+        aria-label="Key"
+      >
+        <li class="flex items-center gap-2">
+          <svg
+            width="12"
+            height="18"
+            viewBox="0 0 12 18"
+            class="shrink-0 text-ink-soft"
+            aria-hidden="true"
+          >
+            <line
+              x1="6"
+              x2="6"
+              y1="3"
+              y2="13"
+              stroke="currentColor"
+              stroke-width="3.5"
+              stroke-linecap="round"
+            ></line>
+            <circle
+              cx="6"
+              cy="13"
+              r="3.5"
+              class="fill-sheet"
+              stroke="currentColor"
+              stroke-width="2"
+            ></circle>
+          </svg>
+          {KEY_STATION}
+        </li>
+        <li class="flex items-center gap-2">
+          <svg width="12" height="18" viewBox="0 0 12 18" class="shrink-0" aria-hidden="true">
+            <rect
+              x="3.5"
+              y="1.5"
+              width="5"
+              height="11"
+              rx="2.5"
+              class="fill-sheet stroke-ink-soft"
+              stroke-width="1.5"
+            ></rect>
+            <rect
+              x="2.5"
+              y="9.5"
+              width="7"
+              height="7"
+              rx="1"
+              class="fill-sheet stroke-ink"
+              stroke-width="1.75"
+              transform="rotate(45 6 13)"
+            ></rect>
+          </svg>
+          {KEY_PARK}
+        </li>
+        <li class="basis-full text-xs" id="stations-stretch"></li>
+      </ul>
+    </div>
+    <div class="mt-4 xl:mt-0">
+      <!-- As tall as the panel that takes its place, so nothing under it shifts. -->
+      <div
+        id="stations-list-card"
+        class="overflow-hidden rounded-xl border border-line bg-sheet xl:min-h-[52rem]"
+      >
+        <p class="border-b border-line px-4 py-2 text-xs text-mute">{LIST_HEAD}</p>
+        <div id="stations-list"></div>
+      </div>
+      <div
+        id="stations-panel"
+        hidden
+        class="rounded-xl border border-line bg-sheet px-5 pb-5 xl:min-h-[52rem]"
+      >
+        <div id="stations-panel-view" class={FULL_VIEW}></div>
+      </div>
+    </div>
+  </div>
+  <p class="mt-4 max-w-3xl text-sm leading-relaxed text-mute">
+    Readings: USDA NRCS SNOTEL, shown as the stations sent them, before NRCS checks them. A dashed
+    line crosses a stretch with no reading. The sno-park depths are estimates worked out from these
+    stations, not measurements.
+  </p>
+</section>
+<dialog
+  id="stations-sheet"
+  aria-label={SHEET_NAME}
+  class="mx-0 mt-auto mb-0 h-[86dvh] max-h-none w-full max-w-full overflow-hidden rounded-t-2xl bg-sheet p-0 text-ink backdrop:bg-scrim xl:hidden"
+>
+  <div class="mx-auto flex h-full max-w-xl flex-col">
+    <div class="shrink-0 border-b border-line px-5 pt-3 pb-2">
+      <div class="mx-auto h-1 w-10 rounded-full bg-line" aria-hidden="true"></div>
+      <div class="mt-1 flex justify-end">
+        <button
+          type="button"
+          id="stations-sheet-close"
+          class="h-10 cursor-pointer rounded-full px-4 text-sm font-medium text-cyan-dim hover:bg-ice"
+        >
+          {CLOSE}
+        </button>
+      </div>
+    </div>
+    <div
+      id="stations-sheet-view"
+      class={`${FULL_VIEW} flex-1 overflow-y-auto overscroll-contain px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))]`}
+    ></div>
+  </div>
+</dialog>

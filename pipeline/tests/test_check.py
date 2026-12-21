@@ -1,4 +1,5 @@
 import datetime as dt
+import gzip
 import json
 import shutil
 from pathlib import Path
@@ -13,13 +14,17 @@ from pipeline.check import (
     find_problems,
     main,
 )
-from pipeline.json_shape import read_json
+from pipeline.json_shape import parse_json, read_json
 from pipeline.mountain_read import config_path, read_mountain
 from pipeline.parts_settings import PART_FILE, PartId
 from pipeline.settings import PACIFIC
 
 REFERENCE = Path(__file__).parents[2] / "reference" / "artifact-2026-12-02"
 REFERENCE_DAY = dt.date(2026, 12, 2)
+# A real stations part, kept with the page's test data (src/lib/testing/refreshParts.ts).
+STATIONS_PART = (
+    Path(__file__).parents[2] / "src" / "lib" / "testing" / "stations-2026-12-20.json.gz"
+)
 ST_HELENS = read_mountain(config_path("mt-st-helens"))
 
 type Json = dict[str, object]
@@ -336,3 +341,29 @@ def test_main_fails_when_every_part_is_held(
     _ = write_part(tmp_path, PartId.ESTIMATE, {"refreshed_utc": "2026-12-02T22:56:58+00:00"})
     assert main([str(tmp_path), *logs]) == 1
     assert "every part this run produced fails the data contract (estimate)" in caplog.text
+
+
+# Plan 14: the stations part's lists are read by position, so msh-check holds a
+# part whose lists do not line up, which its schema cannot say.
+def stations_part() -> Json:
+    return node(parse_json(gzip.decompress(STATIONS_PART.read_bytes()), str(STATIONS_PART)))
+
+
+def test_main_holds_a_stations_part_whose_lists_do_not_line_up(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    logs = fresh_folder(tmp_path)
+    stations = write_part(tmp_path, PartId.STATIONS, stations_part())
+    assert main([str(tmp_path), *logs]) == 0
+    assert stations.exists()
+    assert "Held the stations part" not in capsys.readouterr().out
+
+    short = stations_part()
+    _ = cast("list[object]", node(short, "stations", "jl", "hourly")["depth"]).pop()
+    _ = write_part(tmp_path, PartId.STATIONS, short)
+    assert main([str(tmp_path), *logs]) == 1
+    assert not stations.exists()
+    line = capsys.readouterr().out
+    assert "::warning::Held the stations part" in line
+    assert "stations.jl.hourly.depth: expected 337 values" in line
+    assert "(found 336 values)" in line

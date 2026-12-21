@@ -2,7 +2,8 @@
 // on each change, so every view reads the same choices. The parts the page
 // read are in `parts`, each with what went wrong when it could not be read;
 // a view that draws from a part takes its state with that part read
-// (EstimateState, ForecastState), so it never meets a part that is not there.
+// (EstimateState, ForecastState, StationsState), so it never meets a part that
+// is not there.
 
 import type {
   BivouacAccess,
@@ -10,6 +11,7 @@ import type {
   EstimatePart,
   ForecastPart,
   NotesPart,
+  StationsPart,
 } from "../lib/dataShapes";
 import type { PageParts } from "../lib/pageParts";
 import type { Mode } from "../lib/seasonView";
@@ -44,6 +46,12 @@ export interface ForecastState extends PageState {
   bivouac: BivouacAccess | null;
 }
 export interface SevenDayState extends EstimateState, ForecastState {}
+// The stations section (plan 14): the station readings, and the estimate for
+// the sno-parks it marks among them, null when the estimate could not be read.
+export interface StationsState extends PageState {
+  stations: StationsPart;
+  estimate: EstimatePart | null;
+}
 
 // Each part the page drew from, or null when it could not be read.
 export interface ReadParts {
@@ -51,6 +59,7 @@ export interface ReadParts {
   forecast: ForecastPart | null;
   notes: NotesPart | null;
   bivouac: BivouacAccess | null;
+  stations: StationsPart | null;
 }
 
 let current: PageState | null = null;

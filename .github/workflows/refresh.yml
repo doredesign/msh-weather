@@ -25,7 +25,9 @@
 #            state/scorecard.json (plan 10; a failure keeps the old one),
 #            splits this run's data into the published parts (plan 11:
 #            each part it could not produce, such as a forecast taken from the
-#            live site, is left out, and its live copy stays), and
+#            live site, is left out, and its live copy stays), fetches what
+#            each SNOTEL station sent as a part of its own (plan 14; a failure
+#            keeps the live one), and
 #            the sanity checks, which refuse
 #            a forecast log or an estimate log shorter than the one downloaded.
 #            Hands this run's state on as the `new-state` artifact.
@@ -42,13 +44,21 @@
 #            view's ground and past seasons come from the live site, where
 #            the Worker serves them from the bucket (plan 08, B2).
 #            A failure keeps the live image; the run goes on.
+#   sources  no key, read-only token, after data, beside satellite and share
+#            (plan 13). Fetches the candidate inputs (humidity for each
+#            source, ECMWF at 0.1 degree, RRFS), writes this run's one file
+#            of the source log (what every source said at each station and
+#            level), and scores the sources against what the stations
+#            measured. Nothing the page shows comes from it, and each step
+#            may fail alone: the run goes on and the bucket keeps what it has.
 #   publish  environment `r2`; with `state`, the only jobs that see the R2 key
 #            pair, each on one step. Uploads data.json and forecast.json, each
 #            part under parts/ that this run produced (logging each one held
 #            back), the
 #            satellite images and their JSON when this run made them, the
 #            share image when this run made one, and then the state, to the
-#            msh-weather-data bucket. The Worker serves
+#            msh-weather-data bucket; last, in a step of its own, this run's
+#            source log file and the sources' scorecard (plan 13). The Worker serves
 #            /data/ from it, and only the published names, so state/ stays
 #            private.
 #
@@ -80,7 +90,10 @@ env:
   R2_BUCKET: msh-weather-data
   # The published parts (plan 11, ADR-0027), each at parts/<part>.json.
   # The satellite view is a part too, published by its own job as before.
-  PARTS: estimate forecast notes bivouac
+  # `stations` (plan 14) is written by its own step, msh-stations, not split
+  # out of data.json by msh-parts; it is last, so the share job's loop over
+  # the live parts is not cut short by a stations part that is not live yet.
+  PARTS: estimate forecast notes bivouac stations
   STATE_FILES: >-
     forecast_log.json notes.json forecasters.json source_hashes.json
     estimate_log.json reported_depths.json
@@ -88,6 +101,10 @@ env:
   # to stop: the scorecard of the estimate's misses (plan 10, ADR-0026).
   # Downloaded when there, so a run whose scorecard fails keeps the old one.
   DERIVED_STATE_FILES: scorecard.json
+  # The source log (plan 13): one file per refresh, written once, under
+  # state/source_log/<YYYY-MM>/ in the bucket. The scores read this month
+  # and the two before it.
+  SOURCE_LOG_MONTHS_BACK: 0 1 2
   # The mountain this refresh is for: its config is mountains/$MOUNTAIN_ID.json
   # and its ground data sits under its id in the bucket. One mountain until
   # plan 08's stage D runs a matrix of them.
@@ -141,6 +158,23 @@ jobs:
             test -s "ground/$name"
             echo "downloaded ground/$MOUNTAIN_ID/$name ($(wc -c < "ground/$name") bytes)"
           done
+      - name: Download the source log's recent months from R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        # Plan 13. Only the scores read these, so this step may fail alone:
+        # the scorecard is then thin or not written, and nothing is lost,
+        # since no run rewrites a file of the source log.
+        continue-on-error: true
+        run: |
+          for back in $SOURCE_LOG_MONTHS_BACK; do
+            month=$(date -u -d "$(date -u +%Y-%m-15) -$back month" +%Y-%m)
+            mkdir -p "source_log/$month"
+            aws s3 sync "s3://$R2_BUCKET/state/source_log/$month/" "source_log/$month/" \
+              --endpoint-url "$R2_ENDPOINT" --region auto --only-show-errors
+            echo "source log $month: $(find "source_log/$month" -name '*.json' | wc -l) refreshes"
+          done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: state
@@ -151,6 +185,13 @@ jobs:
         with:
           name: ground
           path: ground/
+          if-no-files-found: ignore
+          retention-days: 1
+      # Apart from `state`, so the data job does not carry it around.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: past-source-log
+          path: source_log/
           if-no-files-found: ignore
           retention-days: 1
 
@@ -242,7 +283,8 @@ jobs:
           forecast() {
             uv run --project pipeline --no-sync msh-forecast \
               --out out/forecast.json --log state/forecast_log.json \
-              --notes state/forecasters.json --cache raw.pkl
+              --notes state/forecasters.json --cache raw.pkl \
+              --rows out/rows.json
           }
           if forecast || forecast; then
             exit 0
@@ -278,6 +320,15 @@ jobs:
         # parts, so a failure here (a field in no part, an impossible time)
         # stops the run, and every live part stays.
         run: uv run --project pipeline --no-sync msh-parts out --state state
+      - name: Station readings
+        # Plan 14. What each SNOTEL station sent, day by day this season and
+        # hour by hour for two weeks, from NRCS in two requests, written as
+        # out/parts/stations.json: a part of its own, which msh-parts does not
+        # write. It runs after the estimate, so its requests never crowd the
+        # estimate's own to the same service. A failed fetch writes nothing:
+        # the live part stays and the run goes on.
+        continue-on-error: true
+        run: uv run --project pipeline --no-sync msh-stations out
       - name: Sanity checks
         run: >
           uv run --project pipeline --no-sync msh-check out
@@ -287,9 +338,12 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: data
+          # rows.json is for the sources job (plan 13); a run that kept the
+          # live forecast has none, and nothing publishes it.
           path: |
             out/data.json
             out/forecast.json
+            out/rows.json
             out/parts/
           if-no-files-found: error
           retention-days: 5
@@ -421,8 +475,75 @@ jobs:
           if-no-files-found: ignore
           retention-days: 5
 
+  sources:
+    needs: [state, data]
+    # Plan 13. Needs this run's forecast and its rows; never holds anything up.
+    if: ${{ !cancelled() && needs.data.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: data
+          path: out
+      - name: Take the source log's recent months
+        # Missing when the state job could not download them, or on the very
+        # first run; the scores then cover this run alone.
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: past-source-log
+          path: source_log
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version-file: pipeline/.python-version
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: ${{ env.UV_VERSION }}
+          enable-cache: true
+          cache-dependency-glob: pipeline/uv.lock
+      - name: Install (with numpy and pygrib)
+        run: uv sync --project pipeline --locked --no-default-groups --group forecast
+      - name: Candidate inputs
+        # Inputs no number on the page uses yet (humidity for each source,
+        # ECMWF at 0.1 degree, RRFS), from the AWS copies and ECMWF's open
+        # data. A set that fails is left out; the entry is written without it.
+        continue-on-error: true
+        timeout-minutes: 15
+        run: uv run --project pipeline --no-sync msh-candidates --out out/candidates.json
+      - name: Add this run to the source log
+        # One new file, new/source_log/<YYYY-MM>/<refresh time>.json. A run
+        # that kept the live forecast has no rows.json and is not logged.
+        continue-on-error: true
+        timeout-minutes: 5
+        run: >
+          uv run --project pipeline --no-sync msh-source-log out/forecast.json
+          --rows out/rows.json --candidates out/candidates.json
+          --out-dir new/source_log
+      - name: Score the sources against the stations
+        # Changes no number the page shows. A failure writes nothing, so the
+        # scorecard in the bucket stays.
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          mkdir -p source_log new/source_log
+          uv run --project pipeline --no-sync msh-source-score \
+            --log-dir source_log --log-dir new/source_log \
+            --out new/source_scorecard.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: source-log
+          path: new/
+          if-no-files-found: ignore
+          retention-days: 5
+
   publish:
-    needs: [data, satellite, share]
+    needs: [data, satellite, share, sources]
     # The data alone is enough to publish; the satellite view and the share
     # image are optional.
     if: ${{ !cancelled() && needs.data.result == 'success' }}
@@ -454,6 +575,13 @@ jobs:
         with:
           name: share
           path: out
+      - name: Take this run's source log file and scorecard
+        # Missing when the sources job made neither; the bucket keeps its own.
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: source-log
+          path: sources
       - name: Upload to R2
         env:
           AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
@@ -470,13 +598,15 @@ jobs:
           }
           upload data.json application/json
           upload forecast.json application/json
-          # Plan 11: each part this run produced, under parts/. A part
-          # msh-parts held back is not in out/parts/, so its live copy stays.
+          # Plan 11: each part this run produced, under parts/. A part its
+          # step held back (msh-parts, or msh-stations for the station
+          # readings) or msh-check refused is not in out/parts/, so its live
+          # copy stays.
           for part in $PARTS; do
             if [ -f "out/parts/$part.json" ]; then
               upload "parts/$part.json" application/json
             else
-              echo "::warning::held the $part part this run; the live one stays (see the data job's 'Split into the published parts' step)"
+              echo "::warning::held the $part part this run; the live one stays (see the data job's 'Split into the published parts', 'Station readings' and 'Sanity checks' steps)"
             fi
           done
           # The images before their JSON, so the page never reads dates for
@@ -519,3 +649,33 @@ jobs:
               --only-show-errors
             echo "uploaded state/$name"
           done
+      - name: Upload the source log to R2
+        env:
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_ENDPOINT: https://${{ vars.CLOUDFLARE_ACCOUNT_ID }}.r2.cloudflarestorage.com
+        # Plan 13. After everything the page reads, and allowed to fail alone.
+        # Only this run's one file goes up, under its own name, so no run can
+        # overwrite another's.
+        continue-on-error: true
+        run: |
+          if [ -d sources/source_log ]; then
+            aws s3 cp sources/source_log/ "s3://$R2_BUCKET/state/source_log/" --recursive \
+              --endpoint-url "$R2_ENDPOINT" --region auto \
+              --content-type application/json \
+              --cache-control "private, no-store" \
+              --only-show-errors
+            echo "uploaded $(find sources/source_log -name '*.json' | wc -l) source log file(s)"
+          else
+            echo "::warning::no source log file this run (see the sources job)"
+          fi
+          if [ -f sources/source_scorecard.json ]; then
+            aws s3 cp sources/source_scorecard.json "s3://$R2_BUCKET/state/source_scorecard.json" \
+              --endpoint-url "$R2_ENDPOINT" --region auto \
+              --content-type application/json \
+              --cache-control "private, no-store" \
+              --only-show-errors
+            echo "uploaded state/source_scorecard.json"
+          else
+            echo "::warning::no sources scorecard this run; the one in the bucket stays"
+          fi

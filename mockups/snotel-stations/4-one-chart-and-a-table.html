@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>One chart and a table (SNOTEL stations, layout 4)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="_shared/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body>
+    <script src="_shared/data.js"></script>
+    <script src="_shared/stations.js"></script>
+    <script src="_shared/shell.js"></script>
+    <script>
+      // Layout 4: all six depth lines in one chart with the chosen station in
+      // color, a small map beside it, and every reading in one table.
+      const { el, add, fmt, stations } = SN;
+      const state = { selected: SN.deepest.key, range: "weeks" };
+      const body = SN.page(4, "One line per station. Pick a line, a pin or a row to bring that station forward.");
+
+      const card = el("div", "rounded-xl border border-line bg-sheet p-4 sm:p-6");
+      const head = el("div", "flex flex-wrap items-center justify-between gap-3");
+      const title = el("p", "text-sm text-mute", "Snow depth, in");
+      add(head, title, SN.pillSwitch("Time range", SN.RANGES, state.range, (v) => ((state.range = v), paint())));
+      const split = el("div", "mt-3 lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-6");
+      const chartHost = el("div", "min-w-0");
+      const side = el("div", "mt-4 min-w-0 lg:mt-0");
+      const mapHost = el("div", "");
+      const chosen = el("div", "mt-3");
+      add(body, add(card, head, add(split, chartHost, add(side, mapHost, chosen))));
+
+      const tableCard = el("div", "mt-4 overflow-x-auto rounded-xl border border-line bg-sheet");
+      const table = el("table", "w-full min-w-[640px] border-collapse text-sm");
+      const header = el("tr", "border-b border-line text-left text-xs text-mute");
+      ["Station", "Snow depth", "24 hours", "7 days", "Temperature", "Water in the snow", "Precipitation, 24 hours"].forEach((text, i) =>
+        add(header, el("th", "px-3 py-2.5 font-normal " + (i === 0 ? "sticky left-0 bg-sheet pl-4" : i === 2 || i === 3 ? "" : "text-right"), text)),
+      );
+      add(table, add(el("thead"), header));
+      const tbody = el("tbody");
+      const rows = {};
+      for (const s of stations) {
+        const n = s.now;
+        const tr = el("tr", "cursor-pointer border-b border-line last:border-b-0");
+        const first = el("th", "sticky left-0 px-3 py-2.5 pl-4 text-left font-normal");
+        const pick = el("button", "cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus");
+        pick.type = "button";
+        add(pick, el("span", "block font-semibold whitespace-nowrap text-ink", s.name), el("span", "block text-xs whitespace-nowrap text-mute", `${fmt.feet(s.elev_ft)}, ${fmt.whereShort(s)}`));
+        const cell = (text, className) => el("td", "px-3 py-2.5 tabular-nums " + (className ?? "text-right"), text);
+        const day = el("td", "px-3 py-2.5");
+        add(day, n.depthStale ? el("span", "text-xs whitespace-nowrap text-rose-dim", `since ${fmt.day(n.depthTime)}`) : (SN.changeChip(n.change24) ?? el("span", "text-xs whitespace-nowrap text-mute", "no reading then")));
+        const week = el("td", "px-3 py-2.5");
+        add(week, n.depthStale ? null : SN.changeChip(n.change7d));
+        add(tr, add(first, pick), cell(fmt.inches(n.depth), "text-right font-display text-base font-bold whitespace-nowrap " + (n.depthStale ? "text-mute" : "text-ink")), day, week, cell(`${fmt.degrees(n.temp)}`), cell(fmt.tenths(n.water)), cell(fmt.tenths(n.precip24)));
+        tr.addEventListener("click", () => select(s.key));
+        rows[s.key] = { tr, first };
+        add(tbody, tr);
+      }
+      add(body, add(tableCard, add(table, tbody)));
+
+      const redrawChart = SN.sixLines(chartHost, state, select);
+      const redrawMap = SN.map(mapHost, state, select, { small: true });
+      function select(key) {
+        state.selected = key;
+        paint();
+      }
+      function paint() {
+        redrawChart();
+        redrawMap();
+        const s = SN.byKey[state.selected];
+        chosen.textContent = "";
+        add(chosen, el("p", "font-display text-lg font-bold text-ink", s.name), el("p", "text-sm text-mute", `${fmt.feet(s.elev_ft)}, ${fmt.where(s)}`), SN.staleNote(s));
+        for (const other of stations) {
+          const on = other.key === state.selected;
+          rows[other.key].tr.classList.toggle("bg-ice", on);
+          rows[other.key].first.classList.toggle("bg-ice", on);
+          rows[other.key].first.classList.toggle("bg-sheet", !on);
+        }
+      }
+      paint();
+    </script>
+  </body>
+</html>

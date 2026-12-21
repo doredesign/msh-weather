@@ -24,6 +24,7 @@ from pipeline.json_shape import (
 from pipeline.mountain import (
     Access,
     Box,
+    ContextStation,
     Estimate,
     Formula,
     Level,
@@ -67,6 +68,7 @@ class Key(StrEnum):
     POINT = "point"
     SEASON = "season"
     STATIONS = "stations"
+    CONTEXT_STATIONS = "context_stations"
     TRIPLET = "triplet"
     NOHRSC_ID = "nohrsc_id"
     PARKS = "parks"
@@ -170,6 +172,23 @@ def _station(value: JsonObject, where: str) -> Station:
         elev_ft=_int(value, Key.ELEV_FT, where),
         nws_grid=_str(value, Key.NWS_GRID, where),
         nohrsc_id=_optional_str(value, Key.NOHRSC_ID, where),
+    )
+
+
+def _context_stations(container: JsonObject, where: str) -> tuple[ContextStation, ...]:
+    """The stations shown for context only; a config without the list has none."""
+    if Key.CONTEXT_STATIONS not in container:
+        return ()
+    return tuple(
+        ContextStation(
+            key=_str(value, Key.KEY, at),
+            name=_str(value, Key.NAME, at),
+            triplet=_str(value, Key.TRIPLET, at),
+            lat=_number(value, Key.LAT, at),
+            lon=_number(value, Key.LON, at),
+            elev_ft=_int(value, Key.ELEV_FT, at),
+        )
+        for value, at in _objects(container, Key.CONTEXT_STATIONS, where)
     )
 
 
@@ -279,6 +298,7 @@ def to_mountain(value: object, where: str) -> Mountain:
         points=tuple(_point(item, at) for item, at in _objects(config, Key.POINTS, where)),
         levels=tuple(_level(item, at) for item, at in _objects(config, Key.LEVELS, where)),
         stations=tuple(_station(item, at) for item, at in _objects(config, Key.STATIONS, where)),
+        context_stations=_context_stations(config, where),
         parks=tuple(_park(item, at) for item, at in _objects(config, Key.PARKS, where)),
         access=_access(config, where),
     )
@@ -290,13 +310,17 @@ def _check_references(mountain: Mountain, where: str) -> None:
     """Every key is unique, and every name a level, park or formula uses exists."""
     points = [point.key for point in mountain.points]
     stations = [station.key for station in mountain.stations]
-    for kind, keys in (("point", points), ("station", stations)):
+    shown = [*stations, *(station.key for station in mountain.context_stations)]
+    triplets = [s.triplet for s in (*mountain.stations, *mountain.context_stations)]
+    for kind, keys in (
+        ("point keys", points),
+        ("station keys", shown),
+        ("station triplets", triplets),
+    ):
         if len(set(keys)) != len(keys):
-            raise ShapeError(f"{where}: {kind} keys repeat: {keys}")
-    if set(points) & set(stations):
-        raise ShapeError(
-            f"{where}: a station key is also a point key: {set(points) & set(stations)}"
-        )
+            raise ShapeError(f"{where}: {kind} repeat: {keys}")
+    if set(points) & set(shown):
+        raise ShapeError(f"{where}: a station key is also a point key: {set(points) & set(shown)}")
     for user, point in [(level.id, level.point) for level in mountain.levels] + [
         (park.key, park.point) for park in mountain.parks
     ]:

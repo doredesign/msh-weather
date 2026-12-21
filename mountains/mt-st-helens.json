@@ -109,6 +109,16 @@
       "nohrsc_id": null
     }
   ],
+  "context_stations": [
+    {
+      "key": "sp",
+      "name": "Spirit Lake",
+      "triplet": "777:WA:SNTL",
+      "lat": 46.26113,
+      "lon": -122.1772,
+      "elev_ft": 3520
+    }
+  ],
   "parks": [
     {
       "key": "marble",

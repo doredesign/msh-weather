@@ -101,46 +101,27 @@ export function stationReportUrl(triplet: string): string {
   return `${NRCS_REPORT_URL}${triplet}${NRCS_REPORT_QUERY}`;
 }
 
+// Which sno-park's estimate each station is used for. What the stations read
+// is in "Snow at the stations" (plan 14), the one place the page shows it.
 export interface StationRow {
   key: StationKey;
   name: string;
   url: string;
   elevation: string;
-  depth: number | null;
-  change: string;
   use: string;
-}
-
-function weekChange(
-  series: EstimatePart["stations"][StationKey]["series"],
-  depth: number | null,
-): string {
-  const weekAgo = series.length > 7 ? series[series.length - 8]?.[1] : undefined;
-  if (depth === null || weekAgo === undefined) return "–";
-  const change = depth - weekAgo;
-  return `${change > 0 ? "+" : ""}${String(Math.round(change))} in`;
 }
 
 export function stationRows(estimate: EstimatePart): StationRow[] {
   return STATION_ORDER.map((key) => {
     const station = estimate.stations[key];
-    const depth = station.latest?.depth ?? station.series.at(-1)?.[1] ?? null;
     return {
       key,
       name: station.name,
       url: stationReportUrl(station.triplet),
       elevation: `${formatNumber(station.elev)} ft`,
-      depth,
-      change: weekChange(station.series, depth),
       use: STATION_USE[key],
     };
   });
-}
-
-export function stationsPeek(rows: readonly StationRow[]): string {
-  const deepest = [...rows].sort((first, second) => (second.depth ?? 0) - (first.depth ?? 0))[0];
-  if (deepest === undefined) return "";
-  return `${String(rows.length)} stations; the deepest is ${deepest.name} with ${formatInches(deepest.depth)} in`;
 }
 
 export interface NoteCard {

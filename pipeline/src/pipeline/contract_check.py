@@ -7,6 +7,12 @@ from OUT_DIR/parts/, so the publish job does not upload it and the part's last
 good copy stays live, and the run's log names each field and value that did
 not fit. When every part this run produced is held, the run fails.
 
+The parts checked are the ones the data job makes (parts_settings.CHECKED_PARTS):
+those msh-parts splits out, and the station readings msh-stations writes. A
+part may also have a rule its schema cannot say (the station readings' lists
+must line up); msh-check hands those in, and a part that fits its schema and
+breaks its rule is held the same way.
+
 This is the only module that imports jsonschema (pyproject.toml bans it
 elsewhere), and the data job is the only one that installs it.
 """
@@ -14,7 +20,7 @@ elsewhere), and the data job is the only one that installs it.
 import json
 import logging
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import override
@@ -22,7 +28,7 @@ from typing import override
 from jsonschema import Draft202012Validator, SchemaError, ValidationError
 
 from pipeline.json_shape import JsonObject, ShapeError, as_list, as_object
-from pipeline.parts_settings import PART_FILE, SPLIT_PARTS, PartId
+from pipeline.parts_settings import CHECKED_PARTS, PART_FILE, PartId
 
 log = logging.getLogger("contract")
 
@@ -53,6 +59,11 @@ class Mismatch:
     @override
     def __str__(self) -> str:
         return f"{self.path}: {self.problem} (found {self.found})"
+
+
+# A rule a part's schema cannot say: every place the parsed part breaks it.
+type PartRule = Callable[[object], tuple[Mismatch, ...]]
+NO_RULES: Mapping[PartId, PartRule] = {}
 
 
 @dataclass(frozen=True)
@@ -129,26 +140,34 @@ def check_part(body: object, schema: JsonObject) -> tuple[Mismatch, ...]:
     return tuple(sorted(found.values(), key=lambda mismatch: mismatch.path))
 
 
-def check_part_file(path: Path, schema: JsonObject) -> tuple[Mismatch, ...]:
+def check_part_file(
+    path: Path, schema: JsonObject, rule: PartRule | None = None
+) -> tuple[Mismatch, ...]:
+    """The part against its schema, then, when it fits, against its own rule."""
     try:
         body = parse_part(path.read_text(encoding="utf-8"), str(path))
     except (OSError, ShapeError) as error:
         return (Mismatch(WHOLE_PART, MISSING, str(error)),)
-    return check_part(body, schema)
+    mismatches = check_part(body, schema)
+    if mismatches or rule is None:
+        return mismatches
+    return rule(body)
 
 
-def check_parts(out_dir: Path, schemas_dir: Path = SCHEMAS_DIR) -> PartsChecked:
-    """Each part this run wrote under OUT_DIR/parts/, against its schema.
+def check_parts(
+    out_dir: Path, schemas_dir: Path = SCHEMAS_DIR, rules: Mapping[PartId, PartRule] = NO_RULES
+) -> PartsChecked:
+    """Each part this run wrote under OUT_DIR/parts/, against its schema and its rule.
 
-    A part msh-parts held back has no file, and is neither passed nor held here.
+    A part its step held back has no file, and is neither passed nor held here.
     """
     passed: list[PartId] = []
     held: dict[PartId, tuple[Mismatch, ...]] = {}
-    for part in SPLIT_PARTS:
+    for part in CHECKED_PARTS:
         path = out_dir / PART_FILE[part]
         if not path.exists():
             continue
-        mismatches = check_part_file(path, read_schema(part, schemas_dir))
+        mismatches = check_part_file(path, read_schema(part, schemas_dir), rules.get(part))
         if mismatches:
             held[part] = mismatches
         else:
@@ -185,14 +204,17 @@ def all_held_problems(checked: PartsChecked) -> list[str]:
 
 
 def check_and_hold_parts(
-    out_dir: Path, schemas_dir: Path = SCHEMAS_DIR, annotate: Annotate = annotate_stdout
+    out_dir: Path,
+    schemas_dir: Path = SCHEMAS_DIR,
+    annotate: Annotate = annotate_stdout,
+    rules: Mapping[PartId, PartRule] = NO_RULES,
 ) -> list[str]:
     """msh-check's part of plan 11: check, hold, and the problems that fail the run."""
-    if not any((out_dir / PART_FILE[part]).exists() for part in SPLIT_PARTS):
-        log.warning("No parts in %s to check: msh-parts wrote none this run", out_dir)
+    if not any((out_dir / PART_FILE[part]).exists() for part in CHECKED_PARTS):
+        log.warning("No parts in %s to check: no step wrote one this run", out_dir)
         return []
     try:
-        checked = check_parts(out_dir, schemas_dir)
+        checked = check_parts(out_dir, schemas_dir, rules)
     except (OSError, ShapeError) as error:
         return [f"Reading the data contract in {schemas_dir}: {error}"]
     hold_parts(out_dir, checked, annotate)

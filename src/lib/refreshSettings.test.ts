@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { parse } from "yaml";
 
-import { PART_IDS } from "./dataParts";
+import { PART_FILE, PART_IDS, PARTS_DIRECTORY } from "./dataParts";
 import {
   PART_JOBS,
   REFRESH_CRON,
@@ -23,7 +23,13 @@ const ROOT = join(import.meta.dirname, "../..");
 const WRANGLER_CONFIG = readFileSync(join(ROOT, "wrangler.jsonc"), "utf8");
 const REFRESH_WORKFLOW = parse(
   readFileSync(join(ROOT, ".github/workflows/refresh.yml"), "utf8"),
-) as { jobs: Record<string, { name?: unknown }> };
+) as {
+  env: { PARTS: string };
+  jobs: Record<string, { name?: unknown; steps?: WorkflowStep[] }>;
+};
+// A step as the workflow writes it, and the two fields these tests read.
+type WorkflowStep = Record<string, unknown>;
+const STEP = { RUN: "run", CONTINUE_ON_ERROR: "continue-on-error" } as const;
 
 // wrangler.jsonc's crons list. It is JSONC; the list itself is plain JSON.
 function wranglerCrons(): unknown {
@@ -77,5 +83,33 @@ describe("the refresh's jobs", () => {
   it("cover every part, and every part has a grace", () => {
     expect(Object.keys(PART_JOBS).toSorted()).toEqual(PART_IDS.toSorted());
     expect(Object.keys(WATCH_GRACE_MS).toSorted()).toEqual(PART_IDS.toSorted());
+  });
+});
+
+describe("the parts the refresh uploads", () => {
+  // The workflow's PARTS list is what publish uploads from out/parts/. A part
+  // the Worker serves and the list leaves out would never reach the bucket.
+  it("are every part the Worker serves under parts/, and no other", () => {
+    const uploaded = REFRESH_WORKFLOW.env.PARTS.split(" ").map(
+      (part) => `${PARTS_DIRECTORY}${part}.json`,
+    );
+    const served = PART_IDS.map((part) => PART_FILE[part]).filter((file) =>
+      file.startsWith(PARTS_DIRECTORY),
+    );
+    expect(uploaded.toSorted()).toEqual(served.toSorted());
+  });
+
+  // Plan 14: a failed NRCS fetch must never stop the refresh, and msh-check
+  // must see the stations part before the data job hands the parts on.
+  it("include the station readings, fetched by a step that may fail alone", () => {
+    const steps = REFRESH_WORKFLOW.jobs[REFRESH_JOB.DATA]?.steps ?? [];
+    const runs = steps.map((step) => {
+      const run = step[STEP.RUN];
+      return typeof run === "string" ? run : "";
+    });
+    const stations = runs.findIndex((run) => run.includes("msh-stations out"));
+    expect(steps[stations]?.[STEP.CONTINUE_ON_ERROR]).toBe(true);
+    expect(stations).toBeGreaterThan(runs.findIndex((run) => run.includes("msh-update")));
+    expect(stations).toBeLessThan(runs.findIndex((run) => run.includes("msh-check out")));
   });
 });

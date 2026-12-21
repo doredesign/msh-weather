@@ -23,6 +23,8 @@ Each mountain's ground data is made once, by the scripts that fetch it from USGS
 cd /Users/peter/personal/msh-weather && npx tsx src/scripts/ground/uploadGround.ts
 ```
 
+One piece of ground data is kept in git, since it is small and a component imports it: the relief map and skyline under "Snow at the stations" (`src/assets/README.md`, made by `scripts/stations-ground.py`).
+
 Upload before deploying a Worker that serves a new file, so the page never asks for one the bucket does not hold. The tests never read the real files: they draw a made-up mountain (`e2e/fixtures/terrain/`, made by `npx tsx src/scripts/ground/makeTestTerrain.ts`).
 
 ## Run it locally
@@ -38,9 +40,9 @@ cd /Users/peter/personal/msh-weather && node scripts/fill-local-bucket.mjs
 cd /Users/peter/personal/msh-weather && npm run preview
 ```
 
-and open http://localhost:8787. The script only ever writes the local copy (it passes `--local`); give it a folder to load a refresh run's output instead (`node scripts/fill-local-bucket.mjs <folder>`). The parts the page reads (`parts/<part>.json`, plan 11) come from the folder's own `parts/` when a run made them, otherwise the script splits its `data.json` and `forecast.json` with the pipeline's own `msh-parts` (it needs `uv` and the pipeline's environment, as for the pipeline's checks). The satellite view's files (the still, the two top-down photos and `satellite.json`) come from that folder when it has all of them, otherwise from the browser tests' sample in `e2e/fixtures/`. The ground data comes from `r2/` when you have it (below), otherwise past seasons from the old page's saved data and the 3D view from the tests' made-up mountain (`e2e/fixtures/terrain/`).
+and open http://localhost:8787. The script only ever writes the local copy (it passes `--local`); give it a folder to load a refresh run's output instead (`node scripts/fill-local-bucket.mjs <folder>`). The parts the page reads (`parts/<part>.json`, plan 11) come from the folder's own `parts/` when a run made them, otherwise the script splits its `data.json` and `forecast.json` with the pipeline's own `msh-parts` (it needs `uv` and the pipeline's environment, as for the pipeline's checks). The station readings (`parts/stations.json`, plan 14) come from the folder's `parts/` too, otherwise from the browser tests' sample (`e2e/fixtures/stations.json.gz`, real readings as of the saved data's day). The satellite view's files (the still, the two top-down photos and `satellite.json`) come from that folder when it has all of them, otherwise from the browser tests' sample in `e2e/fixtures/`. The ground data comes from `r2/` when you have it (below), otherwise past seasons from the old page's saved data and the 3D view from the tests' made-up mountain (`e2e/fixtures/terrain/`).
 
-`npm run dev` (Astro's dev server, quicker for editing) has no Worker, so it reads `public/` instead. Copy the saved data there, and the ground data from `r2/` or the live site (all of it gitignored there):
+`npm run dev` (Astro's dev server, quicker for editing) has no Worker, so it reads `public/` instead. Copy the saved data there (the first command also writes the parts the page reads into `public/data/parts/`, split as above), and the ground data from `r2/` or the live site (all of it gitignored there):
 
 ```zsh
 cd /Users/peter/personal/msh-weather && node scripts/copy-reference-data.mjs

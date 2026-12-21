@@ -16,6 +16,7 @@ and SNOTEL precipitation/depth, appended to forecast_log.json for later
 calibration of model snow against what actually fell.
 
 Usage: msh-forecast [--mountain ID] [--out forecast.json] [--log forecast_log.json] [--notes forecasters.json]
+                    [--rows rows.json]
 Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 """
 # MOVED UNCHANGED from reference/artifact-2026-12-02/tools/forecast.py.txt.
@@ -43,6 +44,10 @@ Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 #      patterns, now checked in full, and every field a value or a named
 #      null), and forecast.json always has its access field, empty when the
 #      page could not be fetched, since the page requires the field.
+#   9. Plan 13, stage A: with --rows, each source's own steps at every station
+#      and sno-park (the rows the day's numbers are summed from) are written to
+#      a file of their own for the source log. No formula changed, and without
+#      the flag nothing is written: forecast.json and the log are the same bytes.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
 # later step refactors it under the strict checks.
 import argparse, json, math, os, re, tempfile, time, statistics as st, datetime as dt
@@ -58,6 +63,7 @@ from pipeline.mountain import Box, Mountain, Summit
 from pipeline.mountain_read import config_path, read_mountain
 from pipeline.request_spacing import RequestSpacing
 from pipeline.settings import DEFAULT_MOUNTAIN, GRIB_FILTER_SPACING_S, GRIB_FILTER_URL_PREFIX, USER_AGENT
+from pipeline.source_log_settings import RowsField, Source
 
 PT = ZoneInfo("America/Los_Angeles")
 UTC = dt.timezone.utc
@@ -673,6 +679,38 @@ def update_log(path, fc, obs, park_keys):
     Path(path).write_text(json.dumps(log, separators=(",", ":")))
 
 
+# ------------------------------------------------------------------ rows for the source log
+def source_rows(mountain: Mountain, raw: object, generated_utc: str) -> dict[str, object]:
+    """Each source's own steps at every station and sno-park, as the forecast counted them (plan 13).
+
+    The shape is in source_log_settings.py. Precipitation and snow are the
+    amounts since the row before; the NWS's snow is its own snowfall, as the
+    days at these places use it.
+    """
+    spots = {s_.key: (s_.key, s_.elev_ft) for s_ in mountain.stations}
+    spots.update({pk.key: (pk.point, pk.elev_ft) for pk in mountain.parks})
+    places = {}
+    for key, (point, elev_ft) in spots.items():
+        sources = {}
+        for m in raw:
+            rows = model_point_series(raw[m][point], elev_ft * FT, m) if point in raw[m] else []
+            if not rows:
+                continue
+            start = rows[0]["valid"]
+            snow = [r.get("nws_s_inc", 0.0) if m == Source.NWS else r["s_inc"] for r in rows]
+            sources[m] = {
+                RowsField.START_UTC: start.isoformat(),
+                RowsField.HOURS: [round((r["valid"] - start).total_seconds() / 3600) for r in rows],
+                RowsField.T_C: [round(r["t"], 2) for r in rows],
+                RowsField.PRECIP_MM: [round(r["p_inc"], 2) for r in rows],
+                RowsField.SNOW_MM: [round(v, 1) for v in snow],
+                RowsField.FRZ_M: [None if r["frz"] is None else round(r["frz"]) for r in rows],
+                RowsField.RATIO: [round(r["ratio"], 1) for r in rows],
+            }
+        places[key] = {RowsField.ELEV_FT: elev_ft, RowsField.SOURCES: sources}
+    return {RowsField.GENERATED_UTC: generated_utc, RowsField.PLACES: places}
+
+
 # ------------------------------------------------------------------ main
 def main():
     ap = argparse.ArgumentParser()
@@ -682,6 +720,7 @@ def main():
     ap.add_argument("--cache", help="save downloaded model data here (pickle) for reuse with --from-cache")
     ap.add_argument("--from-cache", action="store_true", help="skip downloading; reuse --cache")
     ap.add_argument("--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/")
+    ap.add_argument("--rows", help="rows.json: each source's own steps at every station and sno-park (plan 13)")
     a = ap.parse_args()
     mountain = read_mountain(config_path(a.mountain))
     points = model_points(mountain)
@@ -813,6 +852,8 @@ def finish(a: object, mountain: Mountain, runs: object, raw: object, nws_meta: o
         except Exception as e:
             errors["notes"] = str(e)
     Path(a.out).write_text(json.dumps(fc, separators=(",", ":")))
+    if getattr(a, "rows", None):
+        Path(a.rows).write_text(json.dumps(source_rows(mountain, raw, fc["generated_utc"]), separators=(",", ":")))
     try:
         update_log(a.log, fc, fetch_snotel(mountain.stations, clock().astimezone(UTC).date()),
                    [pk.key for pk in mountain.parks])

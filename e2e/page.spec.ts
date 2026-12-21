@@ -171,6 +171,7 @@ test("switching to climbing season reorders the sections", async ({ page }) => {
     "Weather on the mountain",
     "7-day forecast at Marble Mountain",
     "Snow depth this season",
+    "Snow at the stations",
     "What forecasters are saying",
     "Latest reports",
     "More about this page",
@@ -179,6 +180,7 @@ test("switching to climbing season reorders the sections", async ({ page }) => {
   await expect(page).toHaveURL(/#climbing$/);
   expect(await sectionHeadings(page)).toEqual([
     "Weather on the mountain",
+    "Snow at the stations",
     "What forecasters are saying",
     "Latest reports",
     "The sno-parks",

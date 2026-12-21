@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Six small charts (SNOTEL stations, layout 3)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Raleway:wght@500;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <script src="_shared/theme.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  </head>
+  <body>
+    <script src="_shared/data.js"></script>
+    <script src="_shared/stations.js"></script>
+    <script src="_shared/shell.js"></script>
+    <script>
+      // Layout 3: one small chart per station, highest first, all on one scale,
+      // so six trends compare at a glance. Two switches above change all six.
+      const { el, add, fmt, stations } = SN;
+      const MEASURES = [
+        { id: "depth", label: "Snow depth" },
+        { id: "temp", label: "Temperature" },
+        { id: "precip", label: "Precipitation" },
+      ];
+      const state = { measure: "depth", range: "weeks" };
+      const body = SN.page(3, `Highest station first, and all ${SN.countWord.toLowerCase()} charts share one scale, so a taller line is deeper snow.`);
+
+      const controls = el("div", "flex flex-wrap items-center justify-between gap-3");
+      const scrollable = el("div", "-mx-1 max-w-full overflow-x-auto px-1 py-1");
+      add(scrollable, SN.pillSwitch("What to show", MEASURES, state.measure, (v) => ((state.measure = v), paint())));
+      add(controls, scrollable, SN.pillSwitch("Time range", SN.RANGES, state.range, (v) => ((state.range = v), paint())));
+      const grid = el("div", "mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3");
+      add(body, controls, grid);
+
+      const cells = stations.map((s) => {
+        const card = el("article", "rounded-xl border border-line bg-sheet p-4");
+        const top = el("div", "flex items-start justify-between gap-3");
+        const name = el("div", "min-w-0");
+        add(name, el("h3", "truncate font-display text-lg font-bold text-ink", s.name), el("p", "text-sm text-mute", `${fmt.feet(s.elev_ft)}, ${fmt.whereShort(s)}`));
+        add(top, name, SN.locator(s, 72));
+        const figure = el("div", "mt-3 flex flex-wrap items-baseline gap-x-2.5 gap-y-1");
+        const note = el("p", "mt-1 text-sm text-mute");
+        const chart = el("div", "mt-3 min-w-0");
+        add(grid, add(card, top, figure, note, chart));
+        const cell = { s, figure, note, chart, draw: () => {} };
+        SN.onWidth(chart, () => cell.draw());
+        return cell;
+      });
+
+      function shared(range) {
+        const from = SN.rangeOf(range).from;
+        const temps = stations.flatMap((s) => (range === "week" ? s.temp.filter((p) => p[0] >= from).map((p) => p[1]) : s.highLow.filter((r) => r[0] >= from).flatMap((r) => [r[1], r[2]])));
+        const rain = stations.flatMap((s) => s.precip.filter((p) => p[0] >= from).map((p) => p[1]));
+        const depths = stations.flatMap((s) => s.depth.filter((p) => p[0] >= from).map((p) => p[1]));
+        return {
+          depth: { top: Math.ceil(Math.max(...depths) / 12) * 12 },
+          temp: { yMin: Math.floor((Math.min(...temps) - 2) / 10) * 10, yMax: Math.ceil((Math.max(...temps) + 2) / 10) * 10 },
+          precip: { top: Math.ceil(Math.max(...rain)) },
+        };
+      }
+      function paint() {
+        const scale = shared(state.range);
+        const range = SN.rangeOf(state.range);
+        for (const cell of cells) {
+          const { s, figure, note, chart } = cell;
+          const n = s.now;
+          figure.textContent = "";
+          const big = (text) => el("span", "font-display text-3xl font-bold tabular-nums " + (state.measure === "depth" && n.depthStale ? "text-mute" : "text-ink"), text);
+          const small = (text) => el("span", "text-sm text-mute", text);
+          if (state.measure === "depth") {
+            add(figure, big(fmt.inches(n.depth)), n.depthStale ? el("span", "text-sm text-rose-dim", `last read ${fmt.day(n.depthTime)}`) : SN.changeChip(n.change24));
+            note.textContent = n.depthStale ? "No snow depth from this station since." : `${fmt.change(n.change7d)} over 7 days`;
+          }
+          if (state.measure === "temp") {
+            add(figure, big(fmt.degrees(n.temp)));
+            note.textContent = `${Math.round(n.low24)}° to ${Math.round(n.high24)}° in 24 hours`;
+          }
+          if (state.measure === "precip") {
+            add(figure, big(fmt.tenths(n.precip24)), small("in 24 hours"));
+            note.textContent = `rain and melted snow, ${n.precip7d.toFixed(1)} in over 7 days`;
+          }
+          const make = { depth: SN.depthStrip, temp: SN.tempStrip, precip: SN.precipStrip }[state.measure];
+          cell.draw = () => {
+            chart.textContent = "";
+            if (chart.clientWidth) add(chart, make(s, chart.clientWidth, 120, range, { ...scale[state.measure], axis: true }).node);
+          };
+          cell.draw();
+        }
+      }
+      paint();
+    </script>
+  </body>
+</html>

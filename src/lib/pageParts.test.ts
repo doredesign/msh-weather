@@ -14,20 +14,32 @@ import {
   readParts,
   unreadAmong,
 } from "./pageParts";
-import { type Json, REFRESHES, splitIntoParts } from "./testing/refreshParts";
+import {
+  type Json,
+  REFRESHES,
+  splitIntoParts,
+  STATIONS_PART_FILE,
+  stationsPartAt,
+} from "./testing/refreshParts";
 
 const HOUR_MS = 3_600_000;
 const LIVE_REFRESH = REFRESHES[2]!;
 
 type Parts = Record<PagePartId, Json>;
 
+// The live refresh's parts, with a real stations part stamped as that refresh
+// would have stamped it (msh-stations writes it, not msh-parts).
 function liveFetched(change: (parts: Parts) => Parts = (parts) => parts): FetchedParts {
-  const parts = change(structuredClone(splitIntoParts(LIVE_REFRESH)));
+  const parts = change({
+    ...structuredClone(splitIntoParts(LIVE_REFRESH)),
+    [PAGE_PART.STATIONS]: stationsPartAt(STATIONS_PART_FILE.STORM, LIVE_REFRESH.data.generated_utc),
+  });
   return {
     [PAGE_PART.ESTIMATE]: { isFetched: true, body: parts[PAGE_PART.ESTIMATE] },
     [PAGE_PART.FORECAST]: { isFetched: true, body: parts[PAGE_PART.FORECAST] },
     [PAGE_PART.NOTES]: { isFetched: true, body: parts[PAGE_PART.NOTES] },
     [PAGE_PART.BIVOUAC]: { isFetched: true, body: parts[PAGE_PART.BIVOUAC] },
+    [PAGE_PART.STATIONS]: { isFetched: true, body: parts[PAGE_PART.STATIONS] },
   };
 }
 
@@ -72,6 +84,31 @@ describe("reading the parts", () => {
     );
     expect(parts[PAGE_PART.BIVOUAC].problem).toBeNull();
     expect(unreadAmong(parts, [PAGE_PART.ESTIMATE, PAGE_PART.FORECAST])).toHaveLength(1);
+  });
+
+  // Plan 14: the station readings are a part like the others.
+  it("reads the stations part, and keeps it with why when it is missing or does not fit", () => {
+    const read = readParts(liveFetched())[PAGE_PART.STATIONS];
+    expect(read.refreshedUtc).toBe(LIVE_REFRESH.data.generated_utc);
+    expect(read.part?.daily_from).toBe("2026-10-01");
+
+    const missing = liveFetched();
+    missing[PAGE_PART.STATIONS] = { isFetched: false, failure: "Fetching it: HTTP 404" };
+    const withoutIt = readParts(missing);
+    expect(withoutIt[PAGE_PART.STATIONS].problem).toBe(PART_PROBLEM.MISSING);
+    expect(withoutIt[PAGE_PART.ESTIMATE].problem).toBeNull();
+    expect(unreadAmong(withoutIt, [PAGE_PART.STATIONS])).toHaveLength(1);
+
+    const newer = readParts(
+      liveFetched((all) => ({
+        ...all,
+        [PAGE_PART.STATIONS]: { ...all[PAGE_PART.STATIONS], hourly_from_utc: 8 },
+      })),
+    );
+    expect(newer[PAGE_PART.STATIONS].problem).toBe(PART_PROBLEM.UNREADABLE);
+    expect(partFailures(newer)).toEqual([
+      "Reading parts/stations.json: hourly_from_utc: expected string, got 8",
+    ]);
   });
 
   it("shows a forecast held back up to two days", () => {

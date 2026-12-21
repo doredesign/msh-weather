@@ -21,10 +21,12 @@ import {
 } from "./snowDepthView";
 import type { DepthActions, EstimateState } from "./state";
 import { currentState, setState, updateState } from "./state";
+import { startStationsSection } from "./stationsSection";
 
 const PARK_PAGE_SECTIONS: readonly Section[] = [
   SECTION.SEVEN_DAY,
   SECTION.SNOW_DEPTH,
+  SECTION.STATIONS,
   SECTION.REPORTS,
   SECTION.MORE,
 ];
@@ -51,6 +53,9 @@ function start(page: PageData): void {
   showUnreadSections(page.parts, PARK_PAGE_SECTIONS);
   renderHeader(currentState(), read);
   const { estimate, forecast, notes } = read;
+  if (read.stations !== null) {
+    startStationsSection({ part: read.stations, estimate, park: PARK.LONE_BUTTE });
+  }
   if (estimate === null) return;
   const view = (): EstimateState => ({ ...currentState(), estimate });
   const drawSeason = whenWidthChanges(byId("season"), (width) => {

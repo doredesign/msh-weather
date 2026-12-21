@@ -74,6 +74,12 @@ const TAB_ICON_PATHS: Record<TabIconKey, SvgNode[]> = {
     svg("path", { d: "M9 3.5h6v17H9Z" }),
     svg("path", { d: "M9 7.5h3M9 11.5h3M9 15.5h3" }),
   ],
+  // A snow stake on a slope: the stations section.
+  [SECTION.STATIONS]: [
+    svg("path", { d: "M3 19.5 21 13" }),
+    svg("path", { d: "M12 15.5v-10" }),
+    svg("circle", { cx: 12, cy: 16.4, r: 1.6 }),
+  ],
   [SECTION.REPORTS]: [
     svg("rect", { x: 5, y: 4.5, width: 14, height: 16, rx: 2 }),
     svg("path", { d: "M9 3.5h6v3H9ZM8.5 11h7M8.5 14.5h7M8.5 18h4" }),

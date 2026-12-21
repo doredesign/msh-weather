@@ -26,14 +26,18 @@ from pipeline.contract_check import (
     read_schema,
     schema_path,
 )
-from pipeline.json_shape import JsonObject, ShapeError, read_json
+from pipeline.json_shape import JsonObject, ShapeError, as_object, parse_json, read_json
 from pipeline.parts import RefreshFiles, split_refresh, write_parts
-from pipeline.parts_settings import PART_FILE, SPLIT_PARTS, PartId
+from pipeline.parts_settings import CHECKED_PARTS, PART_FILE, SPLIT_PARTS, PartId
 from pipeline.settings import DATA_FILE, FORECAST_FILE, FORECASTERS_FILE, NOTES_FILE
 
 GOLDEN = Path(__file__).parent / "fixtures" / "golden"
 STATE = Path(__file__).parent / "fixtures" / "state"
 REFERENCE = Path(__file__).parents[2] / "reference" / "artifact-2026-12-02"
+# A real stations part, kept with the page's test data (src/lib/testing/refreshParts.ts).
+STATIONS_PART = (
+    Path(__file__).parents[2] / "src" / "lib" / "testing" / "stations-2026-12-20.json.gz"
+)
 # The golden refresh's notes, checked by the notes job a few minutes before it.
 NOTES_CHECKED_UTC = "2026-12-05T00:02:10Z"
 
@@ -98,7 +102,7 @@ def test_the_old_pages_saved_files_fit_once_split() -> None:
     assert mismatches == dict.fromkeys(parts, ())
 
 
-@pytest.mark.parametrize("part", SPLIT_PARTS)
+@pytest.mark.parametrize("part", CHECKED_PARTS)
 def test_each_schema_is_a_json_schema(part: PartId) -> None:
     Draft202012Validator.check_schema(read_schema(part))
     assert schema_path(part).name == f"{part}.schema.json"
@@ -168,6 +172,12 @@ def spoil(out_dir: Path, part: PartId, text: str) -> None:
     _ = (out_dir / PART_FILE[part]).write_text(text, encoding="utf-8")
 
 
+def spoil_new(out_dir: Path, part: PartId, text: str) -> None:
+    """The same, for a part whose folder may not be there yet."""
+    (out_dir / PART_FILE[part]).parent.mkdir(parents=True, exist_ok=True)
+    spoil(out_dir, part, text)
+
+
 def test_a_part_that_does_not_fit_is_held_and_named(tmp_path: Path) -> None:
     write_golden_parts(tmp_path)
     bivouac = golden_parts()[PartId.BIVOUAC]
@@ -217,6 +227,63 @@ def test_a_part_msh_parts_held_is_neither_passed_nor_held(tmp_path: Path) -> Non
         passed=(PartId.ESTIMATE, PartId.FORECAST, PartId.BIVOUAC), held={}
     )
     assert all_held_problems(checked) == []
+
+
+# Plan 14: the stations part is written by its own step and checked with the
+# rest; a part may have a rule its schema cannot say, applied once it fits.
+def stations_part() -> JsonObject:
+    """A real stations part, made by msh-stations' code from NRCS's answers of 2026-12-20."""
+    return as_object(
+        parse_json(gzip.decompress(STATIONS_PART.read_bytes()), str(STATIONS_PART)),
+        str(STATIONS_PART),
+    )
+
+
+def never_asked(part: object) -> tuple[Mismatch, ...]:
+    pytest.fail(f"the rule was asked about a part that does not fit its schema: {part!r}")
+
+
+def refuse_everything(_: object) -> tuple[Mismatch, ...]:
+    return (Mismatch("stations.jl.hourly.depth", "2 values", "expected 3 values"),)
+
+
+def test_the_stations_part_is_checked_with_the_parts_msh_parts_wrote(tmp_path: Path) -> None:
+    write_golden_parts(tmp_path)
+    spoil_new(tmp_path, PartId.STATIONS, json.dumps(stations_part()))
+    assert check_parts(tmp_path).passed == CHECKED_PARTS
+    broken = stations_part()
+    del node(broken, "stations")["sp"]
+    spoil(tmp_path, PartId.STATIONS, json.dumps(broken))
+    lines: list[str] = []
+    assert check_and_hold_parts(tmp_path, annotate=lines.append) == []
+    assert not (tmp_path / PART_FILE[PartId.STATIONS]).exists()
+    (line,) = lines
+    assert line.startswith(f"{WARNING_ANNOTATION}Held the stations part: it does not fit")
+    assert "stations.sp: a field the contract requires (found missing)" in line
+
+
+def test_a_part_that_fits_its_schema_and_breaks_its_rule_is_held(tmp_path: Path) -> None:
+    write_golden_parts(tmp_path)
+    spoil_new(tmp_path, PartId.STATIONS, json.dumps(stations_part()))
+    lines: list[str] = []
+    rules = {PartId.STATIONS: refuse_everything}
+    assert check_and_hold_parts(tmp_path, annotate=lines.append, rules=rules) == []
+    assert not (tmp_path / PART_FILE[PartId.STATIONS]).exists()
+    assert all((tmp_path / PART_FILE[part]).exists() for part in SPLIT_PARTS)
+    (line,) = lines
+    assert "Held the stations part" in line
+    assert "stations.jl.hourly.depth: expected 3 values (found 2 values)" in line
+
+
+def test_a_rule_is_not_asked_about_a_part_that_does_not_fit_its_schema(tmp_path: Path) -> None:
+    spoil_new(tmp_path, PartId.STATIONS, "{}")
+    checked = check_parts(tmp_path, rules={PartId.STATIONS: never_asked})
+    assert [mismatch.path for mismatch in checked.held[PartId.STATIONS]] == [
+        "daily_from",
+        "hourly_from_utc",
+        "refreshed_utc",
+        "stations",
+    ]
 
 
 def test_no_parts_at_all_is_a_warning_not_a_failure(

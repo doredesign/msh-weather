@@ -140,3 +140,47 @@ def test_a_fraction_where_a_count_goes_fails() -> None:
     items(config, "parks")[0]["elev_ft"] = 2700.5
     with pytest.raises(ShapeError, match="expected a whole number"):
         _ = to_mountain(config, "test")
+
+
+def test_st_helens_shows_spirit_lake_for_context_only() -> None:
+    """Plan 14: Spirit Lake is shown, and no estimate or forecast station list holds it."""
+    mountain = read_mountain(ST_HELENS_PATH)
+    assert [(s.key, s.name, s.triplet) for s in mountain.context_stations] == [
+        ("sp", "Spirit Lake", "777:WA:SNTL")
+    ]
+    assert mountain.context_stations[0].elev_ft == 3520
+    assert "sp" not in {station.key for station in mountain.stations}
+
+
+def test_a_mountain_without_context_stations_has_none() -> None:
+    config = st_helens()
+    del config["context_stations"]
+    assert to_mountain(config, "test").context_stations == ()
+
+
+def test_a_context_station_missing_a_field_names_it() -> None:
+    config = st_helens()
+    del items(config, "context_stations")[0]["elev_ft"]
+    with pytest.raises(ShapeError, match=r"test\.context_stations\[0\]: missing elev_ft"):
+        _ = to_mountain(config, "test")
+
+
+def test_a_context_station_with_a_station_s_key_or_triplet_fails() -> None:
+    config = st_helens()
+    items(config, "context_stations")[0]["key"] = "jl"
+    with pytest.raises(ShapeError, match="station keys repeat"):
+        _ = to_mountain(config, "test")
+    config = st_helens()
+    items(config, "context_stations")[0]["triplet"] = "553:WA:SNTL"
+    with pytest.raises(ShapeError, match="station triplets repeat"):
+        _ = to_mountain(config, "test")
+
+
+def test_an_estimate_on_a_context_station_fails() -> None:
+    """A context station feeds no estimate: a formula may not name it."""
+    config = copy.deepcopy(st_helens())
+    estimate = cast("Json", items(config, "parks")[0]["estimate"])
+    parts = cast("list[list[Json]]", estimate["parts"])
+    cast("list[Json]", parts[0][0]["terms"])[0]["station"] = "sp"
+    with pytest.raises(ShapeError, match=r"unknown stations \{'sp'\}"):
+        _ = to_mountain(config, "test")

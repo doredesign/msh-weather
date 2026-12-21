@@ -58,6 +58,7 @@ export type {
   ForecastPart,
   NotesPart,
   SatellitePart,
+  StationsPart,
 } from "./dataContract";
 
 export interface CalibrationPoint {

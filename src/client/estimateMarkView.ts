@@ -11,8 +11,14 @@ import { panelSpot } from "../lib/panelPlacement";
 import { externalLink, LINK_CLASS, make } from "./dom";
 import { READOUT_BOX } from "./tooltip";
 
-// The three places the estimate shows; each gets its own panel id.
-export const MARK_PLACE = { HEADER: "header", SEASON: "season", PARKS: "parks" } as const;
+// The places the estimate shows; each gets its own panel id. The stations
+// list (plan 14) shows both sno-parks, so its ids also carry the sno-park.
+export const MARK_PLACE = {
+  HEADER: "header",
+  SEASON: "season",
+  PARKS: "parks",
+  STATIONS: "stations",
+} as const;
 export type MarkPlace = (typeof MARK_PLACE)[keyof typeof MARK_PLACE];
 
 // Below Tailwind's sm breakpoint the panel is a bottom sheet, as max-sm: says.
@@ -29,6 +35,8 @@ const CHIP_CLASS: Record<MarkPlace, string> = {
     "relative inline-flex cursor-pointer items-center rounded-full px-2 text-[0.92em] leading-normal font-medium whitespace-nowrap text-cyan-dim ring-1 ring-line after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:bg-ice aria-expanded:bg-cyan-dim aria-expanded:text-sheet aria-expanded:ring-cyan-dim",
   [MARK_PLACE.PARKS]:
     "relative ml-1 inline-flex cursor-pointer items-center rounded-full px-2 text-[0.92em] leading-normal font-medium whitespace-nowrap text-cyan-dim ring-1 ring-line after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:bg-ice aria-expanded:bg-cyan-dim aria-expanded:text-sheet aria-expanded:ring-cyan-dim",
+  [MARK_PLACE.STATIONS]:
+    "relative inline-flex cursor-pointer items-center rounded-full px-2 text-[0.92em] leading-normal font-medium whitespace-nowrap text-cyan-dim ring-1 ring-line after:absolute after:-inset-x-1 after:-inset-y-2.5 hover:bg-ice aria-expanded:bg-cyan-dim aria-expanded:text-sheet aria-expanded:ring-cyan-dim",
 };
 
 // The readout's box under the chip; on a phone, the More sheet's look.
@@ -109,9 +117,10 @@ export function markNodes(
   mark: EstimateMark,
   where: MarkPlace,
   label: string = mark.chip,
+  idSuffix = "",
 ): [HTMLButtonElement, HTMLElement] {
   const panel = make("div", PANEL_CLASS);
-  panel.id = `estimate-mark-${where}`;
+  panel.id = `estimate-mark-${where}${idSuffix}`;
   panel.popover = POPOVER_AUTO;
   const chip = make("button", CHIP_CLASS[where], [label]);
   chip.type = "button";

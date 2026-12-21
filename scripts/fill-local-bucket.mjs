@@ -5,7 +5,8 @@
 // as the first argument (for example a refresh run's output), and the parts
 // the page reads (plan 11): the folder's own parts/ when a run made them,
 // otherwise split from its data.json and forecast.json by the pipeline's own
-// msh-parts (src/scripts/refreshParts.ts). The satellite
+// msh-parts (src/scripts/refreshParts.ts), with the station readings (plan 14)
+// from the folder's parts/ or else the browser tests' sample. The satellite
 // view's files (the still, the two top-down photos and their JSON) come from
 // that folder when it has all of them, otherwise from the browser tests'
 // sample (e2e/fixtures/, from a real run on 2026-12-04); the share image

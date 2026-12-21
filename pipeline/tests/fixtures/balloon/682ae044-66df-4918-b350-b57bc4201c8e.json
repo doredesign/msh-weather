@@ -1,0 +1,14 @@
+{
+  "@context": {
+    "@version": "1.1",
+    "@vocab": "https://api.weather.gov/ontology#"
+  },
+  "@id": "https://api.weather.gov/products/682ae044-66df-4918-b350-b57bc4201c8e",
+  "id": "682ae044-66df-4918-b350-b57bc4201c8e",
+  "wmoCollectiveId": "UXUS46",
+  "issuingOffice": "KPQR",
+  "issuanceTime": "2026-12-19T00:01:00+00:00",
+  "productCode": "FZL",
+  "productName": "Freezing Level Data (RADAT)",
+  "productText": "\n000\nUXUS46 KPQR 190001 COR\nFZLSLE\nSLE 0000 RADAT 99056=\n"
+}

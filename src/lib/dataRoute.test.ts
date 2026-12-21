@@ -18,7 +18,13 @@ const JSON_TYPE = "application/json";
 const BODY = '{"generated":"2026-12-03"}';
 const ASSET_BODY = "the built site";
 // The parts published under parts/ (the satellite view keeps its own file).
-const PUBLISHED_PART_IDS = [PART.ESTIMATE, PART.FORECAST, PART.NOTES, PART.BIVOUAC] as const;
+const PUBLISHED_PART_IDS = [
+  PART.ESTIMATE,
+  PART.FORECAST,
+  PART.NOTES,
+  PART.BIVOUAC,
+  PART.STATIONS,
+] as const;
 
 function storedObject(text: string): DataObject {
   return {

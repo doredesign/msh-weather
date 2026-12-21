@@ -4,7 +4,6 @@
 // set as text.
 
 import type { NotesPart } from "../lib/dataShapes";
-import { formatInches } from "../lib/format";
 import type { DiscussionText, NoteCard } from "../lib/pageText";
 import {
   forecasterNotes,
@@ -14,7 +13,6 @@ import {
   REPORTS_EMPTY_LINE,
   reportsChecked,
   stationRows,
-  stationsPeek,
 } from "../lib/pageText";
 import { AI_SUMMARY_LABEL } from "../lib/settings";
 import { byId, byIdOf, externalLink, LINK_CLASS, make, replaceChildren } from "./dom";
@@ -67,20 +65,12 @@ export function renderReports(state: EstimateState, notes: NotesPart): void {
 }
 
 export function renderStations(state: EstimateState): void {
-  const rows = stationRows(state.estimate);
-  byId("st-peek").textContent = stationsPeek(rows);
   replaceChildren(
-    byId("stations"),
-    rows.map((row) =>
+    byId("station-uses"),
+    stationRows(state.estimate).map((row) =>
       make("tr", "border-b border-line last:border-0", [
         make("td", "py-2.5 pr-4", [externalLink(row.url, row.name, LINK_CLASS)]),
         make("td", "py-2.5 pr-4 text-right tabular-nums", [row.elevation]),
-        make(
-          "td",
-          `py-2.5 pr-4 text-right tabular-nums ${(row.depth ?? 0) >= 1 ? "font-semibold text-cyan-dim" : ""}`,
-          [`${formatInches(row.depth)} in`],
-        ),
-        make("td", "py-2.5 pr-4 text-right tabular-nums", [row.change]),
         make("td", "py-2.5 text-mute", [row.use]),
       ]),
     ),

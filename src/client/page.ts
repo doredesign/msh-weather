@@ -44,6 +44,7 @@ import {
 } from "./snowDepthView";
 import type { EstimateState, ForecastState, PageActions, PageState, ReadParts } from "./state";
 import { currentState, setState, updateState } from "./state";
+import { startStationsSection } from "./stationsSection";
 
 const pickForMode = (mode: Mode): Pick => (mode === MODE.CLIMBING ? PICK.SUMMIT : PICK.BASE);
 
@@ -240,6 +241,9 @@ function start(page: PageData): void {
   });
   const state = currentState();
   renderStill(state, read);
+  if (read.stations !== null) {
+    startStationsSection({ part: read.stations, estimate: read.estimate, park: MAIN_PARK });
+  }
   draw.depthText();
   draw.season();
   draw.pastAndCalibration();

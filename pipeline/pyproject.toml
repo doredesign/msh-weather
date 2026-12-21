@@ -27,8 +27,12 @@ msh-check = "pipeline.check:main"
 msh-satellite = "pipeline.satellite:main"
 msh-reports = "pipeline.reports:main"
 msh-log = "pipeline.estimate_log:main"
+msh-candidates = "pipeline.candidates:main"
+msh-source-log = "pipeline.source_log:main"
+msh-source-score = "pipeline.source_score:main"
 msh-score = "pipeline.score:main"
 msh-parts = "pipeline.parts:main"
+msh-stations = "pipeline.stations_part:main"
 
 [dependency-groups]
 forecast = ["jsonschema==4.26.0", "numpy==2.5.5", "pygrib==2.1.8"]
@@ -103,7 +107,7 @@ ban-relative-imports = "all"
 "unittest.skipIf".msg = "A skipped test hides a failing one."
 "unittest.skipUnless".msg = "A skipped test hides a failing one."
 "unittest.expectedFailure".msg = "An expected failure is a failing test that reports green."
-"pygrib".msg = "GRIB files are read only in src/pipeline/forecast.py, moved unchanged from the artifact."
+"pygrib".msg = "GRIB files are read only in src/pipeline/forecast.py (moved unchanged from the artifact) and src/pipeline/candidate_grib.py."
 "bs4".msg = "HTML is read only in src/pipeline/scrape.py."
 "anthropic".msg = "The Claude API is called only from src/pipeline/llm.py, which takes the client as an argument."
 "rasterio".msg = "Raster files are read and written only in src/pipeline/satellite_files.py."
@@ -119,6 +123,7 @@ ban-relative-imports = "all"
 "tests/test_satellite_files.py" = ["TID251"]
 "src/pipeline/contract_check.py" = ["TID251"]
 "tests/test_contract_check.py" = ["TID251"]
+"src/pipeline/candidate_grib.py" = ["TID251"]
 "typings/**" = ["TID251"]
 
 [tool.ruff.format]

@@ -19,7 +19,6 @@ import {
   stationDepthIntro,
   stationReportUrl,
   stationRows,
-  stationsPeek,
 } from "./pageText";
 import { LEVEL, PARK } from "./settings";
 import {
@@ -111,15 +110,7 @@ describe("stations", () => {
       "Surprise Lakes",
       "Swift Creek",
     ]);
-    expect(rows[1]).toMatchObject({
-      depth: 1,
-      change: "+1 in",
-      use: "Marble Mountain",
-      elevation: "3,440 ft",
-    });
-    expect(rows[4]?.change).toBe("-4 in");
-    expect(rows[0]?.change).toBe("–");
-    expect(stationsPeek(rows)).toBe("6 stations; the deepest is Surprise Lakes with 5 in");
+    expect(rows[1]).toMatchObject({ use: "Marble Mountain", elevation: "3,440 ft" });
     expect(stationReportUrl("553:WA:SNTL")).toContain("/553:WA:SNTL/-30,0/");
   });
 });

@@ -1,7 +1,9 @@
 // Fixed data for the browser tests: every request for this run's parts is
 // answered from the old page's saved files (reference/artifact-2026-12-02/),
 // split into parts by the pipeline's own msh-parts (src/scripts/refreshParts.ts)
-// once per test worker; past seasons from the same folder, the satellite view
+// once per test worker, with the station readings (plan 14) from
+// fixtures/stations.json.gz, real readings as of that same saved refresh;
+// past seasons from the same folder, the satellite view
 // from a real run's files (fixtures/, 2026-12-04), and the 3D view's ground
 // from a made-up mountain (fixtures/terrain/), never live data. A spec may
 // change any part as it needs (plan 09's reported depths, which the saved data
@@ -15,7 +17,13 @@ import { fileURLToPath } from "node:url";
 import type { Page } from "@playwright/test";
 
 import { PART, PART_FILE } from "../src/lib/dataParts";
-import type { BivouacPart, EstimatePart, ForecastPart, NotesPart } from "../src/lib/dataShapes";
+import type {
+  BivouacPart,
+  EstimatePart,
+  ForecastPart,
+  NotesPart,
+  StationsPart,
+} from "../src/lib/dataShapes";
 import { SATELLITE_MAP_FILE, TERRAIN_DIRECTORY } from "../src/lib/settings";
 import { refreshParts } from "../src/scripts/refreshParts";
 
@@ -58,6 +66,7 @@ export interface PartChanges {
   forecast?: (part: ForecastPart) => unknown;
   notes?: (part: NotesPart) => unknown;
   bivouac?: (part: BivouacPart) => unknown;
+  stations?: (part: StationsPart) => unknown;
 }
 export type EstimateChange = NonNullable<PartChanges["estimate"]>;
 
@@ -77,7 +86,7 @@ async function servePart(
 }
 
 export async function serveReferenceData(page: Page, changes: PartChanges = {}): Promise<void> {
-  const { estimate, forecast, notes, bivouac } = changes;
+  const { estimate, forecast, notes, bivouac, stations } = changes;
   await servePart(
     page,
     PART_FILE[PART.ESTIMATE],
@@ -93,6 +102,11 @@ export async function serveReferenceData(page: Page, changes: PartChanges = {}):
     page,
     PART_FILE[PART.BIVOUAC],
     bivouac && ((saved) => bivouac(saved as BivouacPart)),
+  );
+  await servePart(
+    page,
+    PART_FILE[PART.STATIONS],
+    stations && ((saved) => stations(saved as StationsPart)),
   );
   await page.route(`**/data/${CLIMO_FILE}`, async (route) => {
     await route.fulfill({ path: join(REFERENCE, CLIMO_FILE), contentType: JSON_TYPE });

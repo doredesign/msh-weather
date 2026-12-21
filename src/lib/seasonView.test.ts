@@ -12,20 +12,33 @@ import {
   SECTION,
   SECTION_ORDER,
   snowComingReadout,
+  tabSplit,
 } from "./seasonView";
 import { estimateBasis, modelDay, park } from "./testing/fixtures";
 import { VERDICT } from "./verdict";
 
 describe("section order", () => {
-  it("leads winter with the mountain then the sno-park forecast, snow depth above forecasters", () => {
+  it("leads winter with the mountain then the sno-park forecast, snow depth and the stations above forecasters", () => {
     expect(SECTION_ORDER[MODE.WINTER]).toEqual([
       SECTION.MOUNTAIN,
       SECTION.SEVEN_DAY,
       SECTION.SNOW_DEPTH,
+      SECTION.STATIONS,
       SECTION.FORECASTERS,
       SECTION.REPORTS,
       SECTION.MORE,
     ]);
+  });
+
+  it("keeps the phone's four tabs as they were, with the stations in the More sheet", () => {
+    expect(tabSplit(MODE.WINTER)).toEqual({
+      main: [SECTION.MOUNTAIN, SECTION.SEVEN_DAY, SECTION.SNOW_DEPTH, SECTION.FORECASTERS],
+      more: [SECTION.STATIONS, SECTION.REPORTS, SECTION.MORE],
+    });
+    expect(tabSplit(MODE.CLIMBING)).toEqual({
+      main: [SECTION.MOUNTAIN, SECTION.FORECASTERS, SECTION.REPORTS, SECTION.PARKS],
+      more: [SECTION.STATIONS, SECTION.MORE],
+    });
   });
 
   it("drops the sno-park forecast and depth in climbing season for a one-line sno-park section", () => {
@@ -33,6 +46,8 @@ describe("section order", () => {
     expect(climbing).not.toContain(SECTION.SEVEN_DAY);
     expect(climbing).not.toContain(SECTION.SNOW_DEPTH);
     expect(climbing).toContain(SECTION.PARKS);
+    // The stations still measure the snow a climber meets, so they stay.
+    expect(climbing).toContain(SECTION.STATIONS);
   });
 });
 

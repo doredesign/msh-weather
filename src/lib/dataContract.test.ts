@@ -1,7 +1,8 @@
 // The data contract against every real output on hand, split into parts as
 // msh-parts splits them (pipeline/src/pipeline/parts_settings.py): the golden
-// refresh, the old page's saved files, the live files of 2026-12-17, and the
-// satellite views the browser tests use. Then the cases it must refuse.
+// refresh, the old page's saved files, the live files of 2026-12-17, the
+// satellite views the browser tests use, and two stations parts made by
+// msh-stations. Then the cases it must refuse.
 
 import { join } from "node:path";
 
@@ -14,6 +15,7 @@ import { PART_SCHEMA } from "./dataContract";
 import { PART, type PartId } from "./dataParts";
 import { type FetchedParts, readParts } from "./pageParts";
 import { DATA_FILE, PARK, STATION } from "./settings";
+import { CONTEXT_STATION, SHOWN_STATION_KEYS } from "./shownStations";
 import {
   GZIP,
   type Json,
@@ -22,6 +24,10 @@ import {
   REFRESHES,
   ROOT,
   splitIntoParts,
+  type SplitPartId,
+  STATIONS_PART_FILE,
+  STATIONS_PARTS,
+  stationsPartAt,
 } from "./testing/refreshParts";
 
 const E2E_FIXTURES = join(ROOT, "e2e", "fixtures");
@@ -46,10 +52,16 @@ describe("every real output on hand fits the contract", () => {
       expect(() => parseContract(PART_SCHEMA[PART.SATELLITE], body, path)).not.toThrow();
     });
   }
+  for (const { name, path } of STATIONS_PARTS) {
+    it(`${name}: the stations part`, () => {
+      const part = parseContract(PART_SCHEMA[PART.STATIONS], readJson(path), path);
+      expect(Object.keys(part.stations).toSorted()).toEqual([...SHOWN_STATION_KEYS].toSorted());
+    });
+  }
 });
 
 const [GOLDEN_REFRESH] = REFRESHES;
-const goldenPart = (part: Exclude<PartId, typeof PART.SATELLITE>): Json =>
+const goldenPart = (part: SplitPartId): Json =>
   structuredClone(splitIntoParts(GOLDEN_REFRESH!)[part]);
 // A field of a part, to be spoiled by a test.
 const child = (parent: Json, field: string): Json => parent[field] as Json;
@@ -107,6 +119,28 @@ describe("the contract refuses what the refresh must not publish, naming the fie
     );
   });
 
+  // Plan 14: every station the page shows is always there, with its readings as numbers or null.
+  it("a stations part without the context station, or with a reading that is not a number", () => {
+    const part = readJson(STATIONS_PART_FILE.STORM) as Json;
+    const stations = child(part, "stations");
+    const juneLake = child(stations, STATION.JUNE_LAKE);
+    (child(juneLake, "hourly")["depth"] as unknown[])[3] = "24";
+    Reflect.deleteProperty(child(juneLake, "daily"), "low");
+    Reflect.deleteProperty(stations, CONTEXT_STATION.SPIRIT_LAKE);
+    const refused = (): unknown => parseContract(PART_SCHEMA[PART.STATIONS], part, PART.STATIONS);
+    expect(refused).toThrow("stations.sp: missing");
+    expect(refused).toThrow('stations.jl.hourly.depth[3]: expected number, got "24"');
+    expect(refused).toThrow("stations.jl.daily.low: missing");
+  });
+
+  it("reads a station's gaps as null, never as a number", () => {
+    const part = parseContract(PART_SCHEMA[PART.STATIONS], readJson(STATIONS_PART_FILE.STORM), "");
+    const { depth, temp } = part.stations[STATION.JUNE_LAKE].hourly;
+    expect(depth).toHaveLength(temp.length);
+    expect(depth.filter((value) => value === null).length).toBeGreaterThan(100);
+    expect(part.stations[STATION.SURPRISE_LAKES].hourly.depth).toContain(84);
+  });
+
   it("lists at most eight mismatches, then how many more", () => {
     expect(() => parseContract(PART_SCHEMA[PART.ESTIMATE], {}, PART.ESTIMATE)).not.toThrow("more");
     const estimate = goldenPart(PART.ESTIMATE);
@@ -119,13 +153,16 @@ describe("the contract refuses what the refresh must not publish, naming the fie
 });
 
 describe("the page reads what the refresh may leave out (R-0006)", () => {
-  const liveParts = (): Record<Exclude<PartId, typeof PART.SATELLITE>, Json> =>
-    structuredClone(splitIntoParts(REFRESHES[2]!));
-  const fetched = (parts: Record<Exclude<PartId, typeof PART.SATELLITE>, Json>): FetchedParts => ({
+  const liveParts = (): Record<SplitPartId, Json> => structuredClone(splitIntoParts(REFRESHES[2]!));
+  const fetched = (parts: Record<SplitPartId, Json>): FetchedParts => ({
     [PART.ESTIMATE]: { isFetched: true, body: parts[PART.ESTIMATE] },
     [PART.FORECAST]: { isFetched: true, body: parts[PART.FORECAST] },
     [PART.NOTES]: { isFetched: true, body: parts[PART.NOTES] },
     [PART.BIVOUAC]: { isFetched: true, body: parts[PART.BIVOUAC] },
+    [PART.STATIONS]: {
+      isFetched: true,
+      body: stationsPartAt(STATIONS_PART_FILE.STORM, REFRESHES[2]!.data.generated_utc),
+    },
   });
 
   it("reads a forecast part with no forecast discussion", () => {

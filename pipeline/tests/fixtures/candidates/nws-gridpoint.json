@@ -1,0 +1,72 @@
+{
+  "@context": [
+    "https://geojson.org/geojson-ld/geojson-context.jsonld",
+    {
+      "@version": "1.1",
+      "wmoUnit": "https://codes.wmo.int/common/unit/",
+      "nwsUnit": "https://api.weather.gov/ontology/unit/"
+    }
+  ],
+  "id": "https://api.weather.gov/gridpoints/PQR/136,128",
+  "type": "Feature",
+  "properties": {
+    "@id": "https://api.weather.gov/gridpoints/PQR/136,128",
+    "@type": "wx:Gridpoint",
+    "updateTime": "2026-12-20T16:40:56+00:00",
+    "validTimes": "2026-12-20T10:00:00+00:00/P7DT15H",
+    "elevation": {
+      "unitCode": "wmoUnit:m",
+      "value": 1060.0944
+    },
+    "forecastOffice": "https://api.weather.gov/offices/PQR",
+    "gridId": "PQR",
+    "gridX": 136,
+    "gridY": 128,
+    "temperature": {
+      "uom": "wmoUnit:degC",
+      "values": [
+        {
+          "validTime": "2026-12-20T10:00:00+00:00/PT5H",
+          "value": -1.6666666666666667
+        },
+        {
+          "validTime": "2026-12-20T15:00:00+00:00/PT6H",
+          "value": -1.1111111111111112
+        },
+        {
+          "validTime": "2026-12-20T21:00:00+00:00/PT1H",
+          "value": -1.6666666666666667
+        },
+        {
+          "validTime": "2026-12-20T22:00:00+00:00/PT7H",
+          "value": -1.1111111111111112
+        }
+      ]
+    },
+    "dewpoint": {
+      "uom": "wmoUnit:degC",
+      "values": [
+        {
+          "validTime": "2026-12-20T10:00:00+00:00/PT4H",
+          "value": -3.3333333333333335
+        },
+        {
+          "validTime": "2026-12-20T14:00:00+00:00/PT4H",
+          "value": -2.7777777777777777
+        },
+        {
+          "validTime": "2026-12-20T18:00:00+00:00/PT1H",
+          "value": -3.3333333333333335
+        },
+        {
+          "validTime": "2026-12-20T19:00:00+00:00/PT1H",
+          "value": -2.7777777777777777
+        },
+        {
+          "validTime": "2026-12-20T20:00:00+00:00/PT2H",
+          "value": -2.2222222222222223
+        }
+      ]
+    }
+  }
+}

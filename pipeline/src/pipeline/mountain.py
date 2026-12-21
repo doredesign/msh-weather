@@ -75,6 +75,22 @@ class Station:
 
 
 @dataclass(frozen=True)
+class ContextStation:
+    """A SNOTEL station the page shows for context (plan 14).
+
+    No estimate and no forecast uses it, so it has no NWS grid cell and no
+    NOHRSC id: forecast.py and update.py never read it.
+    """
+
+    key: str
+    name: str
+    triplet: str
+    lat: float
+    lon: float
+    elev_ft: int
+
+
+@dataclass(frozen=True)
 class Term:
     station: str
     coefficient: float
@@ -146,5 +162,7 @@ class Mountain:
     points: tuple[Point, ...]
     levels: tuple[Level, ...]
     stations: tuple[Station, ...]
+    # Shown beside `stations`, used by nothing else; empty when the config has none.
+    context_stations: tuple[ContextStation, ...]
     parks: tuple[Park, ...]
     access: Access | None
