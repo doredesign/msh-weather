@@ -25,6 +25,8 @@ import { LONE_BUTTE_PATH, MAIN_PARK } from "../lib/settings";
       <SectionMenu />
       <div class="min-w-0">
         <main id="flow">
+          <!-- While the refresh held a part back: which part is older and why (src/lib/freshness.ts). It is about the page, not the picture, so it stays out of the picture's caption. -->
+          <p class="max-w-3xl pt-8 text-sm leading-snug text-ink-soft" id="held-note" hidden></p>
           <MountainSection />
           <SevenDaySection />
           <SnowDepthSection>

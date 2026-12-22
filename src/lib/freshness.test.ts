@@ -1,6 +1,6 @@
 // Saying when (plan 11, stage F, layout 4): one line while every part is
 // fresh; while one, two or every part is held back, the header line names
-// them, the words under the mountain say which and why, and each section
+// them, the words atop the sections say which and why, and each section
 // they feed carries its tag. The times are the mockups' (mockups/freshness/).
 
 import { describe, expect, it } from "vitest";
@@ -131,7 +131,7 @@ describe("one part held back", () => {
     );
   });
 
-  it("says which part is older and why, under the mountain", () => {
+  it("says which part is older and why, atop the sections", () => {
     expect(heldNote(forecastHeld, NOW)).toBe(
       "Forecast not updated since Dec 16, 3:08 PM: this morning's update didn't come through. Snow depths and everything else are from this morning.",
     );
@@ -163,7 +163,7 @@ describe("two parts held back", () => {
     );
   });
 
-  it("says each one's time under the mountain", () => {
+  it("says each one's time atop the sections", () => {
     expect(heldNote(twoHeld, NOW)).toBe(
       "Forecast not updated since Dec 16, 3:08 PM, and forecasters and reports since Dec 16, 5:07 AM: the latest updates didn't come through. Snow depths are from this morning.",
     );

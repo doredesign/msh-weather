@@ -119,7 +119,7 @@ describe("reading the parts", () => {
     const parts = readParts(forecastHoursOlder(49));
     const forecast = parts[PAGE_PART.FORECAST];
     expect(forecast).toMatchObject({ part: null, problem: PART_PROBLEM.TOO_OLD });
-    // Still named, with its time, in the header line and the words under the mountain.
+    // Still named, with its time, in the header line and the words atop the sections.
     expect(partTimes(parts)[PAGE_PART.FORECAST]).toBe(forecast.refreshedUtc);
     expect(forecast.refreshedUtc).not.toBeNull();
   });

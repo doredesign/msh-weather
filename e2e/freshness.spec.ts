@@ -1,7 +1,7 @@
 // Plan 11, stage F, in a real browser (layout 4, "with the satellite line"):
 // with every part fresh the page shows the one line it always has and no
 // stamps; a part the refresh held back shows its stamp in its sections and is
-// named in the header line and the words under the mountain; and it all goes
+// named in the header line and the words atop the sections; and it all goes
 // once the part is fresh again. The saved files were made Dec 2, 2:56 PM.
 
 import { expect, type Page, test } from "@playwright/test";
@@ -73,10 +73,24 @@ test.describe("with the forecast held back", () => {
     );
   });
 
-  test("the words under the mountain say which part is older and why", async ({ page }) => {
-    const note = page.getByRole("banner").getByText(/^Forecast not updated since Dec 1/);
+  test("the words atop the sections say which part is older and why", async ({ page }) => {
+    const note = page.getByRole("main").getByText(/^Forecast not updated since Dec 1/);
     await expect(note).toBeVisible();
     await expect(note).toContainText("didn't come through");
+  });
+
+  // Peter, 2026-12-22: the caption belongs to the picture, so it comes right
+  // under it; which part is older is about the page, so it comes after.
+  test("the picture's caption comes before the words about the page", async ({ page }) => {
+    const caption = page.locator("#satellite-dates");
+    const note = page.getByText(/^Forecast not updated since Dec 1.*didn't come through/);
+    await expect(caption).toContainText("satellite pass");
+    await expect(note).toBeVisible();
+    await expect(page.getByRole("figure").filter({ has: note })).toHaveCount(0);
+    const captionBox = await caption.boundingBox();
+    const noteBox = await note.boundingBox();
+    if (captionBox === null || noteBox === null) throw new Error("not laid out");
+    expect(noteBox.y).toBeGreaterThanOrEqual(captionBox.y + captionBox.height);
   });
 
   test("the forecast's sections carry its stamp, and the others do not", async ({ page }) => {
@@ -108,7 +122,7 @@ test("with the forecast and the notes held back, the header names both", async (
   await serveReferenceData(page, { ...holdForecast(FORECAST_BEFORE), ...holdNotes });
   await page.goto(SAVED_DATA_PAGE);
   await expect(freshLine(page)).toHaveText(/Forecast and reports not updated since Dec 1\.$/);
-  await expect(page.getByRole("banner")).toContainText("the latest updates didn't come through");
+  await expect(page.getByRole("main")).toContainText("the latest updates didn't come through");
   for (const name of ["What forecasters are saying", "Latest reports"]) {
     await expect(region(page, name).getByText(STAMP)).toHaveText(/Dec 1(,| at)\s5:07\sAM/);
   }
@@ -152,7 +166,7 @@ test("with the estimate held back, the last good depth stays, marked with its ti
   await page.goto(SAVED_DATA_PAGE);
   await expect(page.getByRole("banner")).toContainText("Marble Mountain2inNot enough");
   await expect(freshLine(page)).toHaveText(/Snow depths not updated since Dec 1\.$/);
-  await expect(page.getByRole("banner").getByText(/^Snow depths not updated since/)).toBeVisible();
+  await expect(page.getByRole("main").getByText(/^Snow depths not updated since/)).toBeVisible();
   for (const name of ["Snow depth this season", /^7-day forecast/]) {
     await expect(region(page, name).getByText(STAMP)).toHaveText(FORECAST_TIME);
   }

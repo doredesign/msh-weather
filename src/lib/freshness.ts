@@ -2,7 +2,7 @@
 // every part fresh the page shows the one line it always has ("Refreshed Dec
 // 17, 5:09 AM") and nothing else. A part older than the newest by more than
 // PART_STALE_AFTER_MS was held back by the refresh: the header line names it,
-// the words under the mountain say first which part is older and why, and each
+// the words atop the page's sections say which part is older and why, and each
 // section it feeds carries a quiet "Not updated since" tag. Nothing more, and
 // only while it is true.
 
@@ -16,7 +16,7 @@ import { SECTION } from "./seasonView";
 import { pacificDate, pacificHour } from "./sunAndClock";
 
 // What each part is called on the page: short in the header line, in full in
-// the words under the mountain.
+// the words atop the page's sections.
 const PART_WORDS: Record<PagePartId, { short: string; full: string }> = {
   [PAGE_PART.ESTIMATE]: { short: "snow depths", full: "snow depths" },
   [PAGE_PART.FORECAST]: { short: "forecast", full: "forecast" },
@@ -134,8 +134,8 @@ function todayWords(time: string, now: Date): string | null {
   return hour < EVENING ? "this afternoon" : "this evening";
 }
 
-// The words under the mountain, first and before the satellite's dates: which
-// part is older, since when, and why. Null while every part is fresh.
+// The words atop the page's sections, after the picture's caption: which part
+// is older, since when, and why. Null while every part is fresh.
 export function heldNote(freshness: Freshness | null, now: Date): string | null {
   if (freshness === null) return null;
   const [first, ...rest] = freshness.held;

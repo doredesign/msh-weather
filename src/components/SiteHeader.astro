@@ -9,8 +9,7 @@
 // The mountain shown is the satellite view the refresh last published, loaded
 // as a plain image so it never waits on a script; it follows the same sizing
 // rules, its foot fading into the page. The page script words the passes it is
-// from and its credit under it (and first, while the refresh held a part
-// back, which part is older and why: #held-note, src/lib/freshness.ts), and shows the drawing only when no view has
+// from and its credit under it, and shows the drawing only when no view has
 // been published (src/client/satelliteView.ts). The pipeline keeps only a few
 // rows of sky above the summit, so the gap above it is set here.
 // Once the page's data has drawn, the 3D view (plan 03) fades in over the
@@ -97,7 +96,6 @@ const PILL =
     <figcaption class="relative -mt-5 bg-snow lg:-mt-8">
       <!-- On phones the 3D view's controls sit over this caption's top right once the view is ready (MountainControls.astro), so the words move down below them. -->
       <div class="mx-auto max-w-[78rem] px-5 pt-1 text-mute group-data-[mountain3d=ready]:max-sm:pt-8 sm:px-8">
-        <p class="mb-1 text-sm leading-snug text-ink-soft" id="held-note" hidden></p>
         <p class="text-sm leading-snug" id="satellite-dates"></p>
         <p class="mt-0.5 text-xs leading-snug" id="satellite-credit">
           {SATELLITE_CREDIT.LEAD}. {SATELLITE_CREDIT.TERRAIN}

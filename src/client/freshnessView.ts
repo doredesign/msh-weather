@@ -1,6 +1,6 @@
 // Saying when (plan 11, stage F; the words are src/lib/freshness.ts): the
-// header's one line, the words under the mountain (or atop a sno-park's own
-// page) while a part is held back, and each section's quiet tag. And, for a
+// header's one line, the words atop the page's sections while a part is
+// held back, and each section's quiet tag. And, for a
 // section that cannot draw a part it needs, the short line in its place.
 
 import {
