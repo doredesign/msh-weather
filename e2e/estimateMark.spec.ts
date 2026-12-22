@@ -96,6 +96,24 @@ const loneButteFormula: EstimateChange = (data) =>
     },
   });
 
+// The same, with Surprise Lakes' newest depth refused (ADR-0035).
+const loneButteLeftOut: EstimateChange = (data) =>
+  withPark(data, PARK.LONE_BUTTE, {
+    basis: {
+      way: ESTIMATE_WAY.FORMULA,
+      formula_in: 1.3,
+      stations: [
+        { key: "sm", name: "Spencer Meadow", depth_in: 2, time_utc: "2026-12-02 20:00Z" },
+        { key: "sl", name: "Surprise Lakes", depth_in: 4, time_utc: "2026-12-02 08:00Z" },
+        { key: "pc", name: "Pepper Creek", depth_in: 2, time_utc: "2026-12-02 20:00Z" },
+      ],
+      reports: [],
+      left_out: [
+        { key: "sl", name: "Surprise Lakes", depth_in: 84, time_utc: "2026-12-02 20:00Z" },
+      ],
+    },
+  });
+
 async function openPage(page: Page, change: EstimateChange | undefined, path = SAVED_DATA_PAGE) {
   await serveReferenceData(page, change === undefined ? {} : { estimate: change });
   await page.goto(path);
@@ -208,6 +226,22 @@ test("Lone Butte's page has the chip too", async ({ page, hasTouch }) => {
   await expect(chip).toHaveAccessibleName("Give or take 7 in: how 1 in was worked out");
   await press(chip, hasTouch);
   await expect(await panelOf(chip)).toContainText("No recent depth report from the sno-park.");
+});
+
+// Holds the left out depth to the note: nothing outside it mentions one.
+test("a station depth that was left out is named only inside the note", async ({
+  page,
+  hasTouch,
+}) => {
+  await openPage(page, loneButteLeftOut, LONE_BUTTE_PAGE);
+  const words = page.getByText("Likely a sensor error.");
+  await expect(words.filter({ visible: true })).toHaveCount(0);
+  const chip = headerChip(page);
+  await press(chip, hasTouch);
+  await expect(await panelOf(chip)).toContainText(
+    "Not used: Surprise Lakes 84 in (Wed 12:00 PM). Likely a sensor error.",
+  );
+  await expect(words.filter({ visible: true })).toHaveCount(1);
 });
 
 // The page's teal focus ring (--color-cyan-dim in light mode).

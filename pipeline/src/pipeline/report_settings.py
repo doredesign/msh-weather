@@ -90,6 +90,7 @@ class BasisField(StrEnum):
     WAY = "way"
     FORMULA_IN = "formula_in"
     STATIONS = "stations"
+    LEFT_OUT = "left_out"  # plan 16: only when a newest depth was refused
     REPORTS = "reports"
 
 

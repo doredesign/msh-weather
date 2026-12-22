@@ -166,6 +166,12 @@ function stationReading(station: BasisStation): string {
   return `${station.name} ${formatInches(station.depth_in)}${UNIT_IN} (${when})`;
 }
 
+// A station's newest depth that the snow could not have reached (ADR-0035).
+const leftOutLine = (station: BasisStation): BasisLine => ({
+  ...textLine(`Not used: ${stationReading(station)}. Likely a sensor error.`),
+  isAside: true,
+});
+
 function formulaLines(basis: EstimateBasis): BasisLine[] {
   const readings = listJoin(basis.stations.map(stationReading));
   return [
@@ -201,6 +207,7 @@ export function estimateBasisBlurb(park: ParkData): BasisBlurb | null {
     lines: [
       ...wayLines(basis, used),
       ...refused.map((report) => refusedLine(report, basis.stations)),
+      ...(basis.left_out ?? []).map(leftOutLine),
       {
         ...textLine(`Give or take ${String(err)}${UNIT_IN}. Not a measurement.`),
         isAside: true,

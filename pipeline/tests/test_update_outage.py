@@ -16,7 +16,7 @@ from urllib.parse import urlsplit
 import pytest
 
 from pipeline import update
-from pipeline.settings import PARK_LONE_BUTTE
+from pipeline.settings import PARK_LONE_BUTTE, PARK_MARBLE
 
 # The recorded refresh test_golden.py replays, of 2026-12-05.
 GOLDEN = Path(__file__).parent / "fixtures" / "golden"
@@ -173,3 +173,20 @@ def test_a_depth_the_snow_could_not_reach_is_left_out_of_the_estimate(
     assert depths_shown(tmp_path / "data.json") == expected
     assert code == 0
     assert "Left out the depth at Surprise Lakes, 90 in at 2026-12-0" in capsys.readouterr().out
+
+
+# The note behind the give or take chip names a newest depth that was left
+# out, at the sno-parks whose formulas use that station and nowhere else.
+def test_the_estimates_basis_names_the_depth_left_out(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broken = partial(with_newest_depth_at_surprise_lakes, BROKEN_DEPTH)
+    assert run_update_with_nrcs(tmp_path, monkeypatch, broken) == 0
+    data = cast("dict[str, dict[str, Json]]", json.loads((tmp_path / "data.json").read_bytes()))
+    lone_butte = cast("Json", data["parks"][PARK_LONE_BUTTE]["basis"])
+    marble = cast("Json", data["parks"][PARK_MARBLE]["basis"])
+    left_out = cast("list[Json]", lone_butte["left_out"])
+    assert [(s["key"], s["name"], s["depth_in"]) for s in left_out] == [
+        ("sl", "Surprise Lakes", BROKEN_DEPTH)
+    ]
+    assert "left_out" not in marble

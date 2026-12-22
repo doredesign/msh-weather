@@ -113,11 +113,13 @@ def midnight(day):
     return dt.datetime.combine(day, dt.time(0), AWDB_STANDARD_TIME)
 
 def latest_depths(fetch, stations, today):
-    """{key: (depth, "YYYY-MM-DD HH" in UTC)}: each station's newest depth that could be right."""
+    """Two of {key: (depth, "YYYY-MM-DD HH" in UTC)}: each station's newest depth that
+    could be right, and the newest it sent where that one could not be."""
     window = Hours(midnight(today - dt.timedelta(days=CHECK_DAYS)), midnight(today) + dt.timedelta(hours=23))
     since = midnight(today - dt.timedelta(days=LATEST_DAYS))
     hourly = fetch_station_readings(fetch, stations, CHECK_ELEMENTS, window)
-    out = {}
+    stamped = lambda r: (float(r.depth_in), f"{r.time:%Y-%m-%d %H}")
+    out, left_out = {}, {}
     for s_ in stations:
         checked = check_depths(depth_readings(hourly.times, hourly.values[s_.key]))
         for r in checked.refused:
@@ -126,8 +128,11 @@ def latest_depths(fetch, stations, today):
                       f"{r.last_good.depth_in:.0f} in at {r.last_good.time:%Y-%m-%d %H}:00Z, and {r.water_gained_in:.1f} in of water gained")
         recent = [r for r in checked.kept if r.time >= since]
         if recent:
-            out[s_.key] = (float(recent[-1].depth_in), f"{recent[-1].time:%Y-%m-%d %H}")
-    return out
+            out[s_.key] = stamped(recent[-1])
+        newest_refused = max((r.reading for r in checked.refused if r.reading.time >= since), key=lambda r: r.time, default=None)
+        if newest_refused and not (recent and recent[-1].time > newest_refused.time):
+            left_out[s_.key] = stamped(newest_refused)
+    return out, left_out
 
 
 def project_range(start, fdays, model_days):
@@ -283,7 +288,7 @@ def write_data(a: argparse.Namespace, clock: Callable[[], dt.datetime]) -> None:
     for k, rows in daily.items():
         for d, v in rows:
             hist.setdefault(d, {})[k] = v
-    latest = latest_depths(fetch, mountain.stations, today)
+    latest, left_out = latest_depths(fetch, mountain.stations, today)
     # today's point = the latest hourly reading (daily values appear after midnight)
     for k, (v, _) in latest.items():
         hist.setdefault(today.isoformat(), {}).setdefault(k, v)
@@ -336,6 +341,15 @@ def write_data(a: argparse.Namespace, clock: Callable[[], dt.datetime]) -> None:
              BasisStationField.TIME_UTC: stations[k]["latest"]["time_utc"]}
             for k in found.stations if stations[k]["latest"]
         ]
+        # Plan 16: a refused newest depth, of any station this sno-park's formulas name.
+        named = {t.station for formulas in park.estimate.parts for f in formulas for t in f.terms}
+        refused = [
+            {BasisStationField.KEY: k, BasisStationField.NAME: stations[k]["name"],
+             BasisStationField.DEPTH_IN: depth, BasisStationField.TIME_UTC: f"{hour}:00Z"}
+            for k, (depth, hour) in left_out.items() if k in named
+        ]
+        if refused:
+            basis[BasisField.LEFT_OUT] = refused
         if chosen.way != Way.FORMULA:
             est = chosen.depth_in
         try:

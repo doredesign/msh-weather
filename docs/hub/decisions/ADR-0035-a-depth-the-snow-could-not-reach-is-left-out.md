@@ -25,7 +25,7 @@ Option 1, in `pipeline/src/pipeline/depth_check.py`, with every limit in `depth_
 - The water gained is the larger of what the snow's scale and the precipitation gauge say. With no water reading, the depth is kept.
 - After 3 days with nothing good, the station's new level is believed, unless it has sent one number every time.
 - The check is given 10 days of hourly readings. Since the first of them may be the wrong one, it also starts from each reading that disagreed and keeps the start that refuses fewest.
-- In place of a refused depth the estimate uses the station's last good one from the two days it already looked back, or counts the station as missing (ADR-0033). The run's log names each one.
+- In place of a refused depth the estimate uses the station's last good one from the two days it already looked back, or counts the station as missing (ADR-0033). The run's log names each one, and the note behind the give or take chip names a station's newest depth when it was left out.
 
 Replayed at the time of every refresh from October 2021 to 2026-12-21 (October through June, six stations, raw hourly readings), the newest depth was refused 30 times in 17,379. All 30 were wrong: no station stayed near a refused depth. With 5 days of readings in place of 10, one refresh trusted Spencer Meadow's 173 over its real 46.
 

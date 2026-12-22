@@ -126,6 +126,13 @@ export const estimateBasis = z.object({
     .check(z.describe("null when no station behind the formula has a reading now")),
   reports: z.array(basisReport).check(z.describe("newest first, at most one per source")),
   stations: z.array(basisStation),
+  left_out: z
+    .optional(z.array(basisStation))
+    .check(
+      z.describe(
+        "stations whose newest depth could not be right and was not used (ADR-0035); absent when there are none",
+      ),
+    ),
 });
 
 const noFormula = "null when no station behind the formula has a reading now";

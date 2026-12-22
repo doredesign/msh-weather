@@ -1,9 +1,9 @@
 # 16. Leave out a station depth that cannot be right
 
-**Status:** In progress
-**Blocked by:** nothing. Stage D waits on Peter's word on the wording.
+**Status:** Done
+**Blocked by:** nothing
 **Lands in:** `pipeline/` (a new pure module, its settings, `update.py`'s hourly request), the golden fixture, `docs/hub/`
-**Last touched:** 2026-12-21, stages A to C built (session 2026-12-21-02).
+**Last touched:** 2026-12-21, built (session 2026-12-21-02).
 
 ## Problem and approach
 
@@ -70,7 +70,7 @@ Read from NRCS on 2026-12-21: every hourly depth with a water reading at the six
 
 ### D. Should
 
-- [ ] The note on how an estimate was worked out says when a station's newest depth was left out. Its words and place go to Peter first.
+- [x] The note on how an estimate was worked out says when a station's newest depth was left out. Its words and place go to Peter first. Proved by `test_update_outage.py`, `estimateBasis.test.ts` and `e2e/estimateMark.spec.ts`.
 
 ## Left out on purpose
 
@@ -97,3 +97,4 @@ A sensor that drifts slowly passes too.
 
 - 2026-12-21: Written. Peter asked how to tell a wrong number from a surprising one, said yes to a plan, and added that it must allow for surprises. The limit went from 12 to 24 in on the replay, because of Sheep Canyon's storm.
 - 2026-12-21: Peter: "yes build it." Stages A to C built (ADR-0035). Added to the rule: the first reading given may be the wrong one, so the check also starts from each reading that disagreed and keeps the start that refuses fewest. A run on NRCS's live readings refused nothing and gave Lone Butte 29.3 in.
+- 2026-12-21: Stage D built. Peter: "I don't want it to be in your face. maybe as a tooltip on an info icon or similar? you tend to be too wordy." So it is one gray line in the note the give or take chip already opens, there only when a newest depth was left out: "Not used: Surprise Lakes 7 in (Fri 3:00 AM). Likely a sensor error."

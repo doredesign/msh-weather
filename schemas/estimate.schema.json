@@ -120,7 +120,7 @@
           },
           "reported_depths": {
             "description": "this season's, in date order; absent from data written before plan 09",
-            "$ref": "#/$defs/__schema23"
+            "$ref": "#/$defs/__schema25"
           }
         },
         "required": [
@@ -248,19 +248,10 @@
           "items": { "$ref": "#/$defs/__schema19" },
           "description": "newest first, at most one per source"
         },
-        "stations": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "key": { "$ref": "#/$defs/__schema1" },
-              "name": { "type": "string" },
-              "depth_in": { "type": "number" },
-              "time_utc": { "type": "string" }
-            },
-            "required": ["key", "name", "depth_in", "time_utc"],
-            "additionalProperties": false
-          }
+        "stations": { "type": "array", "items": { "$ref": "#/$defs/__schema23" } },
+        "left_out": {
+          "description": "stations whose newest depth could not be right and was not used (ADR-0035); absent when there are none",
+          "$ref": "#/$defs/__schema24"
         }
       },
       "required": ["way", "formula_in", "reports", "stations"],
@@ -304,6 +295,18 @@
     "__schema21": { "type": "number" },
     "__schema22": { "type": "number" },
     "__schema23": {
+      "type": "object",
+      "properties": {
+        "key": { "$ref": "#/$defs/__schema1" },
+        "name": { "type": "string" },
+        "depth_in": { "type": "number" },
+        "time_utc": { "type": "string" }
+      },
+      "required": ["key", "name", "depth_in", "time_utc"],
+      "additionalProperties": false
+    },
+    "__schema24": { "type": "array", "items": { "$ref": "#/$defs/__schema23" } },
+    "__schema25": {
       "type": "array",
       "items": {
         "type": "object",

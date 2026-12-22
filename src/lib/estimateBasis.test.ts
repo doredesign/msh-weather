@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { BASIS_LEAD, estimateBasisBlurb, estimateMark, splitAtLink } from "./estimateBasis";
 import { ESTIMATE_WAY, REPORT_SOURCE, REPORT_STATUS } from "./reportSettings";
-import { CALIBRATION_CREDIT } from "./settings";
+import { CALIBRATION_CREDIT, STATION } from "./settings";
 import { basisReport, estimateBasis, instituteReport, park } from "./testing/fixtures";
 
 const FS_URL = "https://www.fs.usda.gov/r06/giffordpinchot/recreation/sno-park-marble-mountain";
@@ -210,6 +210,34 @@ describe("a line cut around its link", () => {
   it("refuses a link whose words are not in the line", () => {
     const line = { text: GIVE_OR_TAKE, link: FS_LINK, isAside: false };
     expect(() => splitAtLink(line)).toThrow('"Forest Service" is not in the line');
+  });
+});
+
+describe("a station depth that was left out", () => {
+  const lonely = { way: ESTIMATE_WAY.FORMULA, reports: [] };
+  const leftOut = [
+    {
+      key: STATION.SURPRISE_LAKES,
+      name: "Surprise Lakes",
+      depth_in: 7,
+      time_utc: "2026-12-18 11:00Z",
+    },
+  ];
+
+  it("gets one quiet line, before the give or take", () => {
+    const lines = estimateBasisBlurb(
+      park({ basis: estimateBasis({ ...lonely, left_out: leftOut }) }),
+    )?.lines;
+    expect(lines?.at(-2)).toEqual({
+      text: "Not used: Surprise Lakes 7\u00a0in (Fri 3:00 AM). Likely a sensor error.",
+      link: null,
+      isAside: true,
+    });
+    expect(lines?.at(-1)?.text).toBe(GIVE_OR_TAKE);
+  });
+
+  it("is not mentioned when every newest depth was used", () => {
+    expect(texts(park({ basis: estimateBasis(lonely) })).join(" ")).not.toContain("Not used");
   });
 });
 
