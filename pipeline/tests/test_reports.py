@@ -146,3 +146,16 @@ def test_the_clock_is_the_real_time_when_none_is_passed(tmp_path: Path) -> None:
         dt.date(2026, 12, 14),
     ]
     assert all(entry.seen_utc.endswith("Z") for entry in entries)
+
+
+# A depth logged before the reader knew a station's from a sno-park's: reading
+# the same page again takes it out, and leaves every other entry.
+def test_a_logged_depth_the_page_shows_was_a_stations_is_removed(tmp_path: Path) -> None:
+    page = (
+        b"Last update: December 15, 2026 Marble Mountain: there are 3 feet of snow at the "
+        b"June Lake SNOTEL."
+    )
+    misread = MSHI_ENTRY | {"date": "2026-12-15", "depth_in": 36.0, "phrase": "3 feet of snow"}
+    path = seeded(tmp_path, [MSHI_ENTRY, FS_ENTRY, misread])
+    assert run(path, lambda url: page if url == MSHI_CONDITIONS_URL else fetch_saved(url)) == 0
+    assert logged(path) == {"reports": [MSHI_ENTRY, FS_ENTRY]}

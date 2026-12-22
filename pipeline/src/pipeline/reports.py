@@ -4,7 +4,8 @@ Fetches each page in report_settings.REPORT_PAGES, reads its depth by fixed
 patterns (reported_depth.py, never Claude), and merges what it read into
 the log: one entry per source, sno-park and date, in date order. A repeat
 with a different depth or phrase replaces the entry (the page was edited
-without a new date). A page that fails to fetch or read is logged with the
+without a new date). An entry the same page now shows was a SNOTEL station's
+depth is removed. A page that fails to fetch or read is logged with the
 text it saw and skipped; the others still count, and the run goes on.
 
     msh-reports --log state/reported_depths.json
@@ -112,6 +113,19 @@ def merge(entries: list[LogEntry], reports: list[Report], seen_utc: str) -> list
     return sorted(by_key.values(), key=lambda entry: (entry.report.date, entry.key))
 
 
+def without_station_depths(entries: list[LogEntry], refusals: list[Refusal]) -> list[LogEntry]:
+    """The log less each entry its own page shows was a SNOTEL station's depth."""
+    misread = {(r.url, r.station_depth_on) for r in refusals if r.station_depth_on is not None}
+    for entry in entries:
+        if (entry.report.url, entry.report.date) in misread:
+            log.warning(
+                "Removed %s %s %s: %s in was a SNOTEL station's depth",
+                *entry.key,
+                entry.report.depth_in,
+            )
+    return [entry for entry in entries if (entry.report.url, entry.report.date) not in misread]
+
+
 def main(argv: list[str] | None = None, clock: Clock = _utc_now, fetch: Fetch = fetch_bytes) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     parser = argparse.ArgumentParser(prog="msh-reports", description=__doc__)
@@ -125,10 +139,12 @@ def main(argv: list[str] | None = None, clock: Clock = _utc_now, fetch: Fetch = 
     now = clock().astimezone(dt.UTC)
     fetched_on = now.astimezone(PACIFIC).date()
     readings = [read_page(page, fetch, fetched_on) for page in REPORT_PAGES]
-    for refusal in (r for r in readings if isinstance(r, Refusal)):
+    refusals = [r for r in readings if isinstance(r, Refusal)]
+    for refusal in refusals:
         log.warning("Skipped %s: %s. Text seen: %r", refusal.url, refusal.reason, refusal.window)
     reports = [r for r in readings if isinstance(r, Report)]
-    write_log(log_path, merge(entries, reports, now.strftime(UTC_FORMAT)))
+    kept = without_station_depths(entries, refusals)
+    write_log(log_path, merge(kept, reports, now.strftime(UTC_FORMAT)))
     log.info(
         "Wrote %s: %d of %d pages read, %d skipped%s",
         log_path,

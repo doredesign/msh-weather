@@ -240,7 +240,7 @@ describe("the email", () => {
         "The refresh that started at Dec 17, 4:52 AM held back 2 parts:",
         `- The forecast: last refreshed Dec 16, 2:58 PM. Stopped where the data job's step "${FORECAST_STEP}" failed.\n` +
           `- The Bivouac status: never published. Stopped where the data job's step "${FORECAST_STEP}" failed.`,
-        `The run: ${RUN_URL}\nIts log names the field and the value that held each part back.`,
+        `The run: ${RUN_URL}\nIts log says what held each part back.`,
       ].join("\n\n"),
     );
   });
@@ -271,7 +271,7 @@ describe("the email", () => {
     );
     const text = watchEmail(satelliteHeld).text;
     expect(text).toContain("held back one part");
-    expect(text).toContain("- The satellite view: last refreshed Dec 9, 5:01 AM. No step failed");
+    expect(text).toContain("- The satellite view: last refreshed Dec 9, 5:01 AM. The run went on");
   });
 
   it("names a job that was canceled or timed out when no step says so", () => {
@@ -285,15 +285,21 @@ describe("the email", () => {
     expect(watchEmail(held).text).toContain("Stopped where the data job timed out.");
   });
 
-  it("says no step failed when the jobs all passed", () => {
-    const held = report(
-      forecastHeld,
-      found(run(RUN_STATUS.COMPLETED, CONCLUSION.SUCCESS), [
-        ...PASSED,
-        job(REFRESH_JOB.DATA, CONCLUSION.SUCCESS),
-      ]),
+  // GitHub reports a step allowed to fail alone (continue-on-error) as passed,
+  // so on 2026-12-21 the email said "No step failed" of one that had.
+  it("names the steps to look at when GitHub reports every step as passed", () => {
+    const github = found(run(RUN_STATUS.COMPLETED, CONCLUSION.SUCCESS), [
+      ...PASSED,
+      job(REFRESH_JOB.DATA, CONCLUSION.SUCCESS),
+    ]);
+    const { text } = watchEmail(
+      report([{ part: PART.STATIONS, refreshedUtc: "2026-12-16T22:58:00Z" }], github),
     );
-    expect(watchEmail(held).text).toContain("No step failed; the run's log says why.");
+    expect(text).toContain(
+      `- The station readings: last refreshed Dec 16, 2:58 PM. The run went on without it. To see why, look in the data job's log at "Station readings" and "Sanity checks".`,
+    );
+    expect(text).not.toContain("No step failed");
+    expect(text).toContain("Its log says what held each part back.");
   });
 
   it("uses no em dashes, and no double dashes as punctuation (a command's flags are fine)", () => {

@@ -3,17 +3,25 @@ from pathlib import Path
 
 import pytest
 
+from pipeline.mountain_read import config_path, read_mountain
 from pipeline.park_depth import Report
 from pipeline.report_settings import (
     FOREST_SERVICE_MARBLE_URL,
     REPORT_PAGES,
+    STATION_WORDS,
     DateStyle,
     ReportPage,
     ReportSource,
 )
 from pipeline.reported_depth import Refusal, read_reported_depth
 from pipeline.scrape import page_text
-from pipeline.settings import MSHI_CONDITIONS_URL, PARK_LONE_BUTTE, PARK_MARBLE, TextWindow
+from pipeline.settings import (
+    DEFAULT_MOUNTAIN,
+    MSHI_CONDITIONS_URL,
+    PARK_LONE_BUTTE,
+    PARK_MARBLE,
+    TextWindow,
+)
 
 PAGES = Path(__file__).parent / "fixtures" / "reports"
 TODAY = dt.date(2026, 12, 16)
@@ -200,3 +208,33 @@ def test_the_phrase_is_cut_to_its_limit() -> None:
 def test_a_phrase_that_fails_its_check_is_refused() -> None:
     result = forest_service("There is 8 inches of snow see www.example.")
     assert "phrase contains a link" in reason_of(result)
+
+
+# The bug this holds: the Institute's page of 2026-12-21, whose words these are,
+# was logged as 36 in at Marble Mountain. The depth is the June Lake station's.
+STATION_SENTENCE = (
+    "Marble Mountain: As of Sunday evening, there are 3 feet of snow at the June Lake SNOTEL "
+    "and another foot may fall before the storm takes a break on Monday night."
+)
+
+
+def test_a_depth_at_a_snotel_station_is_not_a_sno_parks() -> None:
+    result = institute(STATION_SENTENCE)
+    assert reason_of(result) == "the only snow depth is a SNOTEL station's, not a sno-park's"
+
+
+@pytest.mark.parametrize("station", STATION_WORDS)
+def test_a_depth_at_any_station_named_is_refused(station: str) -> None:
+    result = institute(f"Marble Mountain: there are 3 feet of snow at {station.title()}.")
+    assert "SNOTEL station's" in reason_of(result)
+
+
+def test_a_sno_park_depth_beside_a_stations_still_reads() -> None:
+    result = institute(f"{STATION_SENTENCE} There are 2 feet of snow at Marble Mountain.")
+    assert depth_of(result) == 24.0
+
+
+def test_every_station_in_the_mountains_config_is_a_station_word() -> None:
+    mountain = read_mountain(config_path(DEFAULT_MOUNTAIN))
+    names = {s.name.lower() for s in (*mountain.stations, *mountain.context_stations)}
+    assert names <= set(STATION_WORDS)

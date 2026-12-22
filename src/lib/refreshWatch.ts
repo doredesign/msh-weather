@@ -20,6 +20,7 @@ import {
 import {
   GITHUB_REPOSITORY,
   PART_JOBS,
+  PART_STEPS,
   REFRESH_HOURS_UTC,
   REFRESH_MINUTE_UTC,
   WATCH_EMAIL,
@@ -152,7 +153,8 @@ function stepLine(job: WorkflowJob, step: WorkflowStep): string | null {
 }
 
 // Why a part was held back, from the jobs it passes through: each step that
-// stopped, or else each job that did, or else that no step failed.
+// stopped, or else each job that did, or else the steps to look at: GitHub
+// reports a step that may fail without stopping the run as passed.
 function stoppedBy(part: PartId, jobs: readonly WorkflowJob[]): string {
   const partJobs = jobs.filter((job) => PART_JOBS[part].some((name) => name === job.name));
   const steps = partJobs.flatMap((job) => job.steps.map((step) => stepLine(job, step)));
@@ -163,7 +165,9 @@ function stoppedBy(part: PartId, jobs: readonly WorkflowJob[]): string {
     return word === undefined ? [] : [`the ${job.name} job ${word}`];
   });
   if (stoppedJobs.length > 0) return `Stopped where ${listJoin(stoppedJobs)}.`;
-  return "No step failed; the run's log says why.";
+  const making = PART_STEPS[part];
+  const named = listJoin(making.steps.map((step) => `"${step}"`));
+  return `The run went on without it. To see why, look in the ${making.job} job's log at ${named}.`;
 }
 
 export const watchMoment = (time: string | number): string =>
@@ -215,7 +219,7 @@ function closing(github: GithubFinding): string {
   }
   const after =
     github.run.status === RUN_STATUS.COMPLETED
-      ? "Its log names the field and the value that held each part back."
+      ? "Its log says what held each part back."
       : "No second email comes for this refresh, so look at the run once it ends.";
   return `The run: ${github.run.htmlUrl}\n${after}`;
 }

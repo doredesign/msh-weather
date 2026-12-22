@@ -5,7 +5,8 @@ read out. A depth is a number with inches or feet (8", 8 in, 8 inches,
 8-inch, 2 feet, 2 ft, 1.5 feet) or an amount from the fixed word tables in
 report_settings ("a foot", "two feet"). Ranges, bounds, new snow and any
 other amount in words are refused, as is a report with no date or a date
-after the fetch.
+after the fetch. A sentence that names a SNOTEL station is passed over: its
+depth is the station's, which the formula already reads from NRCS.
 """
 
 import datetime as dt
@@ -28,6 +29,7 @@ from pipeline.report_settings import (
     PHRASE_WORDS_AFTER,
     QUALIFIERS,
     REPORT_MAX_DEPTH_IN,
+    STATION_WORDS,
     DateStyle,
     ReportPage,
 )
@@ -83,6 +85,9 @@ class Refusal:
     url: str
     reason: str
     window: str
+    # The page's date when its only depth is a SNOTEL station's: a sno-park
+    # depth logged from this page for that date was a misreading.
+    station_depth_on: dt.date | None = None
 
 
 @dataclass(frozen=True)
@@ -96,6 +101,10 @@ class _RefusedError(ValueError):
     """A reason no depth was read; caught in read_reported_depth."""
 
 
+class _StationDepthError(_RefusedError):
+    """The only depth found is a SNOTEL station's."""
+
+
 def read_reported_depth(page: ReportPage, text: str, fetched_on: dt.date) -> Report | Refusal:
     """The page's reported depth, or the reason it has none we can read."""
     try:
@@ -104,8 +113,13 @@ def read_reported_depth(page: ReportPage, text: str, fetched_on: dt.date) -> Rep
         return Refusal(page.url, str(error), text[:LOG_WINDOW_CHARS])
     try:
         date, entry = _dated_entry(seen, page.date_style, fetched_on)
+    except _RefusedError as error:
+        return Refusal(page.url, str(error), seen[:LOG_WINDOW_CHARS])
+    try:
         park, depth_in, phrase = _read_entry(entry, page.park)
         checked = check_phrase(phrase, page.url)
+    except _StationDepthError as error:
+        return Refusal(page.url, str(error), seen[:LOG_WINDOW_CHARS], station_depth_on=date)
     except (_RefusedError, ReportRejectedError) as error:
         return Refusal(page.url, str(error), seen[:LOG_WINDOW_CHARS])
     return Report(page.source, park, date, depth_in, checked, page.url)
@@ -167,17 +181,28 @@ def _month_date(found: re.Match[str]) -> dt.date:
 
 def _read_entry(entry: str, page_park: str | None) -> tuple[str, float, str]:
     """The first sentence about snow (naming a sno-park, when the page covers more than one)."""
+    has_station_depth = False
     for sentence in SENTENCE_BREAK.split(entry):
         if not SNOW_WORD.search(sentence):
             continue
         park = page_park or _named_park(sentence)
         if park is None:
             continue
+        if _names_station(sentence):
+            has_station_depth = has_station_depth or bool(_amounts(sentence))
+            continue
         amount = _one_amount(sentence)
         if amount is not None:
             return park, amount.depth_in, _phrase(sentence, amount)
+    if has_station_depth:
+        raise _StationDepthError("the only snow depth is a SNOTEL station's, not a sno-park's")
     where = "the dated line" if page_park else "a sentence naming a sno-park"
     raise _RefusedError(f"no snow depth in {where}")
+
+
+def _names_station(sentence: str) -> bool:
+    lowered = sentence.lower()
+    return any(word in lowered for word in STATION_WORDS)
 
 
 def _named_park(sentence: str) -> str | None:

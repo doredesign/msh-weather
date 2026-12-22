@@ -163,6 +163,19 @@ PARK_NAMES: dict[str, tuple[str, ...]] = {
     PARK_MARBLE: ("marble",),
     PARK_LONE_BUTTE: ("lone butte",),
 }
+# A sentence with one of these gives a SNOTEL station's depth, not a sno-park's,
+# even under a sno-park's heading. The stations are the mountain config's
+# (tests/test_reported_depth.py holds the two together).
+STATION_WORDS: tuple[str, ...] = (
+    "snotel",
+    "june lake",
+    "pepper creek",
+    "swift creek",
+    "spencer meadow",
+    "surprise lakes",
+    "sheep canyon",
+    "spirit lake",
+)
 
 # --- Reading a depth (reported_depth.py) ------------------------------------
 

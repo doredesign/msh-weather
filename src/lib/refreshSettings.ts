@@ -70,6 +70,25 @@ export const PART_JOBS: Readonly<Record<PartId, readonly RefreshJob[]>> = {
   [PART.STATIONS]: [...ALWAYS, REFRESH_JOB.DATA],
 };
 
+// Where each part is made or held back: the job, and its steps by the names the
+// workflow gives them (refreshSettings.test.ts holds the two together). Most of
+// these steps may fail without stopping the run (continue-on-error), and
+// GitHub then reports them as passed, so the email names them instead.
+const SANITY_CHECKS = "Sanity checks";
+const FORECAST_STEP = "Forecast (one retry, then keep the live forecast)";
+export interface MakingSteps {
+  readonly job: RefreshJob;
+  readonly steps: readonly string[];
+}
+export const PART_STEPS: Readonly<Record<PartId, MakingSteps>> = {
+  [PART.ESTIMATE]: { job: REFRESH_JOB.DATA, steps: ["Sno-park estimate", SANITY_CHECKS] },
+  [PART.FORECAST]: { job: REFRESH_JOB.DATA, steps: [FORECAST_STEP, SANITY_CHECKS] },
+  [PART.NOTES]: { job: REFRESH_JOB.NOTES, steps: ["Summarize changed sources"] },
+  [PART.BIVOUAC]: { job: REFRESH_JOB.DATA, steps: [FORECAST_STEP, SANITY_CHECKS] },
+  [PART.SATELLITE]: { job: REFRESH_JOB.SATELLITE, steps: ["Render the satellite view"] },
+  [PART.STATIONS]: { job: REFRESH_JOB.DATA, steps: ["Station readings", SANITY_CHECKS] },
+};
+
 // How much older than the refresh's start a part may be before the watch
 // emails about it. Nothing for the parts every refresh should produce. The
 // satellite view keeps its last image whenever the passes are too cloudy,

@@ -11,6 +11,7 @@ import { parse } from "yaml";
 import { PART_FILE, PART_IDS, PARTS_DIRECTORY } from "./dataParts";
 import {
   PART_JOBS,
+  PART_STEPS,
   REFRESH_CRON,
   REFRESH_JOB,
   WATCH_CRON,
@@ -111,5 +112,14 @@ describe("the parts the refresh uploads", () => {
     expect(steps[stations]?.[STEP.CONTINUE_ON_ERROR]).toBe(true);
     expect(stations).toBeGreaterThan(runs.findIndex((run) => run.includes("msh-update")));
     expect(stations).toBeLessThan(runs.findIndex((run) => run.includes("msh-check out")));
+  });
+});
+
+describe("the steps the watch's email names", () => {
+  it.each(PART_IDS)("are the workflow's own, in the %s part's job", (part) => {
+    const { job, steps } = PART_STEPS[part];
+    const names = (REFRESH_WORKFLOW.jobs[job]?.steps ?? []).map((step) => step["name"]);
+    expect(names).toEqual(expect.arrayContaining([...steps]));
+    expect(PART_JOBS[part]).toContain(job);
   });
 });
