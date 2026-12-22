@@ -54,6 +54,7 @@ uv run --project pipeline msh-source-score --log-dir /tmp/msh-run/source_log --o
 - `msh-notes --dry-run` fetches and hashes the four sources and says which changed; it calls no API and writes nothing. Without `--dry-run` it needs `ANTHROPIC_API_KEY` in the environment (the workflow's `notes` environment secret; never a file), and takes the model from `CLAUDE_MODEL`, default `claude-haiku-5-5`.
 - `msh-forecast` takes about 15 minutes, almost all of it waiting: NOMADS asks for 10 seconds between grib filter requests, and the GFS and HRRR runs need 66 of them (`request_spacing.py`). `--cache` keeps finished models, so a rerun after a failure skips them.
 - `msh-forecast`, `msh-update` and `msh-stations` take `--nrcs-down FILE`. The first of them whose three tries at NRCS all fail writes why to that file, and the ones after it do not ask (`nrcs_outage.py`, ADR-0036). Leave it out by hand, and each step asks for itself. If you do pass it, delete the file before asking again.
+- `scripts/compare_noaa_routes.py` reads GFS and HRRR from AWS and from NOMADS, times both and lists every forecast value that differs (plan 17). A whole run takes about 15 minutes and 2.5 GB; `--to-hour 12` is a short trial.
 
 ## What the notes step does
 

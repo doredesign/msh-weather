@@ -1,7 +1,7 @@
 # 17: NOAA's model files from AWS, not NOMADS
 
-**Status:** Not started
-**Blocked by:** Nothing. Goes before or after any other change to `forecast.py`'s fetchers (13's stage D, 08's refactor), not alongside one.
+**Status:** In progress
+**Blocked by:** Peter runs the timing test on GitHub (stage A). Goes before or after any other change to `forecast.py`'s fetchers (13's stage D, 08's refactor), not alongside one.
 **Lands in:** `pipeline/` (`forecast.py`'s GFS and HRRR fetchers, a new module, their settings and tests), `docs/Data-sources.md`
 
 ## Problem and approach
@@ -49,8 +49,8 @@ The whole files would be 29 GB, so they are never fetched whole.
 
 ### A. Prove it on a runner (must)
 
-- [ ] A script in `pipeline/scripts/` that fetches one run of both models both ways, keeping NOMADS's spacing, and prints the time, the megabytes, the largest difference in each field, and every number in `forecast.json` that differs. It reports progress as it goes, since the NOMADS half takes 11 minutes.
-- [ ] Peter runs it once on GitHub, by hand, in a workflow of its own that publishes nothing. If the AWS half is not at least 4 minutes faster there, or any number differs by more than its last shown digit, stop and tell him.
+- [x] A script in `pipeline/scripts/` that fetches one run of both models both ways, keeping NOMADS's spacing, and prints the time, the megabytes, the largest difference in each field, and every number in `forecast.json` that differs. It reports progress as it goes, since the NOMADS half takes 11 minutes. Proved by a trial of `compare_noaa_routes.py` over the first 12 hours on 2026-12-22: none of 1,588 values in `forecast.json` differed.
+- [ ] Peter runs it once on GitHub, by hand, in a workflow of its own that publishes nothing (`.github/workflows/compare-noaa-routes.yml`, deleted in stage C). If the AWS half is not at least 4 minutes faster there, or any number differs by more than its last shown digit, stop and tell him.
 
 ### B. The switch (must)
 
@@ -62,7 +62,7 @@ The whole files would be 29 GB, so they are never fetched whole.
 
 ### C. After it runs (must)
 
-- [ ] `request_spacing.py`, the NOMADS settings, its row and the boxes in the mountains' configs removed, with the scripts that write them.
+- [ ] `request_spacing.py`, the NOMADS settings, its row and the boxes in the mountains' configs removed, with the scripts that write them, and `compare_noaa_routes.py` and its workflow.
 - [ ] The first three refreshes read: the time, the megabytes, and that no model is missing. `WATCH_AFTER_MINUTES` (ADR-0036) stays: 30 minutes still holds.
 - [ ] R-0001 updated: NOMADS can no longer block the refresh, and AWS can be down.
 
@@ -80,3 +80,4 @@ The whole files would be 29 GB, so they are never fetched whole.
 ## Log
 
 - 2026-12-22: Written at Peter's word, after he asked why a refresh takes so long and what the AWS files would cost. The costs, the match and the two traps above were measured that day (session 2026-12-22-01).
+- 2026-12-22: Peter said to start with the timing test. The script and its workflow are written, and a trial over the first 12 hours matched. That trial ran on Peter's network, where the download is slow, so its times say nothing about GitHub's machines.
