@@ -13,7 +13,10 @@ import {
   PART_JOBS,
   PART_STEPS,
   REFRESH_CRON,
+  REFRESH_HOURS_UTC,
   REFRESH_JOB,
+  REFRESH_MINUTE_UTC,
+  WATCH_AFTER_MINUTES,
   WATCH_CRON,
   WATCH_EMAIL,
   WATCH_GRACE_MS,
@@ -40,9 +43,17 @@ function wranglerCrons(): unknown {
 }
 
 describe("the cron times", () => {
-  it("are 12:52 and 22:52 UTC for the refresh, and an hour later for the watch", () => {
+  it("are 12:52 and 22:52 UTC for the refresh, and 30 and 60 minutes later for the watch", () => {
     expect(REFRESH_CRON).toBe("52 12,22 * * *");
-    expect(WATCH_CRON).toBe("52 13,23 * * *");
+    expect(WATCH_CRON).toBe("22,52 13,23 * * *");
+    const [minutes = "", hours = ""] = WATCH_CRON.split(" ");
+    const checks = hours
+      .split(",")
+      .flatMap((hour) => minutes.split(",").map((minute) => Number(hour) * 60 + Number(minute)));
+    const due = REFRESH_HOURS_UTC.flatMap((hour) =>
+      Object.values(WATCH_AFTER_MINUTES).map((after) => hour * 60 + REFRESH_MINUTE_UTC + after),
+    );
+    expect(checks).toEqual(due);
   });
 
   it("are wrangler.jsonc's two crons, exactly as the Worker compares them", () => {
@@ -113,6 +124,19 @@ describe("the parts the refresh uploads", () => {
     expect(stations).toBeGreaterThan(runs.findIndex((run) => run.includes("msh-update")));
     expect(stations).toBeLessThan(runs.findIndex((run) => run.includes("msh-check out")));
   });
+
+  // ADR-0036: a step left out would wait out NRCS's timeouts all over again,
+  // and the watch's first check would find the refresh still running.
+  it.each(["msh-forecast", "msh-update", "msh-stations"])(
+    "%s shares the one file that marks NRCS down",
+    (command) => {
+      const steps = REFRESH_WORKFLOW.jobs[REFRESH_JOB.DATA]?.steps ?? [];
+      const run = steps
+        .map((step) => step[STEP.RUN])
+        .find((text) => String(text).includes(command));
+      expect(run).toContain('--nrcs-down "$NRCS_DOWN_FILE"');
+    },
+  );
 });
 
 describe("the steps the watch's email names", () => {

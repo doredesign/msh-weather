@@ -7,7 +7,8 @@
 // gets the site's ordinary 404, so the address gives nothing away.
 //
 // The test reads the real bucket and asks GitHub with the real token, so the
-// email also shows whether the dispatch token still works.
+// email also shows whether the dispatch token still works. It never starts a
+// refresh, as the watch itself may (ADR-0036).
 
 import { PART_IDS, PART_NAME } from "./dataParts";
 import type { Fetcher } from "./refreshDispatch";
@@ -22,6 +23,7 @@ import {
   GITHUB_FINDING,
   type GithubFinding,
   needsEmail,
+  RETRY,
   type WatchEmail,
   watchEmail,
   watchMoment,
@@ -77,7 +79,7 @@ function verdictLine(report: WatchTestReport): string {
   if (!needsEmail(report.stale, report.refreshStart)) {
     return "For this refresh, the watch's own run sends nothing: every part is fresh enough.";
   }
-  return `For this refresh, the watch's own run sends: "${watchEmail(report).subject}"`;
+  return `For this refresh, the watch's own run sends: "${watchEmail({ ...report, retry: { kind: RETRY.NONE } }).subject}"`;
 }
 
 // The test's email: every part's time, what GitHub said, and what the watch

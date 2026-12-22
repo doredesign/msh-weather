@@ -1,6 +1,6 @@
 """The stations part: what each SNOTEL station sent this season (plan 14, decision 2).
 
-    msh-stations OUT_DIR [--mountain ID]
+    msh-stations OUT_DIR [--mountain ID] [--nrcs-down FILE]
         fetches from NRCS AWDB, in two requests (station_readings.py), the
         daily depth, water, precipitation total, high and low since the
         season's start (Oct 1) and the hourly depth, water, precipitation
@@ -51,6 +51,7 @@ from pipeline import update
 from pipeline.json_shape import JsonObject, ShapeError
 from pipeline.mountain import ContextStation, Mountain, Station
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.nrcs_outage import ask_unless_down
 from pipeline.parts import stamp
 from pipeline.parts_settings import PART_FILE, PartField, PartId
 from pipeline.settings import DEFAULT_MOUNTAIN, PACIFIC
@@ -198,13 +199,19 @@ def main(
     _ = parser.add_argument(
         "--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/"
     )
+    _ = parser.add_argument(
+        "--nrcs-down", type=Path, help="where a step of this refresh marks NRCS down"
+    )
     args = parser.parse_args(argv)
+    marker = cast("Path | None", args.nrcs_down)
     path = Path(str(args.folder)) / PART_FILE[PartId.STATIONS]  # pyright: ignore[reportAny]
     mountain = read_mountain(config_path(str(args.mountain)))  # pyright: ignore[reportAny]
     asked = ", ".join(f"{s.key} ({s.triplet})" for s in shown_stations(mountain))
     now = clock().astimezone(dt.UTC)
     try:
-        part = stations_part(with_retries(fetch, sleep), mountain, now, sleep)
+        part = stations_part(
+            ask_unless_down(with_retries(fetch, sleep), marker), mountain, now, sleep
+        )
         text = json.dumps(part, separators=COMPACT, allow_nan=False)
     except (SourceError, ShapeError, StationsError) as error:
         path.unlink(missing_ok=True)

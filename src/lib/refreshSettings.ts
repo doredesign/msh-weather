@@ -1,6 +1,7 @@
 // The settings of the Worker's Cron Triggers: which workflow it asks GitHub
 // to start, on which branch, and how it names itself (plan 06, ADR-0016); and
-// the watch that emails Peter when a refresh holds a part back (plan 11).
+// the watch that starts a refresh again when the snow data is missing
+// (ADR-0036) and emails Peter when a part stays held back (plan 11).
 // Apart from settings.ts, which is at its length limit. The times are below,
 // and wrangler.jsonc ("triggers") repeats them as cron strings, in UTC.
 
@@ -22,17 +23,29 @@ export const DISPATCH_USER_AGENT = `msh-weather (+${SITE_URL})`;
 export const TOKEN_SECRET_NAME = "GITHUB_DISPATCH_TOKEN";
 
 // ---------------------------------------------------------------------------
-// When the refresh starts, and the watch an hour later that emails Peter when
-// a part was held back (plan 11, decision 8). wrangler.jsonc ("triggers")
+// When the refresh starts, and the watch's two checks after it: the first may
+// start it again, the last may do so once more and emails Peter when a part
+// was held back (plan 11, decision 8; ADR-0036). wrangler.jsonc ("triggers")
 // repeats the two cron strings below exactly, since the Worker tells them
 // apart by the string it is handed (controller.cron). UTC.
 // ---------------------------------------------------------------------------
 export const REFRESH_MINUTE_UTC = 52;
 export const REFRESH_HOURS_UTC: readonly number[] = [12, 22];
-export const WATCH_AFTER_HOURS = 1;
+// A refresh takes about 20 minutes, a few more with NRCS down, so each check
+// finds the run before it finished. Both checks fall in the hour after the
+// refresh's, which lets one cron expression hold them (a test checks this).
+export const WATCH_AFTER_MINUTES = { FIRST: 30, LAST: 60 } as const;
+const MINUTES_PER_HOUR = 60;
+const WATCH_MINUTES_UTC = Object.values(WATCH_AFTER_MINUTES).map(
+  (after) => (REFRESH_MINUTE_UTC + after) % MINUTES_PER_HOUR,
+);
 const EVERY_DAY = "* * *";
 export const REFRESH_CRON = `${String(REFRESH_MINUTE_UTC)} ${REFRESH_HOURS_UTC.join(",")} ${EVERY_DAY}`;
-export const WATCH_CRON = `${String(REFRESH_MINUTE_UTC)} ${REFRESH_HOURS_UTC.map((hour) => hour + WATCH_AFTER_HOURS).join(",")} ${EVERY_DAY}`;
+export const WATCH_CRON = `${WATCH_MINUTES_UTC.join(",")} ${REFRESH_HOURS_UTC.map((hour) => hour + 1).join(",")} ${EVERY_DAY}`;
+
+// The parts worth starting the refresh again for: they come from NRCS, which
+// has failed for one of GitHub's machines and answered the next (R-0001).
+export const RETRY_PARTS: ReadonlySet<PartId> = new Set([PART.ESTIMATE, PART.STATIONS]);
 
 // GitHub's "List workflow runs for a workflow" and "List jobs for a workflow
 // run". Read with the dispatch token: Actions read covers both, and the token

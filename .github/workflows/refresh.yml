@@ -111,6 +111,10 @@ env:
   MOUNTAIN_ID: mt-st-helens
   ELEVATION_FILES: elevation-10m.u16.gz elevation-10m.json
   TERRAIN_FILES: terrain.json heightmap.u16 routes.json
+  # ADR-0036: the first step of the data job whose tries to reach NRCS all fail
+  # writes why here, and the steps after it do not ask again. It lasts only as
+  # long as the job's machine; the Worker's watch starts another refresh.
+  NRCS_DOWN_FILE: nrcs-down.txt
 
 jobs:
   state:
@@ -284,7 +288,7 @@ jobs:
             uv run --project pipeline --no-sync msh-forecast \
               --out out/forecast.json --log state/forecast_log.json \
               --notes state/forecasters.json --cache raw.pkl \
-              --rows out/rows.json
+              --rows out/rows.json --nrcs-down "$NRCS_DOWN_FILE"
           }
           if forecast || forecast; then
             exit 0
@@ -305,7 +309,7 @@ jobs:
         run: >
           uv run --project pipeline --no-sync msh-update
           --out out/data.json --notes state/notes.json --forecast out/forecast.json
-          --reports state/reported_depths.json
+          --reports state/reported_depths.json --nrcs-down "$NRCS_DOWN_FILE"
       - name: Add this run to the estimate log
         if: ${{ steps.estimate.outcome == 'success' }}
         run: >
@@ -335,7 +339,7 @@ jobs:
         # estimate's own to the same service. A failed fetch writes nothing:
         # the live part stays and the run goes on.
         continue-on-error: true
-        run: uv run --project pipeline --no-sync msh-stations out
+        run: uv run --project pipeline --no-sync msh-stations out --nrcs-down "$NRCS_DOWN_FILE"
       - name: Sanity checks
         run: >
           uv run --project pipeline --no-sync msh-check out

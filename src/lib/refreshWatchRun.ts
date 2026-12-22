@@ -1,7 +1,9 @@
 // What the Worker's Cron Triggers do (plan 11, decision 8). The first starts
-// each refresh (refreshDispatch.ts). The second, an hour later, is the watch:
-// it reads each part's time from the bucket, and if the refresh due an hour
-// ago held any back, asks GitHub how its run went and emails Peter. The
+// each refresh (refreshDispatch.ts). The second is the watch, which checks on
+// it half an hour and an hour later: it reads each part's time from the
+// bucket, and if the refresh held any back, asks GitHub how its run went. If
+// the snow data is what is missing, either check starts the refresh again, on
+// a new machine (ADR-0036); the last check also emails Peter. The
 // bucket, the network, the email binding and the clock come in from
 // src/worker.ts.
 
@@ -19,11 +21,16 @@ import {
 import {
   GITHUB_FINDING,
   type GithubFinding,
+  isLastCheck,
+  isRetryPartStale,
   latestRunSince,
   needsEmail,
+  needsRetry,
   partRefreshedUtc,
   type PartTimes,
   refreshStartBefore,
+  RETRY,
+  type RetryResult,
   type StalePart,
   staleParts,
   type WatchEmail,
@@ -154,21 +161,41 @@ export async function sendWatchEmail(env: WatchEnv, email: WatchEmail): Promise<
   return messageId;
 }
 
-// The watch. Returns the subject it sent, or null when every part was fresh
-// enough. A send that throws fails the cron run, and Workers Logs record it.
+// Starts the refresh again when that could help. A failure is logged, and is
+// the email's news at the last check.
+async function retryRefresh(
+  token: string,
+  send: Fetcher,
+  stale: readonly StalePart[],
+  github: GithubFinding,
+): Promise<RetryResult> {
+  if (!needsRetry(stale, github)) return { kind: RETRY.NONE };
+  try {
+    await startRefresh(token, send);
+    return { kind: RETRY.STARTED };
+  } catch (error) {
+    console.error(error);
+    return { kind: RETRY.FAILED, problem: String(error) };
+  }
+}
+
+// The watch. Returns the subject it sent, or null when it sent nothing: every
+// part was fresh enough, or this was the first check, which leaves the email
+// to the last. A send that throws fails the cron run, and Workers Logs record it.
 export async function watchRefresh(
   env: WatchEnv,
   send: Fetcher,
   watchTime: Date,
 ): Promise<string | null> {
   const { refreshStart, stale } = await readBucketFinding(env.DATA, watchTime);
-  if (!needsEmail(stale, refreshStart)) return null;
-  const github = await askGithub(
-    secret(env.GITHUB_DISPATCH_TOKEN, TOKEN_SECRET_NAME),
-    send,
-    refreshStart,
-  );
-  const email = watchEmail({ refreshStart, stale, github });
+  const isLast = isLastCheck(watchTime, refreshStart);
+  const hasWork = isLast ? needsEmail(stale, refreshStart) : isRetryPartStale(stale);
+  if (!hasWork) return null;
+  const token = secret(env.GITHUB_DISPATCH_TOKEN, TOKEN_SECRET_NAME);
+  const github = await askGithub(token, send, refreshStart);
+  const retry = await retryRefresh(token, send, stale, github);
+  if (!isLast) return null;
+  const email = watchEmail({ refreshStart, stale, github, retry });
   await sendWatchEmail(env, email);
   return email.subject;
 }

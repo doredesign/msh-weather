@@ -1,6 +1,7 @@
-// The watch an hour after each refresh starts (plan 11, decision 8): which
-// parts that refresh did not publish, whether that is worth an email to
-// Peter, and the email's words. Pure: the parts' times come from the bucket,
+// The watch's checks half an hour and an hour after each refresh starts
+// (plan 11, decision 8; ADR-0036): which parts that refresh did not publish,
+// whether to start it again, whether that is worth an email to Peter, and the
+// email's words. Pure: the parts' times come from the bucket,
 // the runs and jobs from GitHub, and the clock from the Cron Trigger, all
 // handed in by the Worker.
 //
@@ -23,6 +24,8 @@ import {
   PART_STEPS,
   REFRESH_HOURS_UTC,
   REFRESH_MINUTE_UTC,
+  RETRY_PARTS,
+  WATCH_AFTER_MINUTES,
   WATCH_EMAIL,
   WATCH_GRACE_MS,
 } from "./refreshSettings";
@@ -49,10 +52,19 @@ export type GithubFinding =
   | { readonly kind: typeof GITHUB_FINDING.NO_RUN }
   | { readonly kind: typeof GITHUB_FINDING.UNREADABLE; readonly problem: string };
 
+// Whether this check started the refresh again (ADR-0036), or tried to and
+// GitHub would not.
+export const RETRY = { NONE: "none", STARTED: "started", FAILED: "failed" } as const;
+export type RetryResult =
+  | { readonly kind: typeof RETRY.NONE }
+  | { readonly kind: typeof RETRY.STARTED }
+  | { readonly kind: typeof RETRY.FAILED; readonly problem: string };
+
 export interface WatchReport {
   readonly refreshStart: Date;
   readonly stale: readonly StalePart[];
   readonly github: GithubFinding;
+  readonly retry: RetryResult;
 }
 
 export interface WatchEmail {
@@ -61,6 +73,7 @@ export interface WatchEmail {
 }
 
 const MS_PER_DAY = 86_400_000;
+const MS_PER_MINUTE = 60_000;
 
 // When the refresh the watch is asking about was due to start: the latest
 // refresh time at or before the watch's own time.
@@ -75,6 +88,12 @@ export function refreshStartBefore(watchTime: Date): Date {
   );
   const before = starts.filter((start) => start <= watchTime.getTime());
   return new Date(Math.max(...before));
+}
+
+// Whether a check is the refresh's last, the one that emails.
+export function isLastCheck(watchTime: Date, refreshStart: Date): boolean {
+  const elapsed = watchTime.getTime() - refreshStart.getTime();
+  return elapsed >= WATCH_AFTER_MINUTES.LAST * MS_PER_MINUTE;
 }
 
 // A part's file, as fetched from the bucket, narrowed to its time field.
@@ -107,6 +126,20 @@ export function needsEmail(stale: readonly StalePart[], refreshStart: Date): boo
       refreshedUtc === null ||
       refreshStart.getTime() - Date.parse(refreshedUtc) > WATCH_GRACE_MS[part],
   );
+}
+
+// Whether another refresh could bring in what this one missed.
+export function isRetryPartStale(stale: readonly StalePart[]): boolean {
+  return stale.some(({ part }) => RETRY_PARTS.has(part));
+}
+
+// Whether to start the refresh again: a part it could bring in is missing, and
+// GitHub says no refresh is under way. With no answer from GitHub, none is
+// started: the token that asks is the one that starts it.
+export function needsRetry(stale: readonly StalePart[], github: GithubFinding): boolean {
+  if (!isRetryPartStale(stale)) return false;
+  if (github.kind === GITHUB_FINDING.NO_RUN) return true;
+  return github.kind === GITHUB_FINDING.RUN && github.run.status === RUN_STATUS.COMPLETED;
 }
 
 // The newest run created at or after the refresh's start, or null when GitHub
@@ -199,7 +232,7 @@ function opening(report: WatchReport, outcome: WatchOutcome, started: string): s
     return `The refresh due at ${started} never started: GitHub has no refresh run since then. These parts are from an earlier refresh:`;
   }
   if (outcome === WATCH_OUTCOME.STILL_RUNNING) {
-    return `The refresh that started at ${started} is still running an hour later, and has not yet published these parts:`;
+    return `An hour after the refresh due at ${started}, a refresh is still running. These parts have not been published yet:`;
   }
   if (outcome === WATCH_OUTCOME.NOTHING_PUBLISHED) {
     return `The refresh that started at ${started} published nothing. These parts are from an earlier refresh:`;
@@ -210,12 +243,24 @@ function opening(report: WatchReport, outcome: WatchOutcome, started: string): s
 
 const RUN_BY_HAND = `A run by hand fills the gap meanwhile:\n\ngh workflow run refresh --repo ${GITHUB_REPOSITORY}`;
 
-function closing(github: GithubFinding): string {
+// What the email says of a refresh this check started, or tried to.
+function retryLines(retry: RetryResult): string[] {
+  if (retry.kind === RETRY.NONE) return [];
+  if (retry.kind === RETRY.FAILED) {
+    return [`The watch tried to start the refresh again and could not. ${retry.problem}`];
+  }
+  return [
+    "The watch has just started one more refresh for the snow data, on a new machine. It takes about 20 minutes, and no second email comes, so check the page after that.",
+  ];
+}
+
+function closing({ github, retry }: WatchReport): string {
+  const byHand = retry.kind === RETRY.STARTED ? "" : ` ${RUN_BY_HAND}`;
   if (github.kind === GITHUB_FINDING.UNREADABLE) {
-    return `The dispatch token is the likely cause: once it expires, GitHub turns away this question and the request that starts each refresh alike. Section 6 of docs/One-time-setup.md makes a new one. ${RUN_BY_HAND}`;
+    return `The dispatch token is the likely cause: once it expires, GitHub turns away this question and the request that starts each refresh alike. Section 6 of docs/One-time-setup.md makes a new one.${byHand}`;
   }
   if (github.kind === GITHUB_FINDING.NO_RUN) {
-    return `Either GitHub turned the Worker's request away or it was never sent. The Worker's logs say what GitHub answered: Cloudflare dashboard, Workers & Pages, msh-weather, Logs. If the dispatch token has expired, section 6 of docs/One-time-setup.md makes a new one. ${RUN_BY_HAND}`;
+    return `Either GitHub turned the Worker's request away or it was never sent. The Worker's logs say what GitHub answered: Cloudflare dashboard, Workers & Pages, msh-weather, Logs. If the dispatch token has expired, section 6 of docs/One-time-setup.md makes a new one.${byHand}`;
   }
   const after =
     github.run.status === RUN_STATUS.COMPLETED
@@ -231,8 +276,11 @@ export function watchEmail(report: WatchReport): WatchEmail {
   const lines = report.stale.map((stale) => partLine(stale, report.github));
   return {
     subject: `${WATCH_EMAIL.SUBJECT_LEAD}: the ${started} refresh ${subjectEnd(outcome, report.stale)}`,
-    text: [opening(report, outcome, started), lines.join("\n"), closing(report.github)].join(
-      "\n\n",
-    ),
+    text: [
+      opening(report, outcome, started),
+      lines.join("\n"),
+      ...retryLines(report.retry),
+      closing(report),
+    ].join("\n\n"),
   };
 }

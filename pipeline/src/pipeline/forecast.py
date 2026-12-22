@@ -16,7 +16,7 @@ and SNOTEL precipitation/depth, appended to forecast_log.json for later
 calibration of model snow against what actually fell.
 
 Usage: msh-forecast [--mountain ID] [--out forecast.json] [--log forecast_log.json] [--notes forecasters.json]
-                    [--rows rows.json]
+                    [--rows rows.json] [--nrcs-down nrcs-down.txt]
 Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 """
 # MOVED UNCHANGED from reference/artifact-2026-12-02/tools/forecast.py.txt.
@@ -48,11 +48,15 @@ Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 #      and sno-park (the rows the day's numbers are summed from) are written to
 #      a file of their own for the source log. No formula changed, and without
 #      the flag nothing is written: forecast.json and the log are the same bytes.
+#  10. ADR-0036: the SNOTEL readings for the log are asked for as every other
+#      step asks NRCS, three tries 20 s apart, and not at all once an earlier
+#      try in the refresh found it down (--nrcs-down).
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
 # later step refactors it under the strict checks.
 import argparse, json, math, os, re, tempfile, time, statistics as st, datetime as dt
 import concurrent.futures as cf, urllib.request
 from collections.abc import Callable
+from http.client import HTTPException
 from pathlib import Path
 from zoneinfo import ZoneInfo
 import numpy as np
@@ -61,9 +65,12 @@ import pygrib
 from pipeline.bivouac import access_json, read_bivouac
 from pipeline.mountain import Box, Mountain, Summit
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.nrcs_outage import ask_unless_down
 from pipeline.request_spacing import RequestSpacing
-from pipeline.settings import DEFAULT_MOUNTAIN, GRIB_FILTER_SPACING_S, GRIB_FILTER_URL_PREFIX, USER_AGENT
+from pipeline.settings import DEFAULT_MOUNTAIN, FETCH_TIMEOUT_S, GRIB_FILTER_SPACING_S, GRIB_FILTER_URL_PREFIX, USER_AGENT
 from pipeline.source_log_settings import RowsField, Source
+from pipeline.station_readings import Fetch, with_retries
+from pipeline.web import SourceError
 
 PT = ZoneInfo("America/Los_Angeles")
 UTC = dt.timezone.utc
@@ -645,13 +652,25 @@ def fetch_access(url, clock):
     return access_json(read_bivouac(page, now.astimezone(PT).date()), url, now)
 
 
-def fetch_snotel(stations, today, days=3):
+def ask_nrcs(url: str) -> bytes:
+    """One try of get(), its failure as the SourceError with_retries waits on."""
+    try:
+        return get(url, timeout=FETCH_TIMEOUT_S, tries=1)
+    except (OSError, HTTPException) as e:
+        raise SourceError(f"Fetching {url}: {e}") from e
+
+
+def nrcs_fetch(marker: Path | None, fetch: Fetch = ask_nrcs) -> Fetch:
+    return ask_unless_down(with_retries(fetch, time.sleep), marker)
+
+
+def fetch_snotel(fetch, stations, today, days=3):
     SNOTEL = {st_.triplet: st_.name for st_ in stations}
     end = today; begin = end - dt.timedelta(days=days)
     url = ("https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=" + ",".join(SNOTEL)
            + f"&elements=PREC,SNWD,WTEQ,TMAX,TMIN&duration=DAILY&beginDate={begin}&endDate={end}")
     out = {}
-    for stn in json.loads(get(url)):
+    for stn in json.loads(fetch(url)):
         name = SNOTEL.get(stn["stationTriplet"], stn["stationTriplet"])
         for el in stn.get("data", []):
             code = el["stationElement"]["elementCode"]
@@ -721,6 +740,7 @@ def main():
     ap.add_argument("--from-cache", action="store_true", help="skip downloading; reuse --cache")
     ap.add_argument("--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/")
     ap.add_argument("--rows", help="rows.json: each source's own steps at every station and sno-park (plan 13)")
+    ap.add_argument("--nrcs-down", type=Path, help="where a step of this refresh marks NRCS down (nrcs_outage.py)")
     a = ap.parse_args()
     mountain = read_mountain(config_path(a.mountain))
     points = model_points(mountain)
@@ -855,7 +875,7 @@ def finish(a: object, mountain: Mountain, runs: object, raw: object, nws_meta: o
     if getattr(a, "rows", None):
         Path(a.rows).write_text(json.dumps(source_rows(mountain, raw, fc["generated_utc"]), separators=(",", ":")))
     try:
-        update_log(a.log, fc, fetch_snotel(mountain.stations, clock().astimezone(UTC).date()),
+        update_log(a.log, fc, fetch_snotel(nrcs_fetch(getattr(a, "nrcs_down", None)), mountain.stations, clock().astimezone(UTC).date()),
                    [pk.key for pk in mountain.parks])
     except Exception as e:
         print("log not updated:", e)

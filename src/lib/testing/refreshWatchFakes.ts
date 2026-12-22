@@ -8,7 +8,8 @@ import type { EmailBinding } from "../refreshWatchRun";
 import type { WatchTestEnv } from "../refreshWatchTest";
 import { SATELLITE_FIELD } from "../settings";
 
-// The watch an hour after the morning refresh of 2026-12-17 (due 12:52 UTC).
+// The watch's two checks, 30 and 60 minutes after the morning refresh of 2026-12-17 (due 12:52 UTC).
+export const FIRST_CHECK_TIME = new Date("2026-12-17T13:22:00Z");
 export const WATCH_TIME = new Date("2026-12-17T13:52:00Z");
 export const THIS_RUN = "2026-12-17T13:09:00Z";
 export const LAST_RUN = "2026-12-16T22:58:00Z";
@@ -18,6 +19,7 @@ export const TOKEN = "not-a-real-token";
 export const GITHUB_HOST = "api.github.com";
 export const RUNS_PATH = "/runs?";
 export const JOBS_PATH = "/jobs";
+export const DISPATCHES_PATH = "/dispatches";
 export const MESSAGE_ID = "test-message";
 
 export type Sent = Parameters<EmailBinding["send"]>[0];
@@ -76,11 +78,17 @@ const JOBS = {
   ],
 };
 
-// GitHub, answering the two reads the watch makes, and recording each URL.
-export function github(answers: { runs?: unknown; jobs?: unknown; status?: number } = {}) {
+// GitHub, answering the two reads the watch makes and its request to start a
+// refresh, and recording each URL.
+export function github(
+  answers: { runs?: unknown; jobs?: unknown; status?: number; startStatus?: number } = {},
+) {
   const asked: string[] = [];
   const send = (request: Request): Promise<Response> => {
     asked.push(request.url);
+    if (request.url.includes(DISPATCHES_PATH)) {
+      return Promise.resolve(new Response("{}", { status: answers.startStatus ?? 200 }));
+    }
     const status = answers.status ?? 200;
     const body = request.url.includes(JOBS_PATH) ? (answers.jobs ?? JOBS) : (answers.runs ?? RUNS);
     return Promise.resolve(new Response(JSON.stringify(body), { status }));

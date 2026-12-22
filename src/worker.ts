@@ -3,8 +3,8 @@
 // own. What it does is src/lib/dataRoute.ts (requests), src/lib/refreshWatchTest.ts
 // (the watch's test, a POST only the holder of a one-time key gets an answer
 // to) and src/lib/refreshWatchRun.ts (the Cron Triggers: one starts each
-// refresh, the one an hour later checks it and emails Peter when it held
-// anything back).
+// refresh, the other checks on it twice, starts it again when the snow data is
+// missing, and emails Peter when it held anything back).
 
 import { handleRequest, type WorkerEnv } from "./lib/dataRoute";
 import { type CronEvent, runCronTrigger } from "./lib/refreshWatchRun";

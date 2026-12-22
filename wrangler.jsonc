@@ -37,12 +37,14 @@
   // and 2:52 PM Pacific standard time, an hour later in summer. Every deploy
   // replaces the crons with exactly this list. The GitHub token is the secret
   // GITHUB_DISPATCH_TOKEN (docs/One-time-setup.md), never in this file.
-  // The second is the watch, an hour after each start (plan 11, decision 8):
-  // it emails Peter when that refresh held a part back or never ran. The
+  // The second is the watch, 30 and 60 minutes after each start: both checks
+  // start the refresh again when the snow data is missing (ADR-0036), and the
+  // last emails Peter when a part was held back or the refresh never ran
+  // (plan 11, decision 8). The
   // handler tells them apart by these exact strings, which are REFRESH_CRON
   // and WATCH_CRON in src/lib/refreshSettings.ts (a test holds them equal).
   // Workers Free allows 5 Cron Triggers per account; this Worker uses two.
-  "triggers": { "crons": ["52 12,22 * * *", "52 13,23 * * *"] },
+  "triggers": { "crons": ["52 12,22 * * *", "22,52 13,23 * * *"] },
 
   // The watch's email, through Cloudflare Email Sending (beta). It may send
   // only from the site's own address on the onboarded sending domain; the

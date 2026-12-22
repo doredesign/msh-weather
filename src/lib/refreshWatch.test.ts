@@ -11,6 +11,7 @@ import {
   partRefreshedUtc,
   type PartTimes,
   refreshStartBefore,
+  RETRY,
   staleParts,
   WATCH_OUTCOME,
   watchEmail,
@@ -69,7 +70,7 @@ function found(foundRun: WorkflowRun, jobs: readonly WorkflowJob[] = []): Github
 }
 
 function report(stale: WatchReport["stale"], github: GithubFinding = NO_RUN): WatchReport {
-  return { refreshStart: REFRESH_START, stale, github };
+  return { refreshStart: REFRESH_START, stale, github, retry: { kind: RETRY.NONE } };
 }
 
 describe("when the watched refresh was due", () => {
@@ -199,12 +200,18 @@ describe("the email", () => {
     expect(email.text).toContain("gh workflow run refresh --repo doredesign/msh-weather");
   });
 
+  it("does not ask for a run by hand when the watch has just started one", () => {
+    const email = watchEmail({ ...report(forecastHeld), retry: { kind: RETRY.STARTED } });
+    expect(email.text).toContain("has just started one more refresh");
+    expect(email.text).not.toContain("gh workflow run");
+  });
+
   it("says a refresh is still running, with the run's link", () => {
     const stillRunning = report(forecastHeld, found(run("in_progress", null)));
     const email = watchEmail(stillRunning);
     expect(watchOutcome(stillRunning)).toBe(WATCH_OUTCOME.STILL_RUNNING);
     expect(email.subject).toBe("Snow page: the Dec 17, 4:52 AM refresh is still running");
-    expect(email.text).toContain("is still running an hour later");
+    expect(email.text).toContain("a refresh is still running");
     expect(email.text).toContain(`The run: ${RUN_URL}`);
   });
 

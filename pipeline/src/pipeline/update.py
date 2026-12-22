@@ -13,7 +13,7 @@ With --forecast forecast.json (from forecast.py, run first), each projection als
 gets a low/high range using the lowest and highest model snow for each day.
 
 Usage: msh-update [--mountain ID] [--out data.json] [--notes notes.json] [--forecast forecast.json]
-                  [--reports reported_depths.json]
+                  [--reports reported_depths.json] [--nrcs-down nrcs-down.txt]
 --reports (plan 09) is the state's log of reported sno-park depths: a recent one,
 carried forward by the formula's change since, becomes the estimate when it is
 usable (park_depth.carry_forward), and each sno-park gains `basis` (how its
@@ -44,6 +44,8 @@ WA State Parks grooming logs).
 #      changed when NRCS answers.
 #   7. Plan 16 (ADR-0035): the hourly readings go through depth_check.py, so a
 #      station's latest depth is its newest one the snow could have reached.
+#   8. ADR-0036: --nrcs-down. NRCS is not asked once an earlier step of the
+#      refresh found it down. No number changed when NRCS answers.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
 # later step refactors it under the strict checks.
 import argparse, json, logging, sys, time, datetime as dt, urllib.request
@@ -56,6 +58,7 @@ from pipeline.depth_check import CHECK_ELEMENTS, check_depths, depth_readings
 from pipeline.depth_check_settings import CHECK_DAYS, LATEST_DAYS
 from pipeline.json_shape import ShapeError
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.nrcs_outage import ask_unless_down
 from pipeline.park_depth import carry_forward, read_reports, season_reports
 from pipeline.park_estimate import estimate_depth
 from pipeline.report_settings import BasisField, BasisStationField, ParkDataField, Way
@@ -255,6 +258,7 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
     ap.add_argument("--forecast", help="forecast.json from forecast.py, for projection ranges")
     ap.add_argument("--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/")
     ap.add_argument("--reports", help="the state's reported_depths.json (plan 09)")
+    ap.add_argument("--nrcs-down", type=Path, help="where a step of this refresh marks NRCS down (nrcs_outage.py)")
     a = ap.parse_args()
     # An older copy is never left to be published as this run's.
     Path(a.out).unlink(missing_ok=True)
@@ -283,7 +287,7 @@ def write_data(a: argparse.Namespace, clock: Callable[[], dt.datetime]) -> None:
 
     # season history (daily, midnight readings) and the latest hourly reading, from NRCS AWDB
     hist = {}
-    fetch = with_retries(fetch_nrcs, time.sleep)
+    fetch = ask_unless_down(with_retries(fetch_nrcs, time.sleep), a.nrcs_down)
     daily = awdb(fetch, "DAILY", start, today, mountain.stations)
     for k, rows in daily.items():
         for d, v in rows:
