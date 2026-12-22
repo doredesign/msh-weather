@@ -21,8 +21,10 @@ Each part moves whole fields, under their own names (parts_settings.py):
               forecast.json's forecasters (copies of the state files), forecast.json's errors
 
 The rules for a part this refresh could not produce (its live copy stays):
-  - The estimate is always written: it is the refresh's own clock, and the
-    others are measured against it.
+  - No data.json: msh-update could not read NRCS and made no estimate
+    (ADR-0033). No estimate part. The estimate's time is otherwise the
+    refresh's own clock, which the others are measured against; without it
+    they are measured against the time of this step.
   - forecast.json more than PART_STALE_AFTER older than the estimate came
     from the live site, after forecast.py failed twice: no forecast part and
     no Bivouac part.
@@ -46,6 +48,7 @@ import argparse
 import datetime as dt
 import json
 import logging
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -99,8 +102,15 @@ FORECAST_FIELDS = tuple(
 
 
 @dataclass(frozen=True)
+class NoEstimate:
+    """This run wrote no data.json; `at` is when the split ran."""
+
+    at: dt.datetime
+
+
+@dataclass(frozen=True)
 class RefreshFiles:
-    data: JsonObject
+    data: JsonObject | NoEstimate
     forecast: JsonObject
     # state/notes.json and state/forecasters.json, as this run's estimate used them.
     reports: JsonObject
@@ -115,6 +125,7 @@ class Held:
 
 
 type PartOutcome = JsonObject | Held
+type Clock = Callable[[], dt.datetime]
 
 
 @dataclass(frozen=True)
@@ -218,22 +229,33 @@ def notes_outcome(files: RefreshFiles, estimate_time: dt.datetime) -> PartOutcom
     }
 
 
+def estimate_outcome(
+    data: JsonObject | NoEstimate, estimate_time: dt.datetime, forecast_time: dt.datetime
+) -> PartOutcome:
+    if isinstance(data, NoEstimate):
+        return Held(f"no {DATA_FILE}: msh-update made no estimate (its step's log says why)")
+    return {
+        PartField.REFRESHED_UTC: stamp(estimate_time),
+        PartField.FORECAST_REFRESHED_UTC: stamp(forecast_time),
+        **sort_fields(data, DATA_LAYOUT)[PartId.ESTIMATE],
+    }
+
+
 def split_refresh(files: RefreshFiles) -> Split:
     """Pure: the parts this refresh produced, and why each other one was held."""
-    estimate_time = parse_time(
-        field(files.data, RefreshField.GENERATED_UTC, DATA_FILE), f"{DATA_FILE} generated_utc"
+    estimate_time = (
+        files.data.at
+        if isinstance(files.data, NoEstimate)
+        else parse_time(
+            field(files.data, RefreshField.GENERATED_UTC, DATA_FILE), f"{DATA_FILE} generated_utc"
+        )
     )
     forecast_time = parse_time(
         field(files.forecast, RefreshField.GENERATED_UTC, FORECAST_FILE),
         f"{FORECAST_FILE} generated_utc",
     )
-    estimate: JsonObject = {
-        PartField.REFRESHED_UTC: stamp(estimate_time),
-        PartField.FORECAST_REFRESHED_UTC: stamp(forecast_time),
-        **sort_fields(files.data, DATA_LAYOUT)[PartId.ESTIMATE],
-    }
     outcomes: dict[PartId, PartOutcome] = {
-        PartId.ESTIMATE: estimate,
+        PartId.ESTIMATE: estimate_outcome(files.data, estimate_time, forecast_time),
         **forecast_outcomes(files.forecast, forecast_time, estimate_time),
         PartId.NOTES: notes_outcome(files, estimate_time),
     }
@@ -247,12 +269,13 @@ def split_refresh(files: RefreshFiles) -> Split:
     return Split(parts=parts, held=held, notices=notices)
 
 
-def read_refresh_files(out_dir: Path, state_dir: Path) -> RefreshFiles:
+def read_refresh_files(out_dir: Path, state_dir: Path, now: dt.datetime) -> RefreshFiles:
     def read(path: Path) -> JsonObject:
         return as_object(read_json(path), str(path))
 
+    data_path = out_dir / DATA_FILE
     return RefreshFiles(
-        data=read(out_dir / DATA_FILE),
+        data=read(data_path) if data_path.exists() else NoEstimate(now),
         forecast=read(out_dir / FORECAST_FILE),
         reports=read(state_dir / NOTES_FILE),
         forecasters=read(state_dir / FORECASTERS_FILE),
@@ -275,7 +298,11 @@ def write_parts(out_dir: Path, split: Split) -> None:
         log.warning("Note: %s", notice)
 
 
-def main(argv: list[str] | None = None) -> int:
+def _utc_now() -> dt.datetime:
+    return dt.datetime.now(dt.UTC)
+
+
+def main(argv: list[str] | None = None, clock: Clock = _utc_now) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     parser = argparse.ArgumentParser(prog="msh-parts", description=__doc__)
     _ = parser.add_argument("folder", type=Path, help="holds data.json and forecast.json")
@@ -284,7 +311,7 @@ def main(argv: list[str] | None = None) -> int:
     out_dir = Path(str(args.folder))  # pyright: ignore[reportAny]
     state_dir = Path(str(args.state))  # pyright: ignore[reportAny]
     try:
-        split = split_refresh(read_refresh_files(out_dir, state_dir))
+        split = split_refresh(read_refresh_files(out_dir, state_dir, clock()))
     except (OSError, ShapeError, PartsError) as error:
         log.error("Splitting the refresh in %s: %s", out_dir, error)  # noqa: TRY400 (no traceback)
         return 1

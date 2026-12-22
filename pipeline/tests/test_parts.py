@@ -14,6 +14,7 @@ from pipeline.parts import (
     DATA_LAYOUT,
     FORECAST_LAYOUT,
     FileLayout,
+    NoEstimate,
     PartsError,
     RefreshFiles,
     Split,
@@ -56,7 +57,7 @@ def state(name: str, checked_utc: str | None = NOTES_CHECKED_UTC) -> JsonObject:
 
 
 def golden_files(
-    data: JsonObject | None = None,
+    data: JsonObject | NoEstimate | None = None,
     forecast: JsonObject | None = None,
     reports_checked: str | None = NOTES_CHECKED_UTC,
     forecasters_checked: str | None = NOTES_CHECKED_UTC,
@@ -94,8 +95,9 @@ def test_each_part_says_when_this_refresh_produced_it() -> None:
     assert parts[PartId.ESTIMATE][PartField.FORECAST_REFRESHED_UTC] == FORECAST_UTC
 
 
-def lost_fields(source: JsonObject, layout: FileLayout, split: Split) -> list[str]:
+def lost_fields(source: JsonObject | NoEstimate, layout: FileLayout, split: Split) -> list[str]:
     """Fields of the source neither in their part unchanged nor named as dropped."""
+    assert not isinstance(source, NoEstimate)
     return [
         name
         for name, value in source.items()
@@ -349,3 +351,28 @@ def test_main_says_in_the_log_when_the_forecast_discussion_is_null(
     out, state_dir = write_run(tmp_path, golden_files(forecast=forecast))
     assert main([str(out), "--state", str(state_dir)]) == 0
     assert "the forecast part's afd is null" in caplog.text
+
+
+# ADR-0033: with NRCS down msh-update writes no data.json. Only the estimate is
+# held; the page keeps the last good one, and the rest of the refresh goes out.
+def test_no_estimate_this_run_holds_only_the_estimate_part(
+    tmp_path: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    out, state_dir = write_run(tmp_path, golden_files())
+    (out / DATA_FILE).unlink()
+    (out / "parts").mkdir()
+    _ = (out / PART_FILE[PartId.ESTIMATE]).write_text("{}", encoding="utf-8")
+    assert main([str(out), "--state", str(state_dir)], clock=lambda: ESTIMATE_TIME) == 0
+    assert sorted(path.name for path in (out / "parts").iterdir()) == [
+        "bivouac.json",
+        "forecast.json",
+        "notes.json",
+    ]
+    assert "Held the estimate part: no data.json: msh-update made no estimate" in caplog.text
+
+
+def test_with_no_estimate_an_old_forecast_is_still_held() -> None:
+    files = golden_files(
+        data=NoEstimate(ESTIMATE_TIME), forecast=forecast_made(dt.timedelta(hours=10))
+    )
+    assert sorted(split_refresh(files).parts) == [PartId.NOTES]

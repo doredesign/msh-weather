@@ -15,3 +15,7 @@ The refresh accepts any depth from 0 to 400 in, so the Lone Butte formula is usi
 The scoring step already drops a one day spike (`STATION_SPIKE_IN`), but only when scoring, and a wrong value that stays is not a spike.
 
 If it is to be fixed: a fixed rule, not a guess. For example, a depth that falls by more than half in a day while the station's water rises is refused, the station counts as missing, and the estimate uses its outcome without that station (the config already has one, "Spencer Meadow only", give or take 9 in). That changes the estimate math, so it needs Peter's go and its own plan or a stage in plan 10.
+
+**Seen again on 2026-12-21, worse, through the backup source.** Recorded: NRCS timed out during the 2:52 PM refresh, so the estimate fell back to NOHRSC, whose copy of the readings held 172 in for Spencer Meadow (NRCS: 27 in) and 227 in for June Lake on Dec 11, 16 and 21. The page showed 84.7 in at Lone Butte. The same formula on NRCS readings about 40 minutes later gave 29.3 in. The refresh's checks passed it, since they accept any depth under 400 in. That morning's 38.8 in at Lone Butte came the same way, without an outage: NRCS had no recent depth for Surprise Lakes, and NOHRSC filled in 129 in from Dec 18.
+
+The backup half is closed by ADR-0033: the estimate reads NRCS alone, and an outage keeps the last good estimate, marked with its time. The other half stays open: a wrong depth that NRCS itself sends still feeds the estimate.

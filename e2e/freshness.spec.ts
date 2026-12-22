@@ -136,3 +136,25 @@ test("a forecast held back more than two days is hidden, and says since when", a
   await expect(freshLine(page)).toHaveText(/Forecast not updated since Nov 28\.$/);
   await expect(page.getByRole("banner")).toContainText("Marble Mountain2inNot enough");
 });
+
+// ADR-0033: with NRCS down a refresh makes no estimate, so the depths on the
+// page are the last good ones, and every section they feed says how old.
+test("with the estimate held back, the last good depth stays, marked with its time", async ({
+  page,
+}) => {
+  await serveReferenceData(page, {
+    estimate: (estimate) => ({
+      ...estimate,
+      [PART_FIELD.REFRESHED_UTC]: FORECAST_BEFORE,
+      forecast_refreshed_utc: FORECAST_BEFORE,
+    }),
+  });
+  await page.goto(SAVED_DATA_PAGE);
+  await expect(page.getByRole("banner")).toContainText("Marble Mountain2inNot enough");
+  await expect(freshLine(page)).toHaveText(/Snow depths not updated since Dec 1\.$/);
+  await expect(page.getByRole("banner").getByText(/^Snow depths not updated since/)).toBeVisible();
+  for (const name of ["Snow depth this season", /^7-day forecast/]) {
+    await expect(region(page, name).getByText(STAMP)).toHaveText(FORECAST_TIME);
+  }
+  await expect(region(page, "Weather on the mountain").getByText(STAMP)).toHaveCount(0);
+});

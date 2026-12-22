@@ -73,7 +73,7 @@ export const stationData = z.object({
   lon: z.number(),
   latest: z
     .nullable(z.object({ depth: z.number(), time_utc: z.string() }))
-    .check(z.describe("null when neither NRCS nor NOHRSC had a reading in the last three days")),
+    .check(z.describe("null when NRCS had no reading since the day before yesterday")),
   series: z.array(datedValue),
   forecast: z
     .nullable(stationForecast)

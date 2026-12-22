@@ -297,15 +297,22 @@ jobs:
         continue-on-error: true
         run: uv run --project pipeline --no-sync msh-reports --log state/reported_depths.json
       - name: Sno-park estimate
+        # ADR-0033: with NRCS down there is no estimate this run. msh-update
+        # writes no data.json and fails; the live estimate stays, marked with
+        # its time, and the rest of the run goes on. No other source stands in.
+        id: estimate
+        continue-on-error: true
         run: >
           uv run --project pipeline --no-sync msh-update
           --out out/data.json --notes state/notes.json --forecast out/forecast.json
           --reports state/reported_depths.json
       - name: Add this run to the estimate log
+        if: ${{ steps.estimate.outcome == 'success' }}
         run: >
           uv run --project pipeline --no-sync msh-log out/data.json
           --log state/estimate_log.json
       - name: Score the estimate's misses
+        if: ${{ steps.estimate.outcome == 'success' }}
         # Plan 10 (ADR-0026): how far off the formula, the carry forward and
         # the projection were. Changes no number the page shows. A failure
         # writes nothing, so the downloaded scorecard stays; the run goes on.
@@ -596,7 +603,12 @@ jobs:
               --only-show-errors
             echo "uploaded $1"
           }
-          upload data.json application/json
+          # No data.json when NRCS was down (ADR-0033); the live one stays.
+          if [ -f out/data.json ]; then
+            upload data.json application/json
+          else
+            echo "::warning::no estimate this run; the live one stays (see the data job's 'Sno-park estimate' step)"
+          fi
           upload forecast.json application/json
           # Plan 11: each part this run produced, under parts/. A part its
           # step held back (msh-parts, or msh-stations for the station

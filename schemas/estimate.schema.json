@@ -23,7 +23,7 @@
           "lon": { "type": "number" },
           "latest": {
             "anyOf": [{ "$ref": "#/$defs/__schema2" }, { "type": "null" }],
-            "description": "null when neither NRCS nor NOHRSC had a reading in the last three days"
+            "description": "null when NRCS had no reading since the day before yesterday"
           },
           "series": { "type": "array", "items": { "$ref": "#/$defs/__schema3" } },
           "forecast": {

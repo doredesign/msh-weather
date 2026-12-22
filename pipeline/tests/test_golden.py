@@ -244,7 +244,7 @@ def run_update(folder: Path, monkeypatch: pytest.MonkeyPatch, reports: Json) -> 
         str(reports_json),
     ]
     monkeypatch.setattr(sys, "argv", argv)
-    update.main(frozen(UPDATE_NOW))
+    assert update.main(frozen(UPDATE_NOW)) == 0
     return cast("Json", json.loads(out.read_bytes()))
 
 

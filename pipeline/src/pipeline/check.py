@@ -19,6 +19,10 @@ Fails (exit 1) naming every check that did not pass:
   - the estimate log holds no fewer entries than the one downloaded (plan 09),
     so a log that was lost or cut short is never uploaded over the history.
 
+With no data.json, msh-update made no estimate because NRCS could not be read
+(ADR-0033): the two checks on it are skipped with a warning, and the rest of
+the run is checked and published.
+
 Warns, without failing, about each reported depth far from the formula on its
 day (report_gap.py), so a misread page shows up in the run's log.
 
@@ -36,8 +40,8 @@ same days and every hourly list the same hours (stations_check.py).
 import argparse
 import datetime as dt
 import logging
+from collections.abc import Callable
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 from pipeline.contract_check import (
     MISSING,
@@ -63,9 +67,6 @@ from pipeline.settings import (
     LogField,
 )
 from pipeline.stations_check import rule_problems
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
 
 log = logging.getLogger("check")
 
@@ -165,12 +166,27 @@ PART_RULES: dict[PartId, PartRule] = {PartId.STATIONS: check_station_lists}
 
 
 def find_problems(data: object, forecast: object, today: dt.date, mountain: Mountain) -> list[str]:
-    checks: list[Callable[[], list[str]]] = [
-        lambda: check_mountain_levels(forecast),
-        lambda: check_main_park_days(forecast, mountain),
-        lambda: check_park_series(data, today, mountain),
-        lambda: check_stations(data, mountain),
+    return [
+        *forecast_problems(forecast, mountain),
+        *run_checks(
+            [
+                lambda: check_park_series(data, today, mountain),
+                lambda: check_stations(data, mountain),
+            ]
+        ),
     ]
+
+
+def forecast_problems(forecast: object, mountain: Mountain) -> list[str]:
+    return run_checks(
+        [
+            lambda: check_mountain_levels(forecast),
+            lambda: check_main_park_days(forecast, mountain),
+        ]
+    )
+
+
+def run_checks(checks: list[Callable[[], list[str]]]) -> list[str]:
     problems: list[str] = []
     for check in checks:
         try:
@@ -182,8 +198,11 @@ def find_problems(data: object, forecast: object, today: dt.date, mountain: Moun
 
 def check_folder(folder: Path, today: dt.date, mountain: Mountain) -> list[str]:
     try:
-        data = read_json(folder / DATA_FILE)
         forecast = read_json(folder / FORECAST_FILE)
+        if not (folder / DATA_FILE).exists():
+            log.warning("No %s in %s: this run made no estimate", DATA_FILE, folder)
+            return forecast_problems(forecast, mountain)
+        data = read_json(folder / DATA_FILE)
     except (OSError, ShapeError) as error:
         return [f"Reading the refresh output in {folder}: {error}"]
     return find_problems(data, forecast, today, mountain)

@@ -71,7 +71,7 @@ class Station:
     lon: float
     elev_ft: int
     nws_grid: str  # the NWS grid cell of its own forecast, chosen as for a Point
-    nohrsc_id: str | None  # NOAA NOHRSC's id, for the fallback when AWDB fails
+    nohrsc_id: str | None  # NOAA NOHRSC's id; nothing reads it since ADR-0033
 
 
 @dataclass(frozen=True)

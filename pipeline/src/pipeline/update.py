@@ -1,9 +1,13 @@
 """Refresh data.json for the Sno-Park Snow Estimator.
 
 Pulls SNOTEL snow depths for the current season from the NRCS AWDB web service
-(falling back to NOAA NOHRSC's relay for the latest reading), the NWS gridpoint
-forecast for each sno-park and each SNOTEL station, applies the calibrated
-models, projects depth through the forecast, and writes data.json.
+(and from nowhere else), the NWS gridpoint forecast for each sno-park and each
+SNOTEL station, applies the calibrated models, projects depth through the
+forecast, and writes data.json.
+
+When NRCS cannot be read after its retries, or sends too little for a sno-park's
+formulas, it writes no data.json and exits 1: the refresh holds the estimate
+part, and the page keeps the last good one, marked with its time (ADR-0033).
 
 With --forecast forecast.json (from forecast.py, run first), each projection also
 gets a low/high range using the lowest and highest model snow for each day.
@@ -35,10 +39,14 @@ WA State Parks grooming logs).
 #      formula estimate exactly as before when no reported depth is usable;
 #      each sno-park gains `basis` and `reported_depths`, written last so every
 #      other byte is unchanged (tests/test_golden.py).
+#   6. ADR-0033: the readings come from NRCS alone, asked again when it fails.
+#      The NOHRSC fallback is gone, and an outage makes no data.json. No number
+#      changed when NRCS answers.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
 # later step refactors it under the strict checks.
-import argparse, json, datetime as dt, urllib.request, concurrent.futures as cf
+import argparse, json, logging, sys, time, datetime as dt, urllib.request
 from collections.abc import Callable
+from http.client import HTTPException
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -46,7 +54,9 @@ from pipeline.mountain_read import config_path, read_mountain
 from pipeline.park_depth import carry_forward, read_reports, season_reports
 from pipeline.park_estimate import estimate_depth
 from pipeline.report_settings import BasisField, BasisStationField, ParkDataField, Way
-from pipeline.settings import DEFAULT_MOUNTAIN, USER_AGENT
+from pipeline.settings import DEFAULT_MOUNTAIN, FETCH_TIMEOUT_S, USER_AGENT
+from pipeline.station_readings import with_retries
+from pipeline.web import SourceError
 
 PT = ZoneInfo("America/Los_Angeles")
 UA = {"User-Agent": USER_AGENT}
@@ -65,45 +75,27 @@ def get(url, timeout=40):
     req = urllib.request.Request(url, headers=UA)
     return urllib.request.urlopen(req, timeout=timeout).read().decode("utf-8", "replace")
 
-def nohrsc_file(day, hh, nohrsc_keys):
-    """nohrsc_keys: NOHRSC station id -> the station's key."""
-    url = (f"https://www.nohrsc.noaa.gov/nsa/discussions_text/Northwest/snowdepth/"
-           f"{day:%Y%m}/snowdepth_{day:%Y%m%d}{hh}_e.txt")
-    try:
-        txt = get(url)
-    except Exception:
-        return {}
-    out = {}
-    for line in txt.splitlines():
-        p = line.split("|")
-        if len(p) > 8 and p[0] in nohrsc_keys:
-            try:
-                out[nohrsc_keys[p[0]]] = (float(p[7]), p[6])
-            except ValueError:
-                pass
-    return out
+class EstimateHeldError(Exception):
+    """NRCS did not give the readings an estimate needs; no data.json is written."""
 
-def daily_reading(day, nohrsc_keys):
-    """Midnight-ish SNOTEL depth for a day: the 06Z file normally carries it."""
-    got = {}
-    for hh in ("06", "12", "00", "18"):
-        for k, v in nohrsc_file(day, hh, nohrsc_keys).items():
-            got.setdefault(k, v)
-        if len(got) == len(nohrsc_keys):
-            break
-    return day.isoformat(), {k: v[0] for k, v in got.items()}
+def fetch_nrcs(url):
+    """get() as station_readings.with_retries wants it: bytes, or a SourceError."""
+    try:
+        return get(url, timeout=FETCH_TIMEOUT_S).encode()
+    except (OSError, HTTPException) as e:
+        raise SourceError(f"Fetching {url}: {e}") from e
 
 def season_start(today):
     return dt.date(today.year if today.month >= 10 else today.year - 1, 10, 1)
 
 
-def awdb(duration, begin, end, stations):
+def awdb(fetch, duration, begin, end, stations):
     """{key: [(date-or-datetime string, value), ...]} snow depth from NRCS AWDB."""
     url = (f"{AWDB}?stationTriplets={','.join(s_.triplet for s_ in stations)}&elements=SNWD"
            f"&duration={duration}&beginDate={begin}&endDate={end}").replace(" ", "%20")
     trip = {s_.triplet: s_.key for s_ in stations}
     out = {}
-    for stn in json.loads(get(url, timeout=90)):
+    for stn in json.loads(fetch(url)):
         vals = stn["data"][0]["values"] if stn.get("data") else []
         out[trip[stn["stationTriplet"]]] = [(v["date"], float(v["value"])) for v in vals
                                             if v.get("value") is not None and 0 <= v["value"] < 400]
@@ -219,18 +211,29 @@ def project(start, fdays):
     return out
 
 # ---------------------------------------------------------------- main
-def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.utc)) -> None:
-    """clock: the time now, aware, read where the old code read it (tests freeze it)."""
+def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.utc)) -> int:
+    """clock: the time now, aware, read where the old code read it (tests freeze it).
+
+    Returns the exit code: 1, with no data.json, when NRCS's readings make no estimate."""
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default="data.json")
     ap.add_argument("--notes")
-    ap.add_argument("--days", type=int, default=60, help="history length for the NOHRSC fallback")
     ap.add_argument("--forecast", help="forecast.json from forecast.py, for projection ranges")
     ap.add_argument("--mountain", default=DEFAULT_MOUNTAIN, help="the mountain's id, its config in mountains/")
     ap.add_argument("--reports", help="the state's reported_depths.json (plan 09)")
     a = ap.parse_args()
+    # An older copy is never left to be published as this run's.
+    Path(a.out).unlink(missing_ok=True)
+    try:
+        write_data(a, clock)
+    except (SourceError, EstimateHeldError) as e:
+        print("Held the estimate:", e, file=sys.stderr)
+        return 1
+    return 0
+
+def write_data(a: argparse.Namespace, clock: Callable[[], dt.datetime]) -> None:
     mountain = read_mountain(config_path(a.mountain))
-    nohrsc_keys = {s_.nohrsc_id: s_.key for s_ in mountain.stations if s_.nohrsc_id is not None}
     points = {p_.key: p_ for p_ in mountain.points}
 
     now = clock().astimezone(dt.timezone.utc)
@@ -247,30 +250,17 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
 
     # season history (daily, midnight readings) and the latest hourly reading, from NRCS AWDB
     hist, latest = {}, {}
-    try:
-        daily = awdb("DAILY", start, today, mountain.stations)
-        for k, rows in daily.items():
-            for d, v in rows:
-                hist.setdefault(d, {})[k] = v
-        hourly = awdb("HOURLY", f"{today - dt.timedelta(days=2)} 00:00", f"{today} 23:00", mountain.stations)
-        for k, rows in hourly.items():
-            if rows:
-                t_local = dt.datetime.strptime(rows[-1][0], "%Y-%m-%d %H:%M")
-                # AWDB hourly times are local standard time (UTC-8)
-                latest[k] = (rows[-1][1], (t_local + dt.timedelta(hours=8)).strftime("%Y-%m-%d %H"))
-    except Exception as e:
-        print("AWDB failed, falling back to NOHRSC:", e)
-    if not hist:
-        days = [today - dt.timedelta(days=i) for i in range(a.days, -1, -1)]
-        with cf.ThreadPoolExecutor(8) as ex:
-            hist = dict(ex.map(lambda day: daily_reading(day, nohrsc_keys), days))
-    if len(latest) < len(mountain.stations):
-        for back in range(0, 3):
-            day = (now - dt.timedelta(days=back)).date()
-            for hh in ("18", "12", "06", "00"):
-                for k, (v, t) in nohrsc_file(day, hh, nohrsc_keys).items():
-                    if k not in latest:
-                        latest[k] = (v, t)
+    fetch = with_retries(fetch_nrcs, time.sleep)
+    daily = awdb(fetch, "DAILY", start, today, mountain.stations)
+    for k, rows in daily.items():
+        for d, v in rows:
+            hist.setdefault(d, {})[k] = v
+    hourly = awdb(fetch, "HOURLY", f"{today - dt.timedelta(days=2)} 00:00", f"{today} 23:00", mountain.stations)
+    for k, rows in hourly.items():
+        if rows:
+            t_local = dt.datetime.strptime(rows[-1][0], "%Y-%m-%d %H:%M")
+            # AWDB hourly times are local standard time (UTC-8)
+            latest[k] = (rows[-1][1], (t_local + dt.timedelta(hours=8)).strftime("%Y-%m-%d %H"))
     # today's point = the latest hourly reading (daily values appear after midnight)
     for k, (v, _) in latest.items():
         hist.setdefault(today.isoformat(), {}).setdefault(k, v)
@@ -305,7 +295,9 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
         pk, point = park.key, points[park.point]
         p = {"name": park.name, "elev": park.elev_ft, "lat": point.lat, "lon": point.lon, "grid": point.nws_grid}
         found = estimate_depth(park.estimate, cur)
-        est, method, err = (found.depth_in, found.method, found.typical_error_in) if found else (None, None, None)
+        if found is None:
+            raise EstimateHeldError(f"NRCS sent no recent depth for the stations {park.name} is worked out from (it sent {sorted(cur)})")
+        est, method, err = found.depth_in, found.method, found.typical_error_in
         series = []
         for d, vals in hist.items():
             e = estimate_depth(park.estimate, vals)
@@ -319,7 +311,7 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
             {BasisStationField.KEY: k, BasisStationField.NAME: stations[k]["name"],
              BasisStationField.DEPTH_IN: stations[k]["latest"]["depth"],
              BasisStationField.TIME_UTC: stations[k]["latest"]["time_utc"]}
-            for k in (found.stations if found else ()) if stations[k]["latest"]
+            for k in found.stations if stations[k]["latest"]
         ]
         if chosen.way != Way.FORMULA:
             est = chosen.depth_in
@@ -357,4 +349,4 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
         print(pk, p["now"], p["verdict"], p["method"], "forecast days:", len(p["forecast"]["days"]))
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
