@@ -1,9 +1,9 @@
 # 15. Sunny or cloudy
 
-**Status:** Not started
-**Blocked by:** Nothing for stages B and C (the sky log and the satellite truth). The look is settled (ADR-0034); the split rule (decision 4) is still open.
+**Status:** In progress
+**Blocked by:** Nothing. Stages B and C (the sky log and the satellite truth) go first, since the scores need weeks.
 **Lands in:** `pipeline/` (a new step, `msh-sky`, a new published part, `sky`, and the satellite truth), `.github/workflows/refresh.yml`, `schemas/`, `src/lib/` (the contract, the sky rules, the icons), `src/client/sevenDayView.ts`, `e2e/`, `docs/Data-sources.md`, `docs/hub/`
-**Last touched:** 2026-12-21, rewritten on Peter's word to take the models too and score them against satellites (session 2026-12-21-01, ADR-0032).
+**Last touched:** 2026-12-21, stage A closed: the look (ADR-0034) and the split rule picked by Peter (session 2026-12-21-01).
 
 ## Problem and approach
 
@@ -27,12 +27,12 @@ Their disagreement is information. A morning fog deck or an inversion is often f
 
 ## Decisions
 
-Accepted by Peter on 2026-12-21 (ADR-0032): 1, 3 and 6. The rest are proposed, approved when Peter says go.
+Accepted by Peter on 2026-12-21: 1, 3 and 6 (ADR-0032), and 4 with one forecast on each side. 5 and 8 are replaced by ADR-0034 (see The look). The rest are proposed, approved when Peter says go.
 
 1. **The sources are the NWS forecast and GFS, HRRR (its first 48 hours), ECMWF IFS and ECMWF AIFS**, each read at the place's own cell, as the snow is.
 2. **Each source's day is its mean sky cover over that day's daylight** at the sno-park, sunrise to sunset by the pipeline's existing `sun_times`. Today's uses the daylight hours left, and is empty after sunset. Night is left out: "sunny" is a daytime word. In December the models' 3-hourly steps put two or three values in a day's daylight (AIFS, 6-hourly, one or two); the NWS gives hourly ones for two days.
 3. **The day's sky is the median of the sources that reach it, with equal weights, not the mean.** Cloud is often all or nothing between forecasts: two at 5% and two at 95% average to 50%, "partly sunny", which none of them forecast. The median is what the page already uses for snow. With an even count it is the mean of the middle two, so no tie needs breaking. Weighting or dropping a source waits for the scores and goes through a plan (ADR-0029, item 4).
-4. **A split is two camps, not the two extremes.** The card shows a split when at least two sources say sunny or mostly sunny and at least two say mostly cloudy or cloudy. The lowest and highest alone would put one odd model on most cards past day three. The two camps' counts have one home in `src/lib/settings.ts`, and the scores may move them. The mockups' real Tuesday (Dec 22) tests it: HRRR alone says clear (3% at Lone Butte), the NWS partly sunny (50%), and GFS, IFS and AIFS cloudy (90 to 100%, low cloud in all three). By this rule the card says "Cloudy"; with one on each side it shows the split. Peter picks the count with the mockup (stage A).
+4. **A split is two camps, not the two extremes: at least one forecast on each side** (Peter, 2026-12-21). The card shows a split when at least one source says sunny or mostly sunny and at least one says mostly cloudy or cloudy; a source at partly sunny is on neither side. The mockups' real Tuesday (Dec 22) is the case: HRRR alone says clear (3% at Lone Butte), the NWS partly sunny (50%), and GFS, IFS and AIFS cloudy (90 to 100%, low cloud in all three), so the card shows a sun and a cloud. Two on each side would have hidden HRRR and said "Cloudy". The count has one home in `src/lib/settings.ts`; if the scores show one odd forecast setting off splits that do not happen, raising it to two is that one setting.
 5. **On the card:** one icon and one word when the sources agree (the usual case); two icons with a slash and no words when they split (Peter, 2026-12-21); a tap or hover on either lists what each source said, in the tooltip convention the page already has (`chartTip.ts`).
 6. **Scored against GOES-18 every day and against Sentinel-2 on the days it passes.** The NWS forecast is the benchmark the median has to beat (ADR-0029, item 3). Both satellites get their rows in `docs/Data-sources.md` before any code fetches them.
 7. **One new step and one new part.** `msh-sky` fetches the five sources' cloud at every point of the mountain's config (the sno-parks, the Bivouac, the summit) through plan 13's byte range reader (`candidate_grib.py`, which already reads GFS and HRRR from AWS and IFS and AIFS from ECMWF by each file's index), and the NWS layer from the gridpoint response. It writes the day's per-source values to the state's sky log and a `sky` part (plan 11's contract) for the page. `forecast.py` and `update.py` are not touched, so their goldens stand.
@@ -54,13 +54,13 @@ Recorded in ADR-0034, with the drawings and the chart's measurements in the appe
 
 ### A. Mockups (Peter picks)
 
-- [ ] Four variants of the day cards in `mockups/sky/`, on this week's real numbers from all five sources, each with a split day, at phone, iPad and desktop widths, light and dark:
+- [x] Four variants of the day cards in `mockups/sky/`, on this week's real numbers from all five sources, each with a split day, at phone, iPad and desktop widths, light and dark: Proved by the six variants Peter chose from, recorded in the Log and ADR-0034.
   1. The sky takes the dry chip's place: a sun, a sun behind a cloud or a cloud, with the word. Wet days unchanged.
   2. One weather icon at the top of every card, as most weather sites do: sun, sun and cloud, cloud, rain, snow, mixed.
   3. A small sky icon beside the weekday on every card, wet or dry, with the chip as it is.
   4. A thin strip across each card showing the sky through that day's daylight, so a clear morning that clouds up shows as one.
-- [ ] The split drawn both ways: two icons with a slash and "Sunny / cloudy", and two icons alone.
-- [ ] Peter picks one, or parts of several, and how many forecasts on each side make a split (decision 4). The look is picked (variant 6, ADR-0034); the split rule is still open.
+- [x] The split drawn both ways: two icons with a slash and "Sunny / cloudy", and two icons alone. Proved by Peter's pick of icons alone (ADR-0034, item 7); the mockups are removed, their drawings kept in the appendix.
+- [x] Peter picks one, or parts of several, and how many forecasts on each side make a split (decision 4). Proved by ADR-0034 (variant 6) and decision 4 (one on each side).
 
 ### B. The log (must, first: a refresh not logged is lost, and the scores need weeks)
 
@@ -167,3 +167,4 @@ Rain   the page's drop, M9 2c3 4.2 4.5 6.6 4.5 8.6a4.5 4.5 0 0 1-9 0C4.5 8.6 6 6
 - 2026-12-21: Peter: the snowflake looked like an asterisk, fine small but not alone. Four snowflakes drawn and compared at 16 to 64 px; the one with a V near the tip of each arm reads as a snowflake at every size, and is now the snow icon, and the flake in the mixed icon (set on a diagonal with the drop so both are larger). Both proposed for the 7-day chip too.
 - 2026-12-21: Peter: "ok that works". The look is settled on variant 6 (ADR-0034). Stage A's last box waits on the split rule.
 - 2026-12-21: Peter: remove the mockups from the commit and the disk. `mockups/sky/` deleted (never committed); the icon drawings, colors, thresholds and the chart's measurements are kept in this plan's appendix, which is what stage D needs from them. The data script's byte range reads are stage B's to build properly.
+- 2026-12-21: Peter: one forecast on each side makes a split (decision 4). Stage A ticked, with `npm run verify` passing; the plan is In progress. Next is stage B, the sky log.
