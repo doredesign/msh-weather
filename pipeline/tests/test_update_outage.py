@@ -8,8 +8,9 @@ import time
 import urllib.error
 from collections.abc import Callable
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
-from typing import cast
+from typing import TypedDict, cast
 from urllib.parse import urlsplit
 
 import pytest
@@ -24,6 +25,17 @@ HOURLY = "duration=HOURLY"
 DAILY = "duration=DAILY"
 
 type Json = dict[str, object]
+
+
+class Block(TypedDict):
+    stationElement: dict[str, str]
+    values: list[dict[str, object]]
+
+
+class Station(TypedDict):
+    stationTriplet: str
+    data: list[Block]
+
 
 NRCS_HOST = "wcc.sc.egov.usda.gov"
 NOHRSC_HOST = "www.nohrsc.noaa.gov"
@@ -133,3 +145,31 @@ def test_nrcs_failing_once_is_asked_again(tmp_path: Path, monkeypatch: pytest.Mo
 
     assert run_update_with_nrcs(tmp_path, monkeypatch, fails_first) == 0
     assert (tmp_path / "data.json").exists()
+
+
+BROKEN_DEPTH = 90
+
+
+def with_newest_depth_at_surprise_lakes(depth: int | None, url: str, recorded: str) -> str:
+    answer = cast("list[Station]", json.loads(recorded))
+    if HOURLY in url:
+        station = next(s for s in answer if s["stationTriplet"] == "804:WA:SNTL")
+        depths = next(e for e in station["data"] if e["stationElement"]["elementCode"] == "SNWD")
+        depths["values"][-1]["value"] = depth
+    return json.dumps(answer)
+
+
+# Plan 16 (R-0009): a wrong 7 in at Surprise Lakes fed Lone Butte's estimate on
+# 2026-12-20. A depth the snow could not have reached is not used; the
+# station's last good one is, and the run's log says so.
+def test_a_depth_the_snow_could_not_reach_is_left_out_of_the_estimate(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    never_sent = partial(with_newest_depth_at_surprise_lakes, None)
+    broken = partial(with_newest_depth_at_surprise_lakes, BROKEN_DEPTH)
+    assert run_update_with_nrcs(tmp_path, monkeypatch, never_sent) == 0
+    expected = depths_shown(tmp_path / "data.json")
+    code = run_update_with_nrcs(tmp_path, monkeypatch, broken)
+    assert depths_shown(tmp_path / "data.json") == expected
+    assert code == 0
+    assert "Left out the depth at Surprise Lakes, 90 in at 2026-12-0" in capsys.readouterr().out

@@ -2,10 +2,10 @@
 id: R-0009
 title: A station's broken depth reading feeds the estimate as if it were real
 status: open
-likelihood: high
+likelihood: low
 impact: medium
 topics: [estimate, data-sources]
-mitigation: Check each station's depth against the water in its snow before the formula uses it, and fall back to the outcome without that station
+mitigation: Each depth is checked against the water in the station's snow before the formula uses it (ADR-0035); what is left is an error within 24 in
 ---
 
 Seen on 2026-12-20 while building plan 14's mockups. Surprise Lakes sent daily depths of 25, 32, then 7 in (Dec 15 to 17), an hourly 84 in between, and no depth since Dec 18 3 AM, while the water in its snow rose steadily from 5.8 to 8.3 in through a storm. The other five stations gained 4 to 8 in over the same day. The 7 is almost certainly wrong.
@@ -27,3 +27,5 @@ The backup half is closed by ADR-0033: the estimate reads NRCS alone, and an out
 - 18 days held more water than solid ice of that depth could, nearly all in packs of 7 in or less, so this test needs care on a thin pack.
 
 Against the known bad readings: Surprise Lakes' 84 in on Dec 17 came with 0.5 in more water since midnight, when it was 32 in; its 7 in on Dec 18 came with 6.8 in of water, more than 7 in of solid ice holds (6.4). Both fail. Limits: NRCS corrects daily readings afterward, so the record shows few raw errors, and an hourly check needs its own margins. A wrong depth within a few inches of the right one passes.
+
+**Lowered 2026-12-21.** The estimate now leaves out a depth the snow could not have reached (plan 16, ADR-0035). Both of Surprise Lakes' wrong depths above are refused. It stays open for what the check cannot see: a depth wrong by less than 24 in, or a sensor that drifts slowly.

@@ -42,6 +42,8 @@ WA State Parks grooming logs).
 #   6. ADR-0033: the readings come from NRCS alone, asked again when it fails.
 #      The NOHRSC fallback is gone, and an outage makes no data.json. No number
 #      changed when NRCS answers.
+#   7. Plan 16 (ADR-0035): the hourly readings go through depth_check.py, so a
+#      station's latest depth is its newest one the snow could have reached.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
 # later step refactors it under the strict checks.
 import argparse, json, logging, sys, time, datetime as dt, urllib.request
@@ -50,12 +52,16 @@ from http.client import HTTPException
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+from pipeline.depth_check import CHECK_ELEMENTS, check_depths, depth_readings
+from pipeline.depth_check_settings import CHECK_DAYS, LATEST_DAYS
+from pipeline.json_shape import ShapeError
 from pipeline.mountain_read import config_path, read_mountain
 from pipeline.park_depth import carry_forward, read_reports, season_reports
 from pipeline.park_estimate import estimate_depth
 from pipeline.report_settings import BasisField, BasisStationField, ParkDataField, Way
 from pipeline.settings import DEFAULT_MOUNTAIN, FETCH_TIMEOUT_S, USER_AGENT
-from pipeline.station_readings import with_retries
+from pipeline.station_readings import Hours, fetch_station_readings, with_retries
+from pipeline.station_settings import AWDB_STANDARD_TIME
 from pipeline.web import SourceError
 
 PT = ZoneInfo("America/Los_Angeles")
@@ -99,6 +105,28 @@ def awdb(fetch, duration, begin, end, stations):
         vals = stn["data"][0]["values"] if stn.get("data") else []
         out[trip[stn["stationTriplet"]]] = [(v["date"], float(v["value"])) for v in vals
                                             if v.get("value") is not None and 0 <= v["value"] < 400]
+    return out
+
+
+def midnight(day):
+    """The day's first hour as the stations keep it: Pacific Standard Time all year."""
+    return dt.datetime.combine(day, dt.time(0), AWDB_STANDARD_TIME)
+
+def latest_depths(fetch, stations, today):
+    """{key: (depth, "YYYY-MM-DD HH" in UTC)}: each station's newest depth that could be right."""
+    window = Hours(midnight(today - dt.timedelta(days=CHECK_DAYS)), midnight(today) + dt.timedelta(hours=23))
+    since = midnight(today - dt.timedelta(days=LATEST_DAYS))
+    hourly = fetch_station_readings(fetch, stations, CHECK_ELEMENTS, window)
+    out = {}
+    for s_ in stations:
+        checked = check_depths(depth_readings(hourly.times, hourly.values[s_.key]))
+        for r in checked.refused:
+            if r.reading.time >= since:
+                print(f"Left out the depth at {s_.name}, {r.reading.depth_in:.0f} in at {r.reading.time:%Y-%m-%d %H}:00Z: "
+                      f"{r.last_good.depth_in:.0f} in at {r.last_good.time:%Y-%m-%d %H}:00Z, and {r.water_gained_in:.1f} in of water gained")
+        recent = [r for r in checked.kept if r.time >= since]
+        if recent:
+            out[s_.key] = (float(recent[-1].depth_in), f"{recent[-1].time:%Y-%m-%d %H}")
     return out
 
 
@@ -227,7 +255,7 @@ def main(clock: Callable[[], dt.datetime] = lambda: dt.datetime.now(dt.timezone.
     Path(a.out).unlink(missing_ok=True)
     try:
         write_data(a, clock)
-    except (SourceError, EstimateHeldError) as e:
+    except (SourceError, ShapeError, EstimateHeldError) as e:
         print("Held the estimate:", e, file=sys.stderr)
         return 1
     return 0
@@ -249,18 +277,13 @@ def write_data(a: argparse.Namespace, clock: Callable[[], dt.datetime]) -> None:
     reports_log = json.loads(Path(a.reports).read_text()) if a.reports else {"reports": []}
 
     # season history (daily, midnight readings) and the latest hourly reading, from NRCS AWDB
-    hist, latest = {}, {}
+    hist = {}
     fetch = with_retries(fetch_nrcs, time.sleep)
     daily = awdb(fetch, "DAILY", start, today, mountain.stations)
     for k, rows in daily.items():
         for d, v in rows:
             hist.setdefault(d, {})[k] = v
-    hourly = awdb(fetch, "HOURLY", f"{today - dt.timedelta(days=2)} 00:00", f"{today} 23:00", mountain.stations)
-    for k, rows in hourly.items():
-        if rows:
-            t_local = dt.datetime.strptime(rows[-1][0], "%Y-%m-%d %H:%M")
-            # AWDB hourly times are local standard time (UTC-8)
-            latest[k] = (rows[-1][1], (t_local + dt.timedelta(hours=8)).strftime("%Y-%m-%d %H"))
+    latest = latest_depths(fetch, mountain.stations, today)
     # today's point = the latest hourly reading (daily values appear after midnight)
     for k, (v, _) in latest.items():
         hist.setdefault(today.isoformat(), {}).setdefault(k, v)
