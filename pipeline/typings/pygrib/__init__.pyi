@@ -15,6 +15,15 @@ class gribmessage:  # noqa: N801 (pygrib's own name)
     @property
     def units(self) -> str: ...
     @property
+    def shortName(self) -> str: ...  # noqa: N802 (ecCodes' own name)
+    @property
+    def typeOfLevel(self) -> str: ...  # noqa: N802 (ecCodes' own name)
+    @property
+    def level(self) -> int: ...
+    # "24", or "18-24" for an amount over hours.
+    @property
+    def stepRange(self) -> str: ...  # noqa: N802 (ecCodes' own name)
+    @property
     def latitudeOfFirstGridPointInDegrees(self) -> float: ...  # noqa: N802 (ecCodes' own name)
     @property
     def longitudeOfFirstGridPointInDegrees(self) -> float: ...  # noqa: N802 (ecCodes' own name)

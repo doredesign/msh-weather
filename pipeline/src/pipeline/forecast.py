@@ -6,10 +6,10 @@ the full range across models for every period, so disagreement shows up as a
 wide range instead of being averaged away.
 
 Sources (all free, no keys):
-  GFS 0.25 deg  NOAA, via the NOMADS grib filter (point subset)
+  GFS 0.25 deg  NOAA's copy on AWS (byte-range download of the needed fields)
   ECMWF IFS     ECMWF open data 0.25 deg (byte-range download of the needed fields)
   ECMWF AIFS    ECMWF's machine-learning model, same open data portal
-  HRRR 3 km     NOAA, via the NOMADS grib filter (first 48 h only)
+  HRRR 3 km     NOAA's copy on AWS, the same way (first 48 h only)
   NWS           National Weather Service gridpoint forecast (forecaster-edited blend)
 Plus the NWS Portland Area Forecast Discussion (Cascades paragraphs, verbatim)
 and SNOTEL precipitation/depth, appended to forecast_log.json for later
@@ -23,9 +23,7 @@ Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 # The forecast math is the artifact's; it changes only through a plan
 # (CLAUDE.md). The only edits, all allowed by plan 01 and docs/Data-sources.md:
 #   1. The User-Agent is the site's (settings.USER_AGENT).
-#   2. Every NOMADS grib filter request waits its turn, 10 s after the previous
-#      one finished (request_spacing.py), as NOMADS asks.
-#   3. GRIB downloads go to the system temp folder, not a fixed path.
+#   2, 3. Gone with NOMADS (see 11).
 #   4. The usage line above and the shebang, since it now runs as msh-forecast.
 #   5. Every file is closed after reading or writing (pathlib), so the tests'
 #      strict warnings pass; the bytes written are the same.
@@ -33,7 +31,7 @@ Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 #      tie going to the first model in model order. It was taken from a set,
 #      so a tie went whichever way Python's per-process string hashing put
 #      first, and the same data could show S in one run and SSE in the next.
-#   7. Plan 08: the mountain's points, stations, levels, NOMADS boxes, NWS
+#   7. Plan 08: the mountain's points, stations, levels, NWS
 #      office and access page come from its config (mountains/<id>.json), with
 #      every point's NWS grid cell chosen once there (ADR-0021), the SNOTEL log
 #      request ending on the UTC date (it was the machine's local date, UTC on
@@ -51,9 +49,13 @@ Needs the pipeline's `forecast` dependency group (numpy, pygrib).
 #  10. ADR-0036: the SNOTEL readings for the log are asked for as every other
 #      step asks NRCS, three tries 20 s apart, and not at all once an earlier
 #      try in the refresh found it down (--nrcs-down).
+#  11. Plan 17: GFS and HRRR come from NOAA's copies on AWS, not the NOMADS grib
+#      filter, through noaa_fields.py, which also reads each field at the points.
+#      An hour with no precipitation amount after the first fails its model; it
+#      used to count as none. No formula changed.
 # It is excluded from Ruff, basedpyright and coverage (pyproject.toml) until a
 # later step refactors it under the strict checks.
-import argparse, json, math, os, re, tempfile, time, statistics as st, datetime as dt
+import argparse, json, math, re, time, statistics as st, datetime as dt
 import concurrent.futures as cf, urllib.request
 from collections.abc import Callable
 from http.client import HTTPException
@@ -63,8 +65,11 @@ import numpy as np
 import pygrib
 
 from pipeline.bivouac import access_json, read_bivouac
-from pipeline.mountain import Box, Mountain, Summit
+from pipeline.candidate_models import latest_run
+from pipeline.candidate_web import REAL_WEB, Downloads
+from pipeline.mountain import Mountain, Summit
 from pipeline.mountain_read import config_path, read_mountain
+from pipeline.noaa_fields import GFS_SOURCE, HRRR_SOURCE, ModelRun, read_hours
 from pipeline.nrcs_outage import ask_unless_down
 from pipeline.request_spacing import RequestSpacing
 from pipeline.settings import DEFAULT_MOUNTAIN, FETCH_TIMEOUT_S, GRIB_FILTER_SPACING_S, GRIB_FILTER_URL_PREFIX, USER_AGENT
@@ -76,7 +81,6 @@ PT = ZoneInfo("America/Los_Angeles")
 UTC = dt.timezone.utc
 UA = {"User-Agent": USER_AGENT}
 GRIB_FILTER_TURNS = RequestSpacing(GRIB_FILTER_URL_PREFIX, GRIB_FILTER_SPACING_S, time.monotonic, time.sleep)
-GRIB_DIR = tempfile.gettempdir()
 
 
 
@@ -104,7 +108,7 @@ def mountain_levels(mountain):
 SURFACE_WIND_BELOW_FT = 4500   # below this, use 10 m winds (what you feel at a trailhead), not free-air winds
 LAPSE = 0.0065          # K per m, used only to nudge a temperature a short way up or down
 GFS_HOURS = range(0, 145, 3)
-HRRR_HOURS = range(0, 49, 3)   # 3-hourly is all the charts use, and NOMADS is slow
+HRRR_HOURS = range(0, 49, 3)   # 3-hourly is all the charts use
 ECMWF_HOURS = range(0, 145, 3)
 AIFS_HOURS = range(0, 145, 6)
 
@@ -130,15 +134,6 @@ def exists(url):
         return True
     except Exception:
         return False
-
-
-def prefetch(jobs, workers=4):
-    """Download (url, path) pairs a few at a time; the NOMADS filters are slow per file, not per hit."""
-    def one(job):
-        url, path = job
-        Path(path).write_bytes(get(url, timeout=120))
-    with cf.ThreadPoolExecutor(workers) as ex:
-        list(ex.map(one, jobs))
 
 
 _GRID_CACHE = {}
@@ -173,16 +168,6 @@ def bilinear_many(msg, points):
 
 def bilinear(msg, lat, lon):
     return bilinear_many(msg, [(lat, lon)])[0]
-
-
-def idw4(msg, lat, lon):
-    """Inverse-distance value from the 4 nearest points (for the HRRR's curved grid)."""
-    la, lo = msg.latlons()
-    lo = np.where(lo > 180, lo - 360, lo)
-    d = (la - lat) ** 2 + ((lo - lon) * math.cos(math.radians(lat))) ** 2
-    idx = np.argsort(d.ravel())[:4]
-    w = 1 / np.sqrt(d.ravel()[idx] + 1e-12)
-    return float((msg.values.ravel()[idx] * w).sum() / w.sum())
 
 
 def profile_at(prof, z):
@@ -226,46 +211,28 @@ def snow_fraction(t):
 
 
 # ------------------------------------------------------------------ GFS
-def latest_gfs(now: dt.datetime) -> dt.datetime:
-    for back in range(0, 30, 6):
-        t = now - dt.timedelta(hours=back)
-        cyc = (t.hour // 6) * 6
-        d = t.strftime("%Y%m%d")
-        url = f"https://nomads.ncep.noaa.gov/pub/data/nccf/com/gfs/prod/gfs.{d}/{cyc:02d}/atmos/gfs.t{cyc:02d}z.pgrb2.0p25.f144.idx"
-        if exists(url):
-            return dt.datetime.strptime(d, "%Y%m%d").replace(hour=cyc, tzinfo=UTC)
-    raise RuntimeError("no complete GFS run found")
-
-
-def fetch_gfs(init: dt.datetime, POINTS: dict[str, dict[str, object]], box: Box) -> dict[str, list[object]]:
-    lev = "".join(f"&lev_{p}_mb=on" for p in (500, 600, 650, 700, 750, 800, 850, 900, 925, 950))
-    var = "&var_HGT=on&var_TMP=on&var_UGRD=on&var_VGRD=on&var_APCP=on"
-    # GFS longitudes run 0 to 360 degrees east
-    sub = f"&subregion=&toplat={box.north}&bottomlat={box.south}&leftlon={box.west + 360}&rightlon={box.east + 360}"
-    d, c = init.strftime("%Y%m%d"), init.hour
+def fetch_gfs(init: dt.datetime, POINTS: dict[str, dict[str, object]], downloads: Downloads) -> dict[str, list[object]]:
     out = {k: [] for k in POINTS}
     base = {k: 0.0 for k in POINTS}   # precip total at the start of the current 6 h block
-    prefetch([(f"https://nomads.ncep.noaa.gov/cgi-bin/filter_gfs_0p25.pl?dir=%2Fgfs.{d}%2F{c:02d}%2Fatmos"
-               f"&file=gfs.t{c:02d}z.pgrb2.0p25.f{fh:03d}{lev}&lev_surface=on&lev_10_m_above_ground=on{var}{sub}",
-               os.path.join(GRIB_DIR, f"gfs_{fh:03d}.grb")) for fh in GFS_HOURS])
-    for fh in GFS_HOURS:
+    hours = read_hours(ModelRun(GFS_SOURCE, init), GFS_HOURS, [(p["lat"], p["lon"]) for p in POINTS.values()], downloads)
+    for fh, fields in zip(GFS_HOURS, hours):
         block = ((fh - 1) // 6) * 6 if fh else 0
-        msgs = list(pygrib.open(os.path.join(GRIB_DIR, f"gfs_{fh:03d}.grb")))
-        keys = list(POINTS); pts = [(POINTS[k]["lat"], POINTS[k]["lon"]) for k in keys]
-        at = [dict(zip(keys, bilinear_many(m, pts))) for m in msgs]   # decode each field once
-        for k, p in POINTS.items():
+        for i, k in enumerate(POINTS):
             levels = {}
             tp = None
             w10 = {}
-            for m, mv in zip(msgs, at):
-                if m.typeOfLevel == "isobaricInhPa":
-                    levels.setdefault(m.level, {})[m.shortName] = mv[k]
-                elif m.typeOfLevel == "heightAboveGround" and m.shortName in ("10u", "10v"):
-                    w10[m.shortName] = mv[k]
-                elif m.shortName == "tp" and "-" in str(m.stepRange):
-                    a, b = map(int, str(m.stepRange).split("-"))
+            for m in fields:
+                value = m.at_places.values[i]
+                if m.level_type == "isobaricInhPa":
+                    levels.setdefault(m.level, {})[m.name] = value
+                elif m.level_type == "heightAboveGround" and m.name in ("10u", "10v"):
+                    w10[m.name] = value
+                elif m.name == "tp" and "-" in m.steps:
+                    a, b = map(int, m.steps.split("-"))
                     if a == block and b == fh:
-                        tp = mv[k]
+                        tp = value
+            if fh and tp is None:
+                raise SourceError(f"Reading the GFS run {init:%Y-%m-%d %H}Z, hour {fh}: no precipitation from hour {block}")
             prof = [(L["gh"], L["t"] - 273.15, L["u"], L["v"]) for L in levels.values() if {"gh", "t", "u", "v"} <= set(L)]
             # GFS precip comes in buckets that restart every 6 h (0-3, 0-6, 6-9, 6-12, ...)
             precip_acc = base[k] + (tp or 0.0)
@@ -328,46 +295,32 @@ def fetch_ecmwf(model_path: str, init: dt.datetime, hours: tuple[int, ...] | ran
 
 
 # ------------------------------------------------------------------ HRRR
-def latest_hrrr(now: dt.datetime) -> dt.datetime:
-    for back in range(0, 30, 6):
-        t = now - dt.timedelta(hours=back)
-        cyc = (t.hour // 6) * 6
-        d = t.strftime("%Y%m%d")
-        url = f"https://nomads.ncep.noaa.gov/pub/data/nccf/com/hrrr/prod/hrrr.{d}/conus/hrrr.t{cyc:02d}z.wrfsfcf48.grib2.idx"
-        if exists(url):
-            return dt.datetime.strptime(d, "%Y%m%d").replace(hour=cyc, tzinfo=UTC)
-    raise RuntimeError("no complete HRRR run found")
-
-
 def hrrr_rotate(u, v, lon):
     """HRRR winds are relative to its Lambert grid; turn them to true north/east."""
     a = math.sin(math.radians(38.5)) * math.radians(lon + 97.5)
     return math.cos(a) * u + math.sin(a) * v, -math.sin(a) * u + math.cos(a) * v
 
 
-def fetch_hrrr(init: dt.datetime, POINTS: dict[str, dict[str, object]], box: Box) -> dict[str, list[object]]:
-    d, c = init.strftime("%Y%m%d"), init.hour
-    q = ("lev_700_mb=on&lev_850_mb=on&lev_surface=on&lev_2_m_above_ground=on&lev_10_m_above_ground=on"
-         "&var_HGT=on&var_TMP=on&var_UGRD=on&var_VGRD=on&var_APCP=on"
-         f"&subregion=&toplat={box.north}&bottomlat={box.south}&leftlon={box.west}&rightlon={box.east}")
+def fetch_hrrr(init: dt.datetime, POINTS: dict[str, dict[str, object]], downloads: Downloads) -> dict[str, list[object]]:
     out = {k: [] for k in POINTS}
-    prefetch([(f"https://nomads.ncep.noaa.gov/cgi-bin/filter_hrrr_2d.pl?dir=%2Fhrrr.{d}%2Fconus&file=hrrr.t{c:02d}z.wrfsfcf{fh:02d}.grib2&{q}",
-               os.path.join(GRIB_DIR, f"hrrr_{fh:02d}.grb")) for fh in HRRR_HOURS])
-    for fh in HRRR_HOURS:
-        msgs = list(pygrib.open(os.path.join(GRIB_DIR, f"hrrr_{fh:02d}.grb")))
-        for k, p in POINTS.items():
-            levels, t2, orog, tp, w10 = {}, None, None, 0.0, {}
-            for m in msgs:
-                if m.typeOfLevel == "isobaricInhPa":
-                    levels.setdefault(m.level, {})[m.shortName] = idw4(m, p["lat"], p["lon"])
-                elif m.typeOfLevel == "heightAboveGround" and m.shortName in ("10u", "10v"):
-                    w10[m.shortName] = idw4(m, p["lat"], p["lon"])
-                elif m.shortName in ("2t", "t") and m.typeOfLevel == "heightAboveGround":
-                    t2 = idw4(m, p["lat"], p["lon"]) - 273.15
-                elif m.shortName == "orog":
-                    orog = idw4(m, p["lat"], p["lon"])
-                elif m.shortName == "tp" and str(m.stepRange).startswith("0-"):
-                    tp = idw4(m, p["lat"], p["lon"])
+    hours = read_hours(ModelRun(HRRR_SOURCE, init), HRRR_HOURS, [(p["lat"], p["lon"]) for p in POINTS.values()], downloads)
+    for fh, fields in zip(HRRR_HOURS, hours):
+        for i, (k, p) in enumerate(POINTS.items()):
+            levels, t2, orog, tp, w10 = {}, None, None, None, {}
+            for m in fields:
+                value = m.at_places.values[i]
+                if m.level_type == "isobaricInhPa":
+                    levels.setdefault(m.level, {})[m.name] = value
+                elif m.level_type == "heightAboveGround" and m.name in ("10u", "10v"):
+                    w10[m.name] = value
+                elif m.name in ("2t", "t") and m.level_type == "heightAboveGround":
+                    t2 = value - 273.15
+                elif m.name == "orog":
+                    orog = value
+                elif m.name == "tp" and m.steps.startswith("0-"):
+                    tp = value
+            if fh and tp is None:
+                raise SourceError(f"Reading the HRRR run {init:%Y-%m-%d %H}Z, hour {fh}: no precipitation from hour 0")
             prof = []
             for L in levels.values():
                 if {"gh", "t", "u", "v"} <= set(L):
@@ -379,7 +332,7 @@ def fetch_hrrr(init: dt.datetime, POINTS: dict[str, dict[str, object]], box: Box
                 if orog < lowest:
                     w = min(prof) if prof else (orog, t2, 0, 0)
                     prof.append((orog + 2, t2, w[2], w[3]))
-            out[k].append({"valid": init + dt.timedelta(hours=fh), "prof": prof, "acc": tp,
+            out[k].append({"valid": init + dt.timedelta(hours=fh), "prof": prof, "acc": tp or 0.0,
                            "w10": hrrr_rotate(w10["10u"], w10["10v"], p["lon"]) if len(w10) == 2 else None})
     return out
 
@@ -751,11 +704,12 @@ def main():
         return finish(a, mountain, runs, raw, nws_meta, errors, clock)
 
     runs, raw, errors = {}, {}, {}
+    downloads = {"gfs": Downloads(REAL_WEB), "hrrr": Downloads(REAL_WEB)}
     jobs = {
-        "gfs":  lambda: (latest_gfs(clock()), None),
+        "gfs":  lambda: (latest_run(GFS_SOURCE, clock(), downloads["gfs"]), None),
         "ifs":  lambda: (latest_ecmwf("ifs/0p25/oper", 144, clock()), None),
         "aifs": lambda: (latest_ecmwf("aifs-single/0p25/oper", 144, clock()), None),
-        "hrrr": lambda: (latest_hrrr(clock()), None),
+        "hrrr": lambda: (latest_run(HRRR_SOURCE, clock(), downloads["hrrr"]), None),
     }
     for name, job in jobs.items():
         try:
@@ -763,10 +717,10 @@ def main():
         except Exception as e:
             errors[name] = str(e)
     fetchers = {
-        "gfs":  lambda: fetch_gfs(runs["gfs"], points, mountain.nomads.gfs_box),
+        "gfs":  lambda: fetch_gfs(runs["gfs"], points, downloads["gfs"]),
         "ifs":  lambda: fetch_ecmwf("ifs/0p25/oper", runs["ifs"], ECMWF_HOURS, points),
         "aifs": lambda: fetch_ecmwf("aifs-single/0p25/oper", runs["aifs"], AIFS_HOURS, points),
-        "hrrr": lambda: fetch_hrrr(runs["hrrr"], points, mountain.nomads.hrrr_box),
+        "hrrr": lambda: fetch_hrrr(runs["hrrr"], points, downloads["hrrr"]),
     }
     import pickle, threading
     lock = threading.Lock()
@@ -780,7 +734,10 @@ def main():
         key = (n, runs[n].isoformat())
         if key in partial:
             return partial[key]
+        started = time.monotonic()
         res = fetchers[n]()
+        size = f", {downloads[n].megabytes:.0f} MB" if n in downloads else ""
+        print(f"{n}: read in {time.monotonic() - started:.0f} s{size}", flush=True)
         if a.cache:
             with lock:
                 partial[key] = res

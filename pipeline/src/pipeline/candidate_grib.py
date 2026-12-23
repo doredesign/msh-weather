@@ -51,6 +51,17 @@ class PlaceValues:
     values: tuple[float, ...]
 
 
+@dataclass(frozen=True)
+class NamedField:
+    """A field with the names its message gives it, as ecCodes reads them."""
+
+    name: str  # shortName: "gh", "t", "10u", "tp"
+    level_type: str  # typeOfLevel: "isobaricInhPa", "heightAboveGround", "surface"
+    level: int
+    steps: str  # stepRange, in hours: "24" at a time, "18-24" for an amount over hours
+    at_places: PlaceValues
+
+
 def check_frame(message: bytes, where: str) -> None:
     """Refuse bytes that are not one whole GRIB edition 2 message.
 
@@ -83,16 +94,25 @@ class GribPlaces:
 
     def read(self, message: bytes, where: str) -> PlaceValues:
         """The message's field at each place; `where` names the message in an error."""
+        return self.read_named(message, where).at_places
+
+    def read_named(self, message: bytes, where: str) -> NamedField:
+        """The same, with what the message says the field is."""
         check_frame(message, where)
         with self._turn:
             try:
                 decoded = pygrib.fromstring(message)
                 field: Floats = np.ma.filled(decoded.values, np.nan)
                 weights = self._grid_weights(decoded, field.shape)
-                units = decoded.units
+                return NamedField(
+                    name=decoded.shortName,
+                    level_type=decoded.typeOfLevel,
+                    level=decoded.level,
+                    steps=str(decoded.stepRange),
+                    at_places=PlaceValues(decoded.units, values_at(field, weights)),
+                )
             except (RuntimeError, GridError) as error:
                 raise GribError(f"Decoding {where}: {error}") from error
-        return PlaceValues(units, values_at(field, weights))
 
     def _grid_weights(self, decoded: pygrib.gribmessage, shape: tuple[int, ...]) -> GridWeights:
         key: GridKey = (

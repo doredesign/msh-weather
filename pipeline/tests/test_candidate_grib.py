@@ -42,6 +42,25 @@ def test_a_regular_grid_is_read_between_the_four_corners_of_the_places_cell() ->
     assert read.values == (pytest.approx(south_side + north * (north_side - south_side)),)
 
 
+# The GFS's whole globe at 1 degree, longitudes 0 to 359, as AWS serves every
+# grid. forecast.py's old reader folded them to -180 to 180 and read some other
+# place without an error (plan 17).
+def test_a_whole_globe_counted_0_to_360_is_read_at_the_right_place() -> None:
+    read = GribPlaces([JUNE_LAKE]).read(message("gfs-1deg-whole-orog.grib2.bin"), "gfs orog")
+    south_west, south_east = 226.30186279296876, 811.5818627929688  # 46 N, 123 W and 122 W
+    north_west, north_east = 123.74186279296875, 774.1418627929688  # 47 N
+    north, east = 46.14778 - 46, 123 - 122.15413
+    south_side = south_west + east * (south_east - south_west)
+    north_side = north_west + east * (north_east - north_west)
+    assert read.values == (pytest.approx(south_side + north * (north_side - south_side)),)
+
+
+def test_a_field_says_what_it_is() -> None:
+    field = GribPlaces([JUNE_LAKE]).read_named(message("gfs-box-t850.grib2.bin"), "gfs t")
+    assert (field.name, field.level_type, field.level) == ("t", "isobaricInhPa", 850)
+    assert field.at_places.values == pytest.approx((271.818622,))
+
+
 def test_every_place_is_read_from_one_decode_in_the_order_given() -> None:
     read = GribPlaces([JUNE_LAKE, PEPPER_CREEK, LONE_BUTTE]).read(
         message("gfs-box-t850.grib2.bin"), "gfs t"

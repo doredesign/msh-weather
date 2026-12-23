@@ -1,7 +1,7 @@
 # 17: NOAA's model files from AWS, not NOMADS
 
 **Status:** In progress
-**Blocked by:** Peter runs the timing test on GitHub (stage A). Goes before or after any other change to `forecast.py`'s fetchers (13's stage D, 08's refactor), not alongside one.
+**Blocked by:** Three refreshes on AWS, before stage C. Goes before or after any other change to `forecast.py`'s fetchers (13's stage D, 08's refactor), not alongside one.
 **Lands in:** `pipeline/` (`forecast.py`'s GFS and HRRR fetchers, a new module, their settings and tests), `docs/Data-sources.md`
 
 ## Problem and approach
@@ -50,19 +50,19 @@ The whole files would be 29 GB, so they are never fetched whole.
 ### A. Prove it on a runner (must)
 
 - [x] A script in `pipeline/scripts/` that fetches one run of both models both ways, keeping NOMADS's spacing, and prints the time, the megabytes, the largest difference in each field, and every number in `forecast.json` that differs. It reports progress as it goes, since the NOMADS half takes 11 minutes. Proved by a trial of `compare_noaa_routes.py` over the first 12 hours on 2026-12-22: none of 1,588 values in `forecast.json` differed.
-- [ ] Peter runs it once on GitHub, by hand, in a workflow of its own that publishes nothing (`.github/workflows/compare-noaa-routes.yml`, deleted in stage C). If the AWS half is not at least 4 minutes faster there, or any number differs by more than its last shown digit, stop and tell him.
+- [x] Peter runs it once on GitHub, by hand, in a workflow of its own that publishes nothing (`compare-noaa-routes`, deleted with the script in stage B, since neither can run after the switch). If the AWS half is not at least 4 minutes faster there, or any number differs by more than its last shown digit, stop and tell him.
 
 ### B. The switch (must)
 
-- [ ] The new route's row in `docs/Data-sources.md`: the AWS row now also covers what the page shows, and its credit is checked against that.
-- [ ] The four modules renamed, with no change to `candidates.json`. Proved by their own tests.
-- [ ] GFS and HRRR read from AWS: every field in the list wanted must be in the index, and a missing one fails that model, naming the file. Tests on small saved GRIB messages, among them one from a 0 to 360 grid, which holds the first trap.
-- [ ] The latest complete run is found on AWS, not NOMADS. A run can reach the two at different times, so check when each run's last hour lands on AWS against the 12:52 and 22:52 UTC starts.
-- [ ] The golden fetch test recorded again from AWS. Every other golden unchanged by a byte.
+- [x] The new route's row in `docs/Data-sources.md`: the AWS row now also covers what the page shows, and its credit is checked against that.
+- [ ] (Moved to stage C: it needs a gate patch.) The four modules renamed, with no change to `candidates.json`. Proved by their own tests.
+- [x] GFS and HRRR read from AWS: every field in the list wanted must be in the index, and a missing one fails that model, naming the file. Tests on small saved GRIB messages, among them one from a 0 to 360 grid, which holds the first trap.
+- [x] The latest complete run is found on AWS, not NOMADS. A run can reach the two at different times, so check when each run's last hour lands on AWS against the 12:52 and 22:52 UTC starts. Checked over Dec 20 to 22: GFS 06Z was complete at 10:10 and 18Z at 22:11, so the evening refresh has 40 minutes to spare; HRRR lands within 2 hours of its run.
+- [x] The golden fetch test reads from AWS files made of the recorded cutouts (a new recording would be 250 MB), and gets the numbers the NOMADS route got. Every other golden unchanged by a byte.
 
 ### C. After it runs (must)
 
-- [ ] `request_spacing.py`, the NOMADS settings, its row and the boxes in the mountains' configs removed, with the scripts that write them, and `compare_noaa_routes.py` and its workflow.
+- [ ] `request_spacing.py`, the NOMADS settings, its row and the boxes in the mountains' configs removed, with the scripts that write them.
 - [ ] The first three refreshes read: the time, the megabytes, and that no model is missing. `WATCH_AFTER_MINUTES` (ADR-0036) stays: 30 minutes still holds.
 - [ ] R-0001 updated: NOMADS can no longer block the refresh, and AWS can be down.
 
@@ -81,3 +81,5 @@ The whole files would be 29 GB, so they are never fetched whole.
 
 - 2026-12-22: Written at Peter's word, after he asked why a refresh takes so long and what the AWS files would cost. The costs, the match and the two traps above were measured that day (session 2026-12-22-01).
 - 2026-12-22: Peter said to start with the timing test. The script and its workflow are written, and a trial over the first 12 hours matched. That trial ran on Peter's network, where the download is slow, so its times say nothing about GitHub's machines.
+- 2026-12-22: The timing test ran on GitHub (run 51138049690, the 12Z run): AWS 3.1 minutes, 2.4 of them downloading, 1,327 requests and 2,156 MB; NOMADS 12.4 minutes. Two of 4,004 values in `forecast.json` differed, June Lake's HRRR precipitation for one day (0.64 against 0.65 in) and the high end of its range, which is the same number. That is the rounding edge "Done when" allows.
+- 2026-12-22: Stage B built (ADR-0037). The new fetchers and the old ones, run side by side on three GFS hours and two HRRR hours of the 18Z run, agreed to 0.0006 and 0.005 (a height in m). The module renames moved to stage C.

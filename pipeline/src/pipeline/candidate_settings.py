@@ -58,12 +58,15 @@ class IdxVariable(StrEnum):
     DEW_POINT = "DPT"
     HEIGHT = "HGT"
     PRECIPITATION = "APCP"
+    WIND_EAST = "UGRD"
+    WIND_NORTH = "VGRD"
 
 
 class IdxLevel(StrEnum):
     """NOAA's level names in a .idx line."""
 
     TWO_METERS = "2 m above ground"
+    TEN_METERS = "10 m above ground"
     SURFACE = "surface"
     # The lowest height at which the air is at 0 C, counted up from the ground.
     ZERO_C = "0C isotherm"

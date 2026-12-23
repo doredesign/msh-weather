@@ -47,9 +47,7 @@ GOLDEN = Path(__file__).parent / "fixtures" / "golden"
 NOTES = Path(__file__).parent / "fixtures" / "state"
 FORECAST_NOW = dt.datetime(2026, 12, 5, 0, 20, 36, tzinfo=dt.UTC)
 UPDATE_NOW = dt.datetime(2026, 12, 5, 0, 20, 41, tzinfo=dt.UTC)
-# The fetchers are pinned on a few forecast hours, to keep the fixtures small.
-GFS_HOURS = (0, 3, 6, 9, 12)
-HRRR_HOURS = (0, 3, 6)
+# The fetcher is pinned on one forecast hour, to keep the fixtures small.
 ECMWF_STEPS = (6,)
 TRIPLETS_PARAM = "stationTriplets"
 
@@ -197,31 +195,24 @@ def test_the_forecast_is_the_same_whatever_the_hash_seed(tmp_path: Path) -> None
     assert written[0] == written[1] == written[2]
 
 
+# GFS and HRRR are held to the same recording in test_noaa_fields.py.
 def test_the_fetchers_read_the_same_numbers(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, st_helens: Mountain
+    monkeypatch: pytest.MonkeyPatch, st_helens: Mountain
 ) -> None:
     monkeypatch.setattr(forecast, "get", fake_network("forecast-responses.json.gz", as_text=False))
-    monkeypatch.setattr(forecast, "GFS_HOURS", GFS_HOURS)
-    monkeypatch.setattr(forecast, "HRRR_HOURS", HRRR_HOURS)
-    monkeypatch.setattr(forecast, "GRIB_DIR", str(tmp_path))
-    mountain = st_helens
-    points = forecast.model_points(mountain)
+    points = forecast.model_points(st_helens)
     recorded = cast("Json", revive(read_gz("forecast-raw.json.gz")))
     runs = cast("dict[str, dt.datetime]", recorded["runs"])
     nws_raw, nws_meta = forecast.fetch_nws(points)
     fetched: Json = {
-        "latest": {
-            "gfs": forecast.latest_gfs(FORECAST_NOW),
-            "ifs": forecast.latest_ecmwf("ifs/0p25/oper", 144, FORECAST_NOW),
-            "aifs": forecast.latest_ecmwf("aifs-single/0p25/oper", 144, FORECAST_NOW),
-            "hrrr": forecast.latest_hrrr(FORECAST_NOW),
-        },
-        "gfs": forecast.fetch_gfs(runs["gfs"], points, mountain.nomads.gfs_box),
-        "hrrr": forecast.fetch_hrrr(runs["hrrr"], points, mountain.nomads.hrrr_box),
         "nws": {"raw": nws_raw, "meta": nws_meta},
         "ifs": forecast.fetch_ecmwf("ifs/0p25/oper", runs["ifs"], ECMWF_STEPS, points),
     }
-    assert fetched == revive(read_gz("forecast-fetched.json.gz"))
+    expected = cast("Json", revive(read_gz("forecast-fetched.json.gz")))
+    latest = cast("Json", expected["latest"])
+    assert fetched == {name: expected[name] for name in fetched}
+    assert latest["ifs"] == forecast.latest_ecmwf("ifs/0p25/oper", 144, FORECAST_NOW)
+    assert latest["aifs"] == forecast.latest_ecmwf("aifs-single/0p25/oper", 144, FORECAST_NOW)
 
 
 def run_update(folder: Path, monkeypatch: pytest.MonkeyPatch, reports: Json) -> Json:
